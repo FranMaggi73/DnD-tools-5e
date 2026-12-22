@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import CharacterChoicesChecklist from './CharacterChoicesChecklist.svelte';
   import CharacterOriginFields from './CharacterOriginFields.svelte';
   import CharacterBuildDetails from './CharacterBuildDetails.svelte';
@@ -175,8 +176,12 @@
     currentStep = 1;
   }
 
+  // Al cerrarse, también después de guardar, queda listo para abrirse en el primer paso.
+  $effect(() => {
+    if (!isOpen) untrack(resetValidation);
+  });
+
   function handleClose() {
-    resetValidation();
     onClose?.();
   }
 
