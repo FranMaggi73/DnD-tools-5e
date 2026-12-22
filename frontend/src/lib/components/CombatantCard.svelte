@@ -1,21 +1,21 @@
 <script lang="ts">
   import type { Combatant } from '$lib/types';
-  import { createEventDispatcher } from 'svelte';
   import ConditionBadge from './ConditionBadge.svelte';
 
-  export let combatant: Combatant;
-  export let isCurrentTurn: boolean = false;
-  export let isDM: boolean = false;
+  interface Props {
+    combatant: Combatant;
+    isCurrentTurn?: boolean;
+    isDM?: boolean;
+    onUpdateHP?: (combatant: Combatant) => void;
+    onAddCondition?: (combatant: Combatant) => void;
+    onViewSheet?: (combatant: Combatant) => void;
+    onVisibility?: (combatant: Combatant) => void;
+    onRemove?: (combatant: Combatant) => void;
+  }
 
-  const dispatch = createEventDispatcher();
+  let { combatant, isCurrentTurn = false, isDM = false, onUpdateHP, onAddCondition, onViewSheet, onVisibility, onRemove }: Props = $props();
 
-  $: hpPercentage = (combatant.currentHp / combatant.maxHp) * 100;
-  $: hpColor = hpPercentage > 50 ? 'success' : hpPercentage > 25 ? 'warning' : 'error';
-  $: isDead = combatant.rules.lifeState === 'dead';
   const lifeLabels = { alive: 'Vivo', unconscious: 'Inconsciente', stable: 'Estable', dead: 'Muerto' };
-
-  // Descripción del estado de salud para jugadores
-  $: healthStatus = getHealthStatus(hpPercentage);
 
   function getHealthStatus(percentage: number): { label: string; icon: string; color: string } {
     if (percentage <= 0) return { label: 'Caído', icon: '💀', color: 'text-error' };
@@ -27,17 +27,23 @@
   }
 
   function handleUpdateHP() {
-    dispatch('updateHP', combatant);
+    onUpdateHP?.(combatant);
   }
 
   function handleAddCondition() {
-    dispatch('addCondition', combatant);
+    onAddCondition?.(combatant);
   }
 
   function selectMenu(event: MouseEvent, action: 'remove' | 'visibility') {
     (event.currentTarget as HTMLElement).closest('details')?.removeAttribute('open');
-    dispatch(action, combatant);
+    if (action === 'remove') onRemove?.(combatant);
+    else onVisibility?.(combatant);
   }
+  let hpPercentage = $derived((combatant.currentHp / combatant.maxHp) * 100);
+  let hpColor = $derived(hpPercentage > 50 ? 'success' : hpPercentage > 25 ? 'warning' : 'error');
+  let isDead = $derived(combatant.rules.lifeState === 'dead');
+  // Descripción del estado de salud para jugadores
+  let healthStatus = $derived(getHealthStatus(hpPercentage));
 </script>
 
 <div 
@@ -97,8 +103,8 @@
             </svg>
           </summary>
           <ul class="dropdown-content z-20 menu p-2 shadow bg-neutral rounded-box w-44 sm:w-52 border-2 border-secondary text-sm">
-            <li><button type="button" on:click={(event) => selectMenu(event, 'visibility')} class="text-secondary">👁️ Visibilidad y notas</button></li>
-            <li><button type="button" on:click={(event) => selectMenu(event, 'remove')} class="text-error">🗑️ Eliminar</button></li>
+            <li><button type="button" onclick={(event) => selectMenu(event, 'visibility')} class="text-secondary">👁️ Visibilidad y notas</button></li>
+            <li><button type="button" onclick={(event) => selectMenu(event, 'remove')} class="text-error">🗑️ Eliminar</button></li>
           </ul>
         </details>
       {/if}
@@ -172,18 +178,18 @@
         {/if}
       </div>
 
-    {#if isDM}<button type="button" class="btn btn-sm btn-outline border-primary/60 text-neutral w-full mt-2" aria-label={`Ver ficha de ${combatant.name}`} on:click={()=>dispatch('viewSheet',combatant)}>📋 Ver ficha</button>{/if}
+    {#if isDM}<button type="button" class="btn btn-sm btn-outline border-primary/60 text-neutral w-full mt-2" aria-label={`Ver ficha de ${combatant.name}`} onclick={()=>onViewSheet?.(combatant)}>📋 Ver ficha</button>{/if}
     <!-- Actions (DM only) -->
     {#if isDM}
       <div class="flex gap-2 mt-3">
         <button 
-          on:click={handleUpdateHP}
+          onclick={handleUpdateHP}
           class="btn btn-xs sm:btn-sm btn-success flex-1"
         >
           💚 HP
         </button>
         <button 
-          on:click={handleAddCondition}
+          onclick={handleAddCondition}
           class="btn btn-xs sm:btn-sm btn-warning flex-1"
         >
           ⚠️ Estado

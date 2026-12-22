@@ -28,67 +28,41 @@
   import { validateEncounterName } from '$lib/utils/validation';
 
   // Estado de validación para encuentro
-  let encounterValidationError = '';
-  let encounterTouched = false;
-
-  // Validación reactiva
-  $: if (encounterTouched && encounterName) {
-    const result = validateEncounterName(encounterName);
-    encounterValidationError = result.valid ? '' : result.error || '';
-  }
-
-  $: isEncounterValid = !encounterValidationError && encounterName.trim();
+  let encounterTouched = $state(false);
 
   function handleEncounterInput() {
     encounterTouched = true;
   }
 
-  $: campaignId = $page.params.id || '';
-
-  let campaign: Campaign | null = null;
-  let encounter: Encounter | null = null;
-  let combatants: Combatant[] = [];
-  let characters: Character[] = [];
-  let loading = true;
-  let error = '';
-  let processing = false;
-  let publicCombatants: PublicCombatant[] = [];
+  let campaign = $state<Campaign | null>(null);
+  let encounter = $state<Encounter | null>(null);
+  let combatants = $state<Combatant[]>([]);
+  let characters = $state<Character[]>([]);
+  let loading = $state(true);
+  let error = $state('');
+  let processing = $state(false);
+  let publicCombatants = $state<PublicCombatant[]>([]);
   let charactersUnsubscribe: (() => void) | null = null;
-  let visibilityCombatant: Combatant | null = null;
-  let activityOpen = false;
+  let visibilityCombatant = $state<Combatant | null>(null);
+  let activityOpen = $state(false);
   let migrationAttempted = '';
-  let showOwnSheet = false;
-  $: myCharacter = characters.find((c) => c.userId === $userStore?.uid);
-  $: myFighter =
-    publicCombatants.find((c) => c.characterId === myCharacter?.id) ||
-    (combatants.find((c) => c.characterId === myCharacter?.id) as unknown as PublicCombatant) ||
-    (myCharacter && encounter?.characterIds?.includes(myCharacter.id)
-      ? ({ id: `${encounter.id}_${myCharacter.id}`, characterId: myCharacter.id } as PublicCombatant)
-      : null);
-  $: combatantCount = isDM ? combatants.length : publicCombatants.length;
+  let showOwnSheet = $state(false);
 
-  let showAddCombatantModal = false;
-  let showCreateEncounterModal = false;
-  let encounterName = '';
+  let showAddCombatantModal = $state(false);
+  let showCreateEncounterModal = $state(false);
+  let encounterName = $state('');
 
   // Modales de gestión
-  let showHPModal = false;
-  let showConditionModal = false;
-  let selectedCombatant: Combatant | null = null;
-  let sheetCombatant: Combatant | null = null;
+  let showHPModal = $state(false);
+  let showConditionModal = $state(false);
+  let selectedCombatant = $state<Combatant | null>(null);
+  let sheetCombatant = $state<Combatant | null>(null);
 
   // ===== NUEVO: Variables para listeners =====
   let encounterUnsubscribe: (() => void) | null = null;
   let combatantsUnsubscribe: (() => void) | null = null;
   let listeningEncounterId = '';
   const db = getFirestore(app);
-
-  $: isDM = campaign && $userStore && campaign.dmId === $userStore.uid;
-  $: currentTurnCombatant = isDM
-    ? encounter && combatants.length
-      ? combatants[encounter.turnIndex % combatants.length]
-      : null
-    : publicCombatants.find((c) => c.id === encounter?.activeCombatantId) || null;
 
   onMount(async () => {
     await loadCampaign();
@@ -217,18 +191,13 @@
   async function createEncounter() {
     encounterTouched = true;
 
-    const validation = validateEncounterName(encounterName);
-    if (!validation.valid) {
-      encounterValidationError = validation.error || '';
-      return;
-    }
+    if (!validateEncounterName(encounterName).valid) return;
 
     try {
       await api.createEncounter(campaignId, encounterName);
       showCreateEncounterModal = false;
       encounterName = '';
       encounterTouched = false;
-      encounterValidationError = '';
     } catch (err: any) {
       error = err.message;
     }
@@ -244,11 +213,11 @@
     }
   }
 
-  async function handleAddCombatant(event: CustomEvent) {
+  async function handleAddCombatant(entry: any) {
     if (!encounter) return;
     try {
-      if (event.detail.type === 'creature') await api.addCreatureGroup(encounter.id, event.detail);
-      else await api.addCombatant(encounter.id, event.detail);
+      if (entry.type === 'creature') await api.addCreatureGroup(encounter.id, entry);
+      else await api.addCombatant(encounter.id, entry);
       showAddCombatantModal = false;
       // El listener actualizará automáticamente
     } catch (err: any) {
@@ -256,8 +225,7 @@
     }
   }
 
-  async function handleRemoveCombatant(event: CustomEvent) {
-    const combatant = event.detail as Combatant;
+  async function handleRemoveCombatant(combatant: Combatant) {
     if (!confirm(`¿Eliminar a ${combatant.name} del combate?`)) return;
     try {
       await api.removeCombatant(combatant.id);
@@ -267,29 +235,28 @@
     }
   }
 
-  function openHPModal(event: CustomEvent) {
-    selectedCombatant = event.detail;
+  function openHPModal(combatant: Combatant) {
+    selectedCombatant = combatant;
     showHPModal = true;
     showConditionModal = false;
   }
 
-  function openConditionModal(event: CustomEvent) {
-    selectedCombatant = event.detail;
+  function openConditionModal(combatant: Combatant) {
+    selectedCombatant = combatant;
     showConditionModal = true;
     showHPModal = false;
   }
-  function openSheet(event: CustomEvent<Combatant>) {
+  function openSheet(combatant: Combatant) {
     showHPModal = false;
     showConditionModal = false;
     selectedCombatant = null;
-    sheetCombatant = event.detail;
+    sheetCombatant = combatant;
   }
 
   function closeEncounterModal() {
     showCreateEncounterModal = false;
     encounterName = '';
     encounterTouched = false;
-    encounterValidationError = '';
   }
 
   async function mutateSelected(action: (id: string) => Promise<Combatant>) {
@@ -304,17 +271,14 @@
       processing = false;
     }
   }
-  function handleHealth(event: CustomEvent<HealthAction>) {
-    return mutateSelected((id) => api.applyCombatantHealth(id, event.detail));
+  function handleHealth(action: HealthAction) {
+    return mutateSelected((id) => api.applyCombatantHealth(id, action));
   }
-  function handleAddCondition(
-    event: CustomEvent<{ condition: ConditionName; source: string; rounds: number | null; expires: 'start' | 'end' }>,
-  ) {
-    const e = event.detail;
+  function handleAddCondition(e: { condition: ConditionName; source: string; rounds: number | null; expires: 'start' | 'end' }) {
     return mutateSelected((id) => api.addCondition(id, e.condition, e.source, e.rounds, e.expires));
   }
-  function handleRemoveCondition(event: CustomEvent<string>) {
-    return mutateSelected((id) => api.removeCondition(id, event.detail));
+  function handleRemoveCondition(condition: string) {
+    return mutateSelected((id) => api.removeCondition(id, condition));
   }
 
   async function nextTurn() {
@@ -329,6 +293,28 @@
       processing = false;
     }
   }
+  // Validación reactiva
+  let encounterValidationError = $derived.by(() => {
+    if (!encounterTouched) return '';
+    const result = validateEncounterName(encounterName);
+    return result.valid ? '' : result.error || '';
+  });
+  let isEncounterValid = $derived(!encounterValidationError && encounterName.trim());
+  let campaignId = $derived($page.params.id || '');
+  let myCharacter = $derived(characters.find((c) => c.userId === $userStore?.uid));
+  let myFighter =
+    $derived(publicCombatants.find((c) => c.characterId === myCharacter?.id) ||
+    (combatants.find((c) => c.characterId === myCharacter?.id) as unknown as PublicCombatant) ||
+    (myCharacter && encounter?.characterIds?.includes(myCharacter.id)
+      ? ({ id: `${encounter.id}_${myCharacter.id}`, characterId: myCharacter.id } as PublicCombatant)
+      : null));
+  let isDM = $derived(campaign && $userStore && campaign.dmId === $userStore.uid);
+  let combatantCount = $derived(isDM ? combatants.length : publicCombatants.length);
+  let currentTurnCombatant = $derived(isDM
+    ? encounter && combatants.length
+      ? combatants[encounter.turnIndex % combatants.length]
+      : null
+    : publicCombatants.find((c) => c.id === encounter?.activeCombatantId) || null);
 </script>
 
 <div class="min-h-screen flex flex-col">
@@ -336,13 +322,13 @@
     <div class="container mx-auto p-4">
       <div class="alert alert-error flex justify-between items-center">
         <span>{error}</span>
-        <button class="btn btn-sm" on:click={() => (error = '')}>✕</button>
+        <button class="btn btn-sm" onclick={() => (error = '')}>✕</button>
       </div>
     </div>
   {/if}
 
   {#if !loading}<div class="p-3 space-y-3">
-      {#if myCharacter}<button class="btn btn-sm btn-dnd" on:click={() => (showOwnSheet = true)}
+      {#if myCharacter}<button class="btn btn-sm btn-dnd" onclick={() => (showOwnSheet = true)}
           >📋 Ver mi ficha · {myCharacter.name}</button
         >{/if}
       {#if isDM}<EncounterTemplates {campaignId} {encounter} {combatants} />{/if}
@@ -361,7 +347,7 @@
             <p class="text-neutral/70 font-body mb-6">El DM debe iniciar un encuentro para comenzar la batalla</p>
 
             {#if isDM}
-              <button on:click={() => (showCreateEncounterModal = true)} class="btn btn-dnd btn-lg">
+              <button onclick={() => (showCreateEncounterModal = true)} class="btn btn-dnd btn-lg">
                 <span class="text-2xl">⚔️</span>
                 Iniciar Encuentro
               </button>
@@ -389,18 +375,18 @@
                 <div class="flex flex-wrap gap-2 mt-1 lg:mt-0 w-full sm:w-auto">
                   <button
                     class="btn btn-success btn-sm gap-2 flex-1 sm:flex-none"
-                    on:click={() => (showAddCombatantModal = true)}
+                    onclick={() => (showAddCombatantModal = true)}
                   >
                     <span class="text-lg">➕</span> Agregar
                   </button>
                   <button
                     class="btn btn-dnd btn-sm gap-2 flex-1 sm:flex-none"
-                    on:click={nextTurn}
+                    onclick={nextTurn}
                     disabled={combatants.length === 0 || processing}
                   >
                     <span class="text-lg">▶️</span> Siguiente Turno
                   </button>
-                  <button class="btn btn-error btn-sm flex-1 sm:flex-none" on:click={endEncounter}> 🏁 Finalizar </button>
+                  <button class="btn btn-error btn-sm flex-1 sm:flex-none" onclick={endEncounter}> 🏁 Finalizar </button>
                 </div>
               {/if}
             </div>
@@ -420,7 +406,7 @@
                   {fighter}
                   current={fighter.id === encounter.activeCombatantId}
                   canViewSheet={!!myCharacter && fighter.characterId === myCharacter.id}
-                  on:viewSheet={() => (showOwnSheet = true)}
+                  onViewSheet={() => (showOwnSheet = true)}
                 />{/each}{#if !publicCombatants.length}<div class="card-parchment p-4 text-neutral">
                   No hay combatientes visibles. El DM puede abrir Combate para actualizar la vista compartida.
                 </div>{/if}
@@ -440,11 +426,11 @@
                   {combatant}
                   isCurrentTurn={index === encounter.turnIndex % combatants.length}
                   isDM={!!isDM}
-                  on:updateHP={openHPModal}
-                  on:addCondition={openConditionModal}
-                  on:viewSheet={openSheet}
-                  on:visibility={(event) => (visibilityCombatant = event.detail)}
-                  on:remove={handleRemoveCombatant}
+                  onUpdateHP={openHPModal}
+                  onAddCondition={openConditionModal}
+                  onViewSheet={openSheet}
+                  onVisibility={(combatant) => (visibilityCombatant = combatant)}
+                  onRemove={handleRemoveCombatant}
                 />
               {/each}
             </div>
@@ -453,14 +439,14 @@
       {/if}
     </div>
   </div>
-  {#if !loading}<details class="p-3" on:toggle={(event) => (activityOpen = event.currentTarget.open)}>
+  {#if !loading}<details class="p-3" ontoggle={(event) => (activityOpen = event.currentTarget.open)}>
       <summary class="cursor-pointer font-medieval text-secondary">Bitácora de la campaña</summary
       >{#if activityOpen}<ActivityPanel {campaignId} isDM={!!isDM} />{/if}
     </details>{/if}
 </div>
 {#if visibilityCombatant}{#key visibilityCombatant.id}<CombatVisibilityModal
       fighter={visibilityCombatant}
-      on:close={() => (visibilityCombatant = null)}
+      onClose={() => (visibilityCombatant = null)}
     />{/key}{/if}
 
 {#if showCreateEncounterModal}
@@ -477,7 +463,7 @@
         <input
           type="text"
           bind:value={encounterName}
-          on:input={handleEncounterInput}
+          oninput={handleEncounterInput}
           placeholder="Ej: Emboscada de Orcos"
           class="input input-bordered bg-[#2d241c] text-base-content
                  {encounterValidationError && encounterTouched ? 'border-error border-2' : 'border-primary/50'} 
@@ -501,12 +487,12 @@
 
       <div class="modal-action justify-center gap-4">
         <button
-          on:click={closeEncounterModal}
+          onclick={closeEncounterModal}
           class="btn btn-outline border-2 border-neutral text-neutral hover:bg-neutral hover:text-secondary font-medieval"
         >
           Cancelar
         </button>
-        <button on:click={createEncounter} class="btn btn-dnd" disabled={!isEncounterValid}>
+        <button onclick={createEncounter} class="btn btn-dnd" disabled={!isEncounterValid}>
           <span class="text-xl">⚔️</span>
           Iniciar Combate
         </button>
@@ -516,13 +502,13 @@
 {/if}
 
 <HPModal
-  bind:isOpen={showHPModal}
+  isOpen={showHPModal}
   combatant={selectedCombatant}
   isDM={!!isDM}
   busy={processing}
   {error}
-  on:health={handleHealth}
-  on:close={() => {
+  onHealth={handleHealth}
+  onClose={() => {
     showHPModal = false;
     selectedCombatant = null;
   }}
@@ -532,28 +518,28 @@
   <CombatantSheetModal
     combatant={sheetCombatant}
     currentId={encounter?.activeCombatantId || currentTurnCombatant?.id || ''}
-    on:close={() => (sheetCombatant = null)}
+    onClose={() => (sheetCombatant = null)}
   />
 {/if}
 
 <ConditionModal
-  bind:isOpen={showConditionModal}
+  isOpen={showConditionModal}
   combatant={selectedCombatant}
   isDM={!!isDM}
   busy={processing}
   {error}
-  on:add={handleAddCondition}
-  on:remove={handleRemoveCondition}
-  on:close={() => {
+  onAdd={handleAddCondition}
+  onRemove={handleRemoveCondition}
+  onClose={() => {
     showConditionModal = false;
     selectedCombatant = null;
   }}
 />
 <AddCombatantModal
-  bind:isOpen={showAddCombatantModal}
+  isOpen={showAddCombatantModal}
   players={characters}
-  on:add={handleAddCombatant}
-  on:close={() => (showAddCombatantModal = false)}
+  onAdd={handleAddCombatant}
+  onClose={() => (showAddCombatantModal = false)}
 />
 
 {#if showOwnSheet && myCharacter}
@@ -561,6 +547,6 @@
     character={myCharacter}
     fighter={myFighter}
     currentId={encounter?.activeCombatantId || currentTurnCombatant?.id || ''}
-    on:close={() => (showOwnSheet = false)}
+    onClose={() => (showOwnSheet = false)}
   />
 {/if}

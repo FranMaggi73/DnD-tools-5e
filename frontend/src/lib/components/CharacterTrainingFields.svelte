@@ -3,9 +3,13 @@
   import type { CharacterForm } from '$lib/types';
   import { catalogApi } from '$lib/api/catalog';
   import { classSkillChoice } from '$lib/rules/characterBuilder';
-  export let form: CharacterForm;
-  let error = '';
-  let classAdvice = '';
+  interface Props {
+    form: CharacterForm;
+  }
+
+  let { form = $bindable() }: Props = $props();
+  let error = $state('');
+  let classAdvice = $state('');
   let current = '';
   const training: ['weapons' | 'armor' | 'tools' | 'languages', string][] = [
     ['weapons', 'Armas'],
@@ -13,11 +17,8 @@
     ['tools', 'Herramientas'],
     ['languages', 'Idiomas'],
   ];
-  $: if (form.build?.class.key !== current) {
-    current = form.build?.class.key || '';
-    advice(current);
-  }
   async function advice(key: string) {
+    current = key;
     classAdvice = '';
     if (!key) return;
     try {
@@ -53,17 +54,20 @@
           ]),
         ].join('; ');
       if (!row && !tool) error = 'Esta opción requiere elegir competencias. Revisá sus datos en Rasgos y marcalas manualmente.';
-      form = form;
     } catch {
       error = 'No se pudo cargar el trasfondo.';
     }
   }
+  let classKey = $derived(form.build?.class.key || '');
+  $effect(() => {
+    advice(classKey);
+  });
 </script>
 
 {#if form.build}<div class="space-y-2 mb-4">
     <h4 class="font-medieval font-bold">Entrenamiento e idiomas</h4>
     {#if classAdvice}<p class="text-sm">Habilidades de clase: {classAdvice}</p>{/if}
-    <button type="button" class="btn btn-sm" disabled={!form.build.background.key} on:click={background}
+    <button type="button" class="btn btn-sm" disabled={!form.build.background.key} onclick={background}
       >Añadir competencias fijas del trasfondo</button
     >
     {#if error}<p role="alert" class="text-error text-xs">{error}</p>{/if}

@@ -1,29 +1,28 @@
 <script lang="ts">
-  import { onDestroy } from 'svelte';
   import { collection, query, where, onSnapshot, doc, deleteDoc } from 'firebase/firestore';
   import { db } from '$lib/firebase';
   import { fromDoc } from '$lib/api/firestore';
   import { api } from '$lib/api/api';
   import type { Combatant, Encounter } from '$lib/types';
-  export let campaignId: string;
-  export let encounter: Encounter | null = null;
-  export let combatants: Combatant[] = [];
-  let rows: any[] = [];
-  let name = '';
-  let roll = false;
-  let error = '';
-  let busy = false;
-  let unsubscribe: () => void;
-  let current = '';
-  $: if (campaignId !== current) {
-    current = campaignId;
-    unsubscribe?.();
-    unsubscribe = onSnapshot(
+  interface Props {
+    campaignId: string;
+    encounter?: Encounter | null;
+    combatants?: Combatant[];
+  }
+
+  let { campaignId, encounter = null, combatants = [] }: Props = $props();
+  let rows = $state<any[]>([]);
+  let name = $state('');
+  let roll = $state(false);
+  let error = $state('');
+  let busy = $state(false);
+  $effect(() =>
+    onSnapshot(
       query(collection(db, 'encounter_templates'), where('campaignId', '==', campaignId)),
       (snapshot) => (rows = snapshot.docs.map((d) => fromDoc<any>(d)).sort((a, b) => a.name.localeCompare(b.name))),
       (cause) => (error = cause.message),
-    );
-  }
+    ),
+  );
   async function save() {
     if (busy) return;
     busy = true;
@@ -61,7 +60,6 @@
       error = cause instanceof Error ? cause.message : 'No se pudo quitar.';
     }
   }
-  onDestroy(() => unsubscribe?.());
 </script>
 
 <details class="card-parchment p-3 text-neutral">
@@ -83,7 +81,7 @@
       ><button
         class="btn btn-sm"
         disabled={busy || name.trim().length < 3 || !combatants.some((c) => c.type === 'creature')}
-        on:click={save}>Guardar plantilla</button
+        onclick={save}>Guardar plantilla</button
       >{/if}
     <label class="flex gap-2 items-center text-sm"
       ><input
@@ -96,12 +94,12 @@
         <span class="text-sm flex-1">{row.name}</span><button
           class="btn btn-xs"
           disabled={busy || !!encounter}
-          on:click={() => start(row.id)}>Iniciar</button
+          onclick={() => start(row.id)}>Iniciar</button
         ><button
           class="btn btn-xs btn-outline text-neutral"
           disabled={busy}
           aria-label={`Eliminar plantilla ${row.name}`}
-          on:click={() => remove(row.id)}>✕</button
+          onclick={() => remove(row.id)}>✕</button
         >
       </div>{/each}{#if !rows.length}<p class="text-sm">Todavía no hay plantillas.</p>{/if}
   </div>

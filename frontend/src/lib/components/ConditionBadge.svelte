@@ -1,6 +1,10 @@
 <script lang="ts">
   import { conditionIcon, conditionLabel } from '$lib/rules/2024';
-  export let condition: string;
+  interface Props {
+    condition: string;
+  }
+
+  let { condition }: Props = $props();
 </script>
 
 <span class="condition-badge tooltip" data-tip={conditionLabel(condition)} tabindex="0" role="img" aria-label={conditionLabel(condition)} title={conditionLabel(condition)}>

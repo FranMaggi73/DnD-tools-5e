@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy } from 'svelte';
+  import { untrack } from 'svelte';
   import { doc, onSnapshot } from 'firebase/firestore';
   import { db } from '$lib/firebase';
   import { api } from '$lib/api/api';
@@ -7,24 +7,21 @@
   import type { Character } from '$lib/types';
   import { normalizeBuild } from '$lib/rules/characterBuilder';
   import { resourcePools, resourceSuggestions, type ResourcePool } from '$lib/rules/tablePlay';
-  export let character: Character;
-  let pools: ResourcePool[] = [];
-  let loading = true;
-  let error = '';
-  let busy = false;
-  let editing: ResourcePool | null = null;
-  let suggestions: Omit<ResourcePool, 'id'>[] = [];
-  let key = '';
-  let unsubscribe: () => void;
-  $: if (`${character.id}:${character.instanceId || character.createdAt}` !== key) {
-    key = `${character.id}:${character.instanceId || character.createdAt}`;
-    listen();
+  interface Props {
+    character: Character;
   }
+
+  let { character }: Props = $props();
+  let pools = $state<ResourcePool[]>([]);
+  let loading = $state(true);
+  let error = $state('');
+  let busy = $state(false);
+  let editing = $state<ResourcePool | null>(null);
+  let suggestions = $state<Omit<ResourcePool, 'id'>[]>([]);
   function listen() {
-    unsubscribe?.();
     pools = [];
     loading = true;
-    unsubscribe = onSnapshot(
+    return onSnapshot(
       doc(db, 'character_resources', character.id),
       (snapshot) => {
         loading = false;
@@ -69,13 +66,18 @@
       recovery: pool?.recovery || 'manual',
     };
   }
-  onDestroy(() => unsubscribe?.());
+  // La ficha llega como objeto nuevo en cada cambio: solo se vuelve a escuchar si es otro personaje.
+  let characterKey = $derived(`${character.id}:${character.instanceId || character.createdAt}`);
+  $effect(() => {
+    characterKey;
+    return untrack(listen);
+  });
 </script>
 
 <section class="space-y-2 text-neutral">
   <div class="flex items-center gap-2">
     <h3 class="font-medieval font-bold flex-1">Recursos</h3>
-    <button class="btn btn-xs" disabled={loading} on:click={() => fresh()}>+ Recurso</button>
+    <button class="btn btn-xs" disabled={loading} onclick={() => fresh()}>+ Recurso</button>
   </div>
   {#if error}<p role="alert" class="text-error text-sm">{error}</p>{/if}
   {#if loading}<p class="text-sm" role="status">Cargando recursos…</p>{:else if !pools.length}<p class="text-sm">
@@ -87,12 +89,12 @@
           class="btn btn-xs"
           aria-label={`Restar ${pool.name}`}
           disabled={busy || pool.current === 0}
-          on:click={() => mutate({ kind: 'adjust', id: pool.id, delta: -1 })}>−</button
+          onclick={() => mutate({ kind: 'adjust', id: pool.id, delta: -1 })}>−</button
         ><strong class="text-sm whitespace-nowrap">{pool.current}/{pool.max}</strong><button
           class="btn btn-xs"
           aria-label={`Sumar ${pool.name}`}
           disabled={busy || pool.current >= pool.max}
-          on:click={() => mutate({ kind: 'adjust', id: pool.id, delta: 1 })}>+</button
+          onclick={() => mutate({ kind: 'adjust', id: pool.id, delta: 1 })}>+</button
         >
       </div>
       <div class="flex justify-between text-xs mt-1">
@@ -102,15 +104,15 @@
             : pool.recovery === 'long'
               ? 'descanso largo'
               : 'manual'}</span
-        ><button class="link" on:click={() => (editing = { ...pool })}>Configurar</button>
+        ><button class="link" onclick={() => (editing = { ...pool })}>Configurar</button>
       </div>
     </div>{/each}
   <details class="border border-primary/20 p-2 rounded">
-    <summary class="cursor-pointer text-sm" on:click={presets}>Sugerencias de la ficha</summary>
+    <summary class="cursor-pointer text-sm" onclick={presets}>Sugerencias de la ficha</summary>
     <p class="text-xs my-2">
       Revisá el máximo y la recuperación antes de añadir cada contador. Los valores existentes se conservan.
     </p>
-    {#each suggestions as pool}<button class="btn btn-xs m-1" on:click={() => fresh(pool)}>{pool.name} ({pool.max})</button
+    {#each suggestions as pool}<button class="btn btn-xs m-1" onclick={() => fresh(pool)}>{pool.name} ({pool.max})</button
       >{/each}{#if !suggestions.length}<p class="text-xs">
         Podés crear recursos personalizados o configurar los espacios máximos en la ficha.
       </p>{/if}
@@ -137,14 +139,14 @@
         <button
           class="btn btn-sm"
           disabled={busy || !editing.name.trim()}
-          on:click={() => {
+          onclick={() => {
             if (editing) mutate({ kind: 'save', pool: { ...editing, current: Math.min(editing.current, editing.max) } });
           }}>Guardar recurso</button
-        ><button class="btn btn-sm" disabled={busy} on:click={() => (editing = null)}>Cancelar</button
+        ><button class="btn btn-sm" disabled={busy} onclick={() => (editing = null)}>Cancelar</button
         >{#if pools.some((p) => p.id === editing?.id)}<button
             class="btn btn-sm btn-error"
             disabled={busy}
-            on:click={() => {
+            onclick={() => {
               if (editing && confirm('¿Quitar este contador?')) mutate({ kind: 'remove', id: editing.id });
             }}>Quitar</button
           >{/if}

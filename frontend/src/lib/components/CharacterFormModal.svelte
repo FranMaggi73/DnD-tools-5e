@@ -6,104 +6,44 @@
   import CharacterTrainingFields from './CharacterTrainingFields.svelte';
   import AbilityScoreSetup from './AbilityScoreSetup.svelte';
   import { normalizeBuild, averageHp } from '$lib/rules/characterBuilder';
-  import { createEventDispatcher } from 'svelte';
   import type { CharacterForm, Skill, AbilityKey } from '$lib/types';
   import { getAbilityModifier, formatModifier, getProficiencyBonus, DND_SKILLS } from '$lib/types';
   import { validateCharacterName, validateHP, validateArmorClass, validateLevel } from '$lib/utils/validation';
   import debounce from 'lodash/debounce';
   import { skillBonus, hasJackOfAllTrades, initiativeModifier } from '$lib/rules/2024';
 
-  export let busy = false;
-  export let submitError = '';
-  export let isOpen = false;
-  $: if (!form.build) form.build = normalizeBuild();
-  let hpExtraPerLevel = 0;
-  export let isEdit = false;
-  export let form: CharacterForm;
+  let hpExtraPerLevel = $state(0);
+  interface Props {
+    busy?: boolean;
+    submitError?: string;
+    isOpen?: boolean;
+    isEdit?: boolean;
+    form: CharacterForm;
+    onSubmit?: () => void;
+    onClose?: () => void;
+  }
 
-  const dispatch = createEventDispatcher();
+  let {
+    busy = false,
+    submitError = '',
+    isOpen = false,
+    isEdit = false,
+    form = $bindable(),
+    onSubmit,
+    onClose
+  }: Props = $props();
 
-  let currentStep = 1;
+  let currentStep = $state(1);
   const totalSteps = 6;
 
-  let errors = {
-    name: '',
-    class: '',
-    level: '',
-    maxHp: '',
-    armorClass: '',
-    speed: '',
-  };
-
-  let touched = {
+  let touched = $state({
     name: false,
     class: false,
     level: false,
     maxHp: false,
     armorClass: false,
     speed: false,
-  };
-
-  $: if (form.initiativeBonus === undefined)
-    form.initiativeBonus = isEdit ? form.initiative - getAbilityModifier(form.abilityScores.dexterity) : 0;
-  $: {
-    const calculated = initiativeModifier(form.abilityScores, form.initiativeBonus || 0);
-    if (form.initiative !== calculated) form.initiative = calculated;
-  }
-  $: proficiencyBonus = getProficiencyBonus(form.level);
-
-  $: abilityModifiers = {
-    strength: getAbilityModifier(form.abilityScores.strength),
-    dexterity: getAbilityModifier(form.abilityScores.dexterity),
-    constitution: getAbilityModifier(form.abilityScores.constitution),
-    intelligence: getAbilityModifier(form.abilityScores.intelligence),
-    wisdom: getAbilityModifier(form.abilityScores.wisdom),
-    charisma: getAbilityModifier(form.abilityScores.charisma),
-  };
-
-  $: skillMap = form?.skills
-    ? form.skills.reduce(
-        (acc, s) => {
-          acc[s.name] = s;
-          return acc;
-        },
-        {} as Record<string, (typeof form.skills)[number]>,
-      )
-    : {};
-
-  $: abilityKeys = Object.keys(form.abilityScores) as AbilityKey[];
-  $: savingThrowKeys = Object.keys(form.savingThrows) as AbilityKey[];
-
-  // ✅ VALIDACIÓN REACTIVA
-  $: {
-    const nameResult = validateCharacterName(form.name);
-    errors.name = nameResult.error || '';
-
-    if (!form.class || form.class.trim().length < 2) {
-      errors.class = 'La clase debe tener al menos 2 caracteres';
-    } else if (form.class.trim().length > 50) {
-      errors.class = 'La clase no puede tener más de 50 caracteres';
-    } else {
-      errors.class = '';
-    }
-
-    const levelResult = validateLevel(form.level);
-    errors.level = levelResult.error || '';
-
-    const maxHpResult = validateHP(form.maxHp);
-    errors.maxHp = maxHpResult.error || '';
-
-    const armorClassResult = validateArmorClass(form.armorClass);
-    errors.armorClass = armorClassResult.error || '';
-
-    if (form.speed < 0) {
-      errors.speed = 'La velocidad no puede ser negativa';
-    } else if (form.speed > 120) {
-      errors.speed = 'La velocidad máxima es 120 pies';
-    } else {
-      errors.speed = '';
-    }
-  }
+  });
 
   const validateAbilityScoresDebounced = debounce(() => {
     // Validación pesada de ability scores
@@ -115,45 +55,6 @@
       console.warn('Algunas puntuaciones son inválidas');
     }
   }, 300);
-
-  // Aplicar validación debounced en cambios de ability scores
-  $: if (form.abilityScores && currentStep === 2) {
-    validateAbilityScoresDebounced();
-  }
-
-  // ✅ FIX: Simplificar validación de pasos
-  $: isStepValid = (() => {
-    switch (currentStep) {
-      case 1: {
-        const nameValid = form.name.trim() !== '' && !errors.name;
-        const classValid = form.class.trim() !== '' && form.class.trim().length >= 2 && !errors.class;
-        const levelValid = form.level >= 1 && form.level <= 20 && !errors.level;
-
-        const valid = nameValid && classValid && levelValid;
-        return valid;
-      }
-
-      case 3: {
-        const valid =
-          form.maxHp > 0 && form.armorClass > 0 && form.speed >= 0 && !errors.maxHp && !errors.armorClass && !errors.speed;
-        return valid;
-      }
-
-      case 2: {
-        const valid = Object.values(form.abilityScores).every((score) => Number.isInteger(score) && score >= 1 && score <= 30);
-        return valid;
-      }
-
-      case 5:
-      case 6:
-      case 4: {
-        return true;
-      }
-
-      default:
-        return false;
-    }
-  })();
 
   function handleBlur(field: keyof typeof touched) {
     touched[field] = true;
@@ -264,22 +165,19 @@
       currentStep = errors.name || errors.class || errors.level ? 1 : errors.maxHp || errors.armorClass || errors.speed ? 3 : 2;
       return;
     }
-    dispatch('submit', form);
+    onSubmit?.();
   }
 
   function resetValidation() {
     Object.keys(touched).forEach((key) => {
       touched[key as keyof typeof touched] = false;
     });
-    Object.keys(errors).forEach((key) => {
-      errors[key as keyof typeof errors] = '';
-    });
     currentStep = 1;
   }
 
   function handleClose() {
     resetValidation();
-    dispatch('close');
+    onClose?.();
   }
 
   const abilityLabels: Record<AbilityKey, string> = {
@@ -299,6 +197,88 @@
     wisdom: 'Sabiduría',
     charisma: 'Carisma',
   };
+  $effect.pre(() => {
+    if (!form.build) form.build = normalizeBuild();
+  });
+  $effect.pre(() => {
+    if (form.initiativeBonus === undefined)
+      form.initiativeBonus = isEdit ? form.initiative - getAbilityModifier(form.abilityScores.dexterity) : 0;
+  });
+  $effect.pre(() => {
+    form.initiative = initiativeModifier(form.abilityScores, form.initiativeBonus || 0);
+  });
+  let proficiencyBonus = $derived(getProficiencyBonus(form.level));
+  let abilityModifiers = $derived({
+    strength: getAbilityModifier(form.abilityScores.strength),
+    dexterity: getAbilityModifier(form.abilityScores.dexterity),
+    constitution: getAbilityModifier(form.abilityScores.constitution),
+    intelligence: getAbilityModifier(form.abilityScores.intelligence),
+    wisdom: getAbilityModifier(form.abilityScores.wisdom),
+    charisma: getAbilityModifier(form.abilityScores.charisma),
+  });
+  let skillMap = $derived(form?.skills
+    ? form.skills.reduce(
+        (acc, s) => {
+          acc[s.name] = s;
+          return acc;
+        },
+        {} as Record<string, (typeof form.skills)[number]>,
+      )
+    : {});
+  let abilityKeys = $derived(Object.keys(form.abilityScores) as AbilityKey[]);
+  let savingThrowKeys = $derived(Object.keys(form.savingThrows) as AbilityKey[]);
+  // ✅ VALIDACIÓN REACTIVA
+  let errors = $derived({
+    name: validateCharacterName(form.name).error || '',
+    class:
+      !form.class || form.class.trim().length < 2
+        ? 'La clase debe tener al menos 2 caracteres'
+        : form.class.trim().length > 50
+          ? 'La clase no puede tener más de 50 caracteres'
+          : '',
+    level: validateLevel(form.level).error || '',
+    maxHp: validateHP(form.maxHp).error || '',
+    armorClass: validateArmorClass(form.armorClass).error || '',
+    speed: form.speed < 0 ? 'La velocidad no puede ser negativa' : form.speed > 120 ? 'La velocidad máxima es 120 pies' : '',
+  });
+  // Aplicar validación debounced en cambios de ability scores
+  $effect(() => {
+    // Leer cada puntuación hace que el efecto dependa de sus valores y no solo del objeto.
+    if (currentStep === 2 && Object.values(form.abilityScores)) validateAbilityScoresDebounced();
+  });
+  // ✅ FIX: Simplificar validación de pasos
+  let isStepValid = $derived.by(() => {
+    switch (currentStep) {
+      case 1: {
+        const nameValid = form.name.trim() !== '' && !errors.name;
+        const classValid = form.class.trim() !== '' && form.class.trim().length >= 2 && !errors.class;
+        const levelValid = form.level >= 1 && form.level <= 20 && !errors.level;
+
+        const valid = nameValid && classValid && levelValid;
+        return valid;
+      }
+
+      case 3: {
+        const valid =
+          form.maxHp > 0 && form.armorClass > 0 && form.speed >= 0 && !errors.maxHp && !errors.armorClass && !errors.speed;
+        return valid;
+      }
+
+      case 2: {
+        const valid = Object.values(form.abilityScores).every((score) => Number.isInteger(score) && score >= 1 && score <= 30);
+        return valid;
+      }
+
+      case 5:
+      case 6:
+      case 4: {
+        return true;
+      }
+
+      default:
+        return false;
+    }
+  });
 </script>
 
 {#if isOpen}
@@ -307,7 +287,7 @@
       class="character-builder card-parchment border-2 sm:border-4 border-secondary w-full sm:w-11/12 max-w-4xl max-h-[90dvh] relative flex flex-col min-h-0 min-w-0 overflow-x-hidden"
     >
       <div class="p-3 sm:p-6 border-b-2 border-secondary flex-shrink-0">
-        <button class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2" on:click={handleClose} disabled={busy}>✕</button>
+        <button class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2" onclick={handleClose} disabled={busy}>✕</button>
 
         <h3 class="font-bold text-xl sm:text-3xl font-medieval text-neutral text-center mb-3 pr-8">
           {isEdit ? '✏️ Editar Personaje' : '🧙‍♂️ Crear Personaje'}
@@ -322,7 +302,7 @@
                   : currentStep === i + 1
                     ? 'btn-secondary'
                     : 'btn-ghost'}"
-                on:click={() => (currentStep = i + 1)}
+                onclick={() => (currentStep = i + 1)}
                 disabled={i + 1 > currentStep}
               >
                 {i + 1}
@@ -355,7 +335,7 @@
               <input
                 type="text"
                 bind:value={form.name}
-                on:blur={() => handleBlur('name')}
+                onblur={() => handleBlur('name')}
                 placeholder="Ej: Gandalf el Gris"
                 class="input input-bordered bg-[#2d241c] text-base-content
                       {errors.name && touched.name ? 'border-error border-2' : 'border-primary/50'}"
@@ -377,7 +357,7 @@
                 <input
                   type="number"
                   bind:value={form.level}
-                  on:blur={() => handleBlur('level')}
+                  onblur={() => handleBlur('level')}
                   min="1"
                   max="20"
                   class="input input-bordered bg-[#2d241c] text-base-content
@@ -423,7 +403,7 @@
                 ><button
                   type="button"
                   class="btn btn-sm"
-                  on:click={() =>
+                  onclick={() =>
                     (form.maxHp = averageHp(
                       form.build?.hitDie || 8,
                       form.level,
@@ -446,7 +426,7 @@
                 <input
                   type="number"
                   bind:value={form.maxHp}
-                  on:blur={() => handleBlur('maxHp')}
+                  onblur={() => handleBlur('maxHp')}
                   min="1"
                   max="999"
                   class="input input-bordered bg-[#2d241c] text-base-content
@@ -468,7 +448,7 @@
                 <input
                   type="number"
                   bind:value={form.armorClass}
-                  on:blur={() => handleBlur('armorClass')}
+                  onblur={() => handleBlur('armorClass')}
                   min="1"
                   max="30"
                   class="input input-bordered bg-[#2d241c] text-base-content
@@ -510,7 +490,7 @@
                 <input
                   type="number"
                   bind:value={form.speed}
-                  on:blur={() => handleBlur('speed')}
+                  onblur={() => handleBlur('speed')}
                   min="0"
                   max="120"
                   step="5"
@@ -578,7 +558,7 @@
                     <input
                       type="checkbox"
                       checked={form.savingThrows[ability]}
-                      on:change={() => toggleSavingThrow(ability)}
+                      onchange={() => toggleSavingThrow(ability)}
                       class="checkbox checkbox-sm checkbox-success"
                     />
 
@@ -610,7 +590,7 @@
                         <input
                           type="checkbox"
                           checked={skillMap[skillDef.name].proficient || false}
-                          on:change={() => toggleSkillProficiency(skillDef.name)}
+                          onchange={() => toggleSkillProficiency(skillDef.name)}
                           class="checkbox checkbox-sm checkbox-success"
                         />
                         <div class="flex-1">
@@ -623,7 +603,7 @@
 
                       {#if skillMap[skillDef.name].proficient}
                         <button
-                          on:click={() => toggleSkillExpertise(skillDef.name)}
+                          onclick={() => toggleSkillExpertise(skillDef.name)}
                           class="btn btn-xs {skillMap[skillDef.name].expertise ? 'btn-warning' : 'btn-ghost'}"
                           title="Pericia: duplica el bono de competencia de esta habilidad"
                         >
@@ -650,7 +630,7 @@
       <div class="p-3 sm:p-6 border-t-2 border-secondary flex-shrink-0">
         <div class="grid grid-cols-2 gap-2 sm:gap-4">
           <button
-            on:click={prevStep}
+            onclick={prevStep}
             class="btn btn-outline border-2 border-neutral text-neutral hover:bg-neutral hover:text-secondary font-medieval"
             disabled={currentStep === 1 || busy}
           >
@@ -658,9 +638,9 @@
           </button>
 
           {#if currentStep < totalSteps}
-            <button on:click={nextStep} class="btn btn-dnd" disabled={!isStepValid || busy} type="button"> Siguiente → </button>
+            <button onclick={nextStep} class="btn btn-dnd" disabled={!isStepValid || busy} type="button"> Siguiente → </button>
           {:else}
-            <button on:click={handleSubmit} class="btn btn-dnd" disabled={!isStepValid || busy} type="button">
+            <button onclick={handleSubmit} class="btn btn-dnd" disabled={!isStepValid || busy} type="button">
               <span class="text-xl">{isEdit ? '💾' : '✨'}</span>
               {busy ? 'Guardando…' : isEdit ? 'Guardar Cambios' : 'Crear Personaje'}
             </button>

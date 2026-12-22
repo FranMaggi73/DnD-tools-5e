@@ -27,26 +27,26 @@
   headerTitle.set('🎲 Grimorio de Aventuras');
 
   let campaigns: Campaign[] = [];
-  let campaignsWithMembers: Array<{ campaign: Campaign; members: CampaignMembers }> = [];
-  let loading = true;
-  let showCreateModal = false;
-  let newCampaign = { name: '' };
-  let error = '';
+  let campaignsWithMembers = $state<Array<{ campaign: Campaign; members: CampaignMembers }>>([]);
+  let loading = $state(true);
+  let showCreateModal = $state(false);
+  let newCampaign = $state({ name: '' });
+  let error = $state('');
   
   // Estados de validación
-  let validationError = '';
-  let touched = false;
+  let touched = $state(false);
 
   // ===== NUEVO: Listeners =====
   let campaignsUnsubscribe: (() => void) | null = null;
   const db = getFirestore(app);
 
-  $: if (touched && newCampaign.name) {
+  let validationError = $derived.by(() => {
+    if (!touched) return '';
     const result = validateCampaignName(newCampaign.name);
-    validationError = result.valid ? '' : result.error || '';
-  }
+    return result.valid ? '' : result.error || '';
+  });
 
-  $: isValid = !validationError && newCampaign.name.trim();
+  let isValid = $derived(!validationError && newCampaign.name.trim());
 
   onMount(async () => {
     if (!$userStore) return;
@@ -174,11 +174,7 @@ async function getAll(...refs: DocumentReference[]): Promise<DocumentSnapshot[]>
   async function createCampaign() {
     touched = true;
     
-    const validation = validateCampaignName(newCampaign.name);
-    if (!validation.valid) {
-      validationError = validation.error || '';
-      return;
-    }
+    if (!validateCampaignName(newCampaign.name).valid) return;
 
     try {
       error = '';
@@ -186,7 +182,6 @@ async function getAll(...refs: DocumentReference[]): Promise<DocumentSnapshot[]>
       showCreateModal = false;
       newCampaign = { name: '' };
       touched = false;
-      validationError = '';
       // ✅ El listener actualizará automáticamente
     } catch (err: any) {
       error = err?.message ?? String(err);
@@ -197,7 +192,6 @@ async function getAll(...refs: DocumentReference[]): Promise<DocumentSnapshot[]>
     showCreateModal = false;
     newCampaign = { name: '' };
     touched = false;
-    validationError = '';
   }
 </script>
 
@@ -211,7 +205,7 @@ async function getAll(...refs: DocumentReference[]): Promise<DocumentSnapshot[]>
     </p>
   </div>
       <button 
-      on:click={() => showCreateModal = true}
+      onclick={() => showCreateModal = true}
       class="btn btn-circle btn-primary btn-lg fixed bottom-6 right-6 shadow-xl z-40"
       title="Crear nueva campaña"
     >
@@ -243,7 +237,7 @@ async function getAll(...refs: DocumentReference[]): Promise<DocumentSnapshot[]>
         No has creado ninguna campaña aún. ¡Comienza tu primera aventura épica!
       </p>
       <button 
-        on:click={() => showCreateModal = true}
+        onclick={() => showCreateModal = true}
         class="btn btn-dnd"
       >
         Crear Primera Campaña
@@ -301,7 +295,7 @@ async function getAll(...refs: DocumentReference[]): Promise<DocumentSnapshot[]>
 
             <div class="card-actions justify-center mt-2">
               <button 
-                on:click={() => goto(`/campaigns/${campaign.id}`)}
+                onclick={() => goto(`/campaigns/${campaign.id}`)}
                 class="btn btn-dnd w-full"
               >
                 <span class="text-xl">⚔️</span>
@@ -335,7 +329,7 @@ async function getAll(...refs: DocumentReference[]): Promise<DocumentSnapshot[]>
         <input 
           type="text" 
           bind:value={newCampaign.name}
-          on:input={handleInputChange}
+          oninput={handleInputChange}
           placeholder="Ej: La Mina Perdida de Phandelver"
           class="input bg-[#2d241c] text-base-content border-2 
                  {validationError && touched ? 'border-error' : 'border-primary/50'} 
@@ -360,13 +354,13 @@ async function getAll(...refs: DocumentReference[]): Promise<DocumentSnapshot[]>
       <!-- Botones -->
       <div class="mt-6 flex justify-center gap-4">
         <button 
-          on:click={handleCloseModal}
+          onclick={handleCloseModal}
           class="btn btn-outline border-2 border-neutral text-neutral hover:bg-neutral hover:text-secondary font-medieval w-32"
         >
           Cancelar
         </button>
         <button 
-          on:click={createCampaign} 
+          onclick={createCampaign} 
           class="btn btn-dnd w-32 disabled:opacity-50 disabled:cursor-not-allowed"
           disabled={!isValid}
         >

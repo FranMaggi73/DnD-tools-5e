@@ -2,8 +2,8 @@
   import { page } from '$app/stores';
   import { goto } from '$app/navigation';
 
-  $: error = $page.error;
-  $: status = $page.status;
+  let error = $derived($page.error);
+  let status = $derived($page.status);
 </script>
 
 <div class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-neutral via-base-100 to-neutral">
@@ -47,14 +47,14 @@
     
     <div class="flex flex-col sm:flex-row gap-4 justify-center">
       <button 
-        on:click={() => goto('/dashboard')}
+        onclick={() => goto('/dashboard')}
         class="btn btn-dnd"
       >
         <span class="text-xl">🏠</span>
         Volver al Dashboard
       </button>
       <button 
-        on:click={() => window.location.reload()}
+        onclick={() => window.location.reload()}
         class="btn btn-outline border-2 border-neutral text-neutral hover:bg-neutral hover:text-secondary font-medieval"
       >
         <span class="text-xl">🔄</span>

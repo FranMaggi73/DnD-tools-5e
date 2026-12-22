@@ -4,8 +4,8 @@
   import { userStore } from '$lib/stores/authStore';
   import { api } from '$lib/api/api';
 
-  let joining = false;
-  let error = '';
+  let joining = $state(false);
+  let error = $state('');
   async function join() {
     joining = true;
     error = '';
@@ -23,7 +23,7 @@
     <h1 class="text-3xl font-medieval">Invitación a una campaña</h1>
     {#if $userStore}
       <p>Ingresaste como {$userStore.displayName || $userStore.email}. Aceptá la invitación para unirte.</p>
-      <button class="btn btn-dnd w-full" disabled={joining} on:click={join}>
+      <button class="btn btn-dnd w-full" disabled={joining} onclick={join}>
         {joining ? 'Uniéndote…' : 'Unirme a la campaña'}
       </button>
     {:else}

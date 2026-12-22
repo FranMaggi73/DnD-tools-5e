@@ -6,15 +6,19 @@
   import { api } from '$lib/api/api';
   import type { Invitation } from '$lib/types';
 
-  export let onInvitationResponded: () => void = () => {};
+  interface Props {
+    onInvitationResponded?: () => void;
+  }
 
-  let invitations: Invitation[] = [];
-  let loading = false;
-  let showJoinModal = false;
-  let joinCode = '';
-  let joinError = '';
-  let joining = false;
-  let dropdownOpen = false; // ✅ NUEVO: Estado del dropdown
+  let { onInvitationResponded = () => {} }: Props = $props();
+
+  let invitations = $state<Invitation[]>([]);
+  let loading = $state(false);
+  let showJoinModal = $state(false);
+  let joinCode = $state('');
+  let joinError = $state('');
+  let joining = $state(false);
+  let dropdownOpen = $state(false); // ✅ NUEVO: Estado del dropdown
 
   onMount(() => {
     if (!auth.currentUser?.email) return;
@@ -77,11 +81,11 @@
     }
   }
 
-  $: if (dropdownOpen) {
+  $effect(() => {
+    if (!dropdownOpen) return;
     document.addEventListener('click', handleClickOutside);
-  } else {
-    document.removeEventListener('click', handleClickOutside);
-  }
+    return () => document.removeEventListener('click', handleClickOutside);
+  });
 </script>
 
 <!-- ✅ Estructura correcta del dropdown -->
@@ -90,7 +94,7 @@
   <label 
     tabindex="0" 
     class="btn btn-ghost btn-circle indicator"
-    on:click={toggleDropdown}
+    onclick={toggleDropdown}
   >
     <svg 
       xmlns="http://www.w3.org/2000/svg" 
@@ -129,7 +133,7 @@
 
         <!-- Botón para unirse con código -->
         <button 
-          on:click={() => showJoinModal = true}
+          onclick={() => showJoinModal = true}
           class="btn btn-sm btn-primary w-full gap-2"
         >
           <span>🔗</span>
@@ -161,14 +165,14 @@
                     <div class="flex gap-2 mt-3">
                       <button 
                         class="btn btn-success btn-xs text-white font-medieval"
-                        on:click={() => respond(invitation.id, 'accept')}
+                        onclick={() => respond(invitation.id, 'accept')}
                         disabled={loading}
                       >
                         ⚔️ Unirme
                       </button>
                       <button 
                         class="btn btn-error btn-xs text-white font-medieval"
-                        on:click={() => respond(invitation.id, 'reject')}
+                        onclick={() => respond(invitation.id, 'reject')}
                         disabled={loading}
                       >
                         ✕ Declinar
@@ -187,11 +191,11 @@
 
 <!-- Modal para unirse con código -->
 {#if showJoinModal}
-  <div class="modal modal-open z-[70]" on:click={() => { showJoinModal = false; joinCode = ''; joinError = ''; }}>
-    <div class="card-parchment border-4 border-secondary w-11/12 max-w-md relative p-6" on:click|stopPropagation>
+  <div class="modal modal-open z-[70]" onclick={() => { showJoinModal = false; joinCode = ''; joinError = ''; }}>
+    <div class="card-parchment border-4 border-secondary w-11/12 max-w-md relative p-6" onclick={(event) => event.stopPropagation()}>
       <button 
         class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2" 
-        on:click={() => { showJoinModal = false; joinCode = ''; joinError = ''; }}
+        onclick={() => { showJoinModal = false; joinCode = ''; joinError = ''; }}
       >✕</button>
       
       <h3 class="font-bold text-2xl font-medieval text-neutral mb-4 text-center">
@@ -224,13 +228,13 @@
 
       <div class="modal-action justify-center gap-4">
         <button 
-          on:click={() => { showJoinModal = false; joinCode = ''; joinError = ''; }}
+          onclick={() => { showJoinModal = false; joinCode = ''; joinError = ''; }}
           class="btn btn-outline border-2 border-neutral text-neutral hover:bg-neutral hover:text-secondary font-medieval"
         >
           Cancelar
         </button>
         <button 
-          on:click={handleJoinWithCode}
+          onclick={handleJoinWithCode}
           class="btn btn-dnd"
           disabled={!joinCode.trim() || joining}
         >

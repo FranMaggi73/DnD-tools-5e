@@ -1,15 +1,28 @@
 <script lang="ts">
   import LibraryOverlay from './LibraryOverlay.svelte';
-  let libraryOpen = false;
-  import { createEventDispatcher, onDestroy } from 'svelte';
+  let libraryOpen = $state(false);
+  import { onDestroy } from 'svelte';
   import { catalogApi } from '$lib/api/catalog';
-  import type { BuildRef } from '$lib/rules/characterBuilder';
-  export let label = '';
-  export let type = 'class';
-  export let edition = '2024';
-  export let scope = 'official';
-  export let parentKey = '';
-  export let value: BuildRef = { key: '', name: '' };
+  import type { BuildRef, CharacterOption } from '$lib/rules/characterBuilder';
+  interface Props {
+    label?: string;
+    type?: string;
+    edition?: string;
+    scope?: string;
+    parentKey?: string;
+    value?: BuildRef;
+    onChoose?: (option: CharacterOption) => void;
+  }
+
+  let {
+    label = '',
+    type = 'class',
+    edition = '2024',
+    scope = 'official',
+    parentKey = '',
+    value = $bindable({ key: '', name: '' }),
+    onChoose
+  }: Props = $props();
   function statusLabel(value = '') {
     return (
       ({ official: 'Oficial', playtest: 'Pruebas', homebrew: 'Homebrew', 'third-party': 'Terceros' } as Record<string, string>)[
@@ -17,8 +30,7 @@
       ] || 'Sin clasificar'
     );
   }
-  const dispatch = createEventDispatcher();
-  let query = '';
+  let query = $state('');
   let rows: Array<{
     key: string;
     name: string;
@@ -28,13 +40,12 @@
     status?: string;
     contentMode?: string;
     published?: string;
-  }> = [];
-  let error = '';
-  let loading = false;
-  let open = false;
+  }> = $state([]);
+  let error = $state('');
+  let loading = $state(false);
+  let open = $state(false);
   let generation = 0;
   let timer: ReturnType<typeof setTimeout>;
-  $: schedule(query, type, edition, parentKey, scope, open);
   function schedule(q: string, t: string, e: string, p: string, s: string, visible: boolean) {
     clearTimeout(timer);
     const id = ++generation;
@@ -60,7 +71,7 @@
       value = { key: option.slug, name: option.name };
       open = false;
       query = '';
-      dispatch('choose', option);
+      onChoose?.(option);
     } catch {
       error = 'No se pudo cargar la opción completa. Reintentá.';
     } finally {
@@ -71,22 +82,25 @@
     clearTimeout(timer);
     generation++;
   });
+  $effect(() => {
+    schedule(query, type, edition, parentKey, scope, open);
+  });
 </script>
 
 <div class="space-y-2 border border-primary/30 rounded-lg p-2">
-  <button type="button" class="link text-xs float-right ml-2" on:click={() => (libraryOpen = true)}>Consultar biblioteca</button>
+  <button type="button" class="link text-xs float-right ml-2" onclick={() => (libraryOpen = true)}>Consultar biblioteca</button>
   <div class="flex gap-2 items-center">
     <span class="font-medieval font-bold flex-1">{label}</span><button
       type="button"
       class="btn btn-xs"
-      on:click={() => (open = !open)}>{open ? 'Cerrar' : 'Buscar'}</button
+      onclick={() => (open = !open)}>{open ? 'Cerrar' : 'Buscar'}</button
     ><button
       type="button"
       class="btn btn-xs btn-outline text-neutral"
-      on:click={() => {
+      onclick={() => {
         value = { key: '', name: '' };
         open = false;
-        dispatch('custom');
+        
       }}>Custom</button
     >
   </div>
@@ -94,9 +108,9 @@
     <button
       type="button"
       class="link text-xs"
-      on:click={() => {
+      onclick={() => {
         value = { key: '', name: '' };
-        dispatch('clear');
+        
       }}>Quitar selección</button
     >
   {:else}<input
@@ -122,7 +136,7 @@
           type="button"
           disabled={loading}
           class="w-full text-left border border-primary/20 rounded p-2 hover:bg-primary/10"
-          on:click={() => choose(row.key)}
+          onclick={() => choose(row.key)}
           ><span class="block text-sm font-bold">{row.name}</span><span class="text-xs opacity-70"
             >{row.sourceLabel || row.sourceKey} · {row.edition}{row.published ? ` · ${row.published.slice(0, 4)}` : ''}<br
             />{statusLabel(row.status)} · {row.contentMode === 'open-text'
@@ -137,4 +151,4 @@
   {#if error}<p role="alert" class="text-error text-xs">{error}</p>{/if}
 </div>
 
-{#if libraryOpen}<LibraryOverlay on:close={() => (libraryOpen = false)} />{/if}
+{#if libraryOpen}<LibraryOverlay onClose={() => (libraryOpen = false)} />{/if}

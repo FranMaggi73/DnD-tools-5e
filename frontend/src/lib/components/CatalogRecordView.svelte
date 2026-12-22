@@ -3,17 +3,18 @@
   import type { LibraryKind } from '$lib/rules/library';
   import MonsterSheet from './MonsterSheet.svelte';
   import OptionReference from './OptionReference.svelte';
-  export let kind: LibraryKind;
-  export let entryKey: string;
-  let record: any = null;
-  let error = '';
-  let current = '';
-  let level = 1;
-  $: if (`${kind}:${entryKey}` !== current) {
-    current = `${kind}:${entryKey}`;
-    load(kind, entryKey, current);
+  interface Props {
+    kind: LibraryKind;
+    entryKey: string;
   }
-  async function load(k: LibraryKind, key: string, id: string) {
+
+  let { kind, entryKey }: Props = $props();
+  let record = $state<any>(null);
+  let error = $state('');
+  let current = '';
+  let level = $state(1);
+  async function load(k: LibraryKind, key: string) {
+    const id = (current = `${k}:${key}`);
     record = null;
     error = '';
     try {
@@ -30,11 +31,14 @@
       if (id === current) error = cause instanceof Error ? cause.message : 'No se pudo cargar.';
     }
   }
+  $effect(() => {
+    load(kind, entryKey);
+  });
 </script>
 
 <section class="text-neutral space-y-2">
   {#if error}<p role="alert" class="text-error text-sm">{error}</p>
-    <button class="btn btn-sm" on:click={() => load(kind, entryKey, current)}>Reintentar</button>{:else if !record}<p
+    <button class="btn btn-sm" onclick={() => load(kind, entryKey)}>Reintentar</button>{:else if !record}<p
       role="status"
     >
       Cargando ficha…

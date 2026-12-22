@@ -10,17 +10,24 @@
   import Sidebar from '$lib/components/Sidebar.svelte';
   import InvitationsButton from '$lib/components/InvitationsButton.svelte';
   import '../app.css';
+  interface Props {
+    children?: import('svelte').Snippet;
+  }
 
-  let sidebarOpen = false;
-  let authError = '';
-  let lastCampaignId = '';
-  $: campaignId = $page.params.id;
-  $: isCampaign = $page.url.pathname.startsWith('/campaigns/');
-  $: isSourcesPage = $page.url.pathname === '/sources';
-  $: if (isCampaign && campaignId) lastCampaignId = campaignId;
-  $: navigationCampaignId = isCampaign ? campaignId : isSourcesPage ? $page.url.searchParams.get('campaign') || lastCampaignId : '';
-  $: isLoginPage = $page.url.pathname === '/login';
-  $: isRootPage = $page.url.pathname === '/';
+  let { children }: Props = $props();
+
+  let sidebarOpen = $state(false);
+  let authError = $state('');
+  let lastCampaignId = $state('');
+  let campaignId = $derived($page.params.id);
+  let isCampaign = $derived($page.url.pathname.startsWith('/campaigns/'));
+  let isSourcesPage = $derived($page.url.pathname === '/sources');
+  $effect(() => {
+    if (isCampaign && campaignId) lastCampaignId = campaignId;
+  });
+  let navigationCampaignId = $derived(isCampaign ? campaignId : isSourcesPage ? $page.url.searchParams.get('campaign') || lastCampaignId : '');
+  let isLoginPage = $derived($page.url.pathname === '/login');
+  let isRootPage = $derived($page.url.pathname === '/');
 
   onMount(() => onAuthStateChanged(auth, async (user) => {
     loadingStore.set(true);
@@ -47,7 +54,7 @@
   {#if authError}
     <div class="max-w-lg mx-auto p-8" role="alert">
       <p>{authError}</p>
-      <button class="btn btn-dnd mt-4" on:click={() => location.reload()}>Reintentar</button>
+      <button class="btn btn-dnd mt-4" onclick={() => location.reload()}>Reintentar</button>
     </div>
   {:else if $loadingStore}
     <!-- Loading Screen -->
@@ -74,7 +81,7 @@
         {#if navigationCampaignId}
           <button
             class="btn btn-ghost btn-sm btn-circle flex-shrink-0"
-            on:click={toggleSidebar}
+            onclick={toggleSidebar}
             aria-label="Abrir menú"
             aria-expanded={sidebarOpen}
           >
@@ -133,7 +140,7 @@
             >
               <li>
                 <a 
-                  on:click={handleLogout} 
+                  onclick={handleLogout} 
                   class="text-base-content hover:text-secondary font-medieval text-sm sm:text-base"
                 >
                   🚪 Cerrar Sesión
@@ -147,7 +154,7 @@
 
     <!-- Main Content -->
     <div class="relative min-h-[calc(100vh-3.5rem)] sm:min-h-[calc(100vh-4rem)] lg:min-h-[calc(100vh-5rem)]">
-      <slot />
+      {@render children?.()}
     </div>
   {/if}
 </div>

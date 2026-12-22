@@ -1,19 +1,13 @@
 <!-- frontend/src/lib/components/ItemDetailModal.svelte -->
 <script lang="ts">
-  import { createEventDispatcher } from 'svelte';
   import type { InventoryItem } from '$lib/api/inventory';
   import type { Character } from '$lib/types';
   import type { CatalogSource } from '$lib/types';
   import { catalogApi } from '$lib/api/catalog';
   import { open5eInventoryApi, type Open5eItem } from '$lib/api/inventory';
-  let catalogSource:CatalogSource|null=null;
-  let sourceRecord:Open5eItem|null=null;
+  let catalogSource:CatalogSource|null=$state(null);
+  let sourceRecord:Open5eItem|null=$state(null);
   let loadedSlug='';
-  $: if(isOpen && item && item.open5eSlug!==loadedSlug) {
-    loadedSlug=item.open5eSlug || '';
-    catalogSource=null;sourceRecord=null;
-    if(loadedSlug) loadReference(loadedSlug);
-  }
   async function loadReference(slug:string) {
     try {
       const source=await catalogApi.sourceForItem(slug);
@@ -25,14 +19,17 @@
     } catch { /* The saved inventory remains usable without catalog access. */ }
   }
 
-  export let isOpen: boolean = false;
-  export let item: InventoryItem | null = null;
-  export let character: Character | null = null;
+  interface Props {
+    isOpen?: boolean;
+    item?: InventoryItem | null;
+    character?: Character | null;
+    onClose?: () => void;
+  }
 
-  const dispatch = createEventDispatcher();
+  let { isOpen = false, item = null, character = null, onClose }: Props = $props();
 
   function handleClose() {
-    dispatch('close');
+    onClose?.();
   }
 
   function formatValue(value: number): string {
@@ -64,20 +61,28 @@
     };
     return labels[type] || 'Item';
   }
+  let slug = $derived(isOpen && item ? item.open5eSlug || '' : null);
+  $effect(() => {
+    if (slug === null || slug === loadedSlug) return;
+    loadedSlug = slug;
+    catalogSource = null;
+    sourceRecord = null;
+    if (slug) loadReference(slug);
+  });
 </script>
 
 {#if isOpen && item}
-  <div class="modal modal-open z-50" on:click={handleClose}>
+  <div class="modal modal-open z-50" onclick={handleClose}>
     <div 
       class="card-parchment border-4 border-secondary w-11/12 max-w-2xl relative max-h-[90vh] flex flex-col"
-      on:click|stopPropagation
+      onclick={(event) => event.stopPropagation()}
     >
       
       <!-- Header -->
       <div class="p-6 border-b-2 border-secondary flex-shrink-0">
         <button 
           class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2" 
-          on:click={handleClose}
+          onclick={handleClose}
         >✕</button>
         
         <div class="flex items-start gap-4">
@@ -305,7 +310,7 @@
       <!-- Footer -->
       <div class="p-6 border-t-2 border-secondary flex-shrink-0">
         <button 
-          on:click={handleClose}
+          onclick={handleClose}
           class="btn btn-dnd w-full"
         >
           Cerrar

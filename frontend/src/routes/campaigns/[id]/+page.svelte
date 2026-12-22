@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount, onDestroy } from 'svelte';
+  import { onMount, onDestroy, untrack } from 'svelte';
   import { page } from '$app/stores';
   import { goto } from '$app/navigation';
   import { userStore } from '$lib/stores/authStore';
@@ -12,12 +12,10 @@
   import { getFirestore, doc, onSnapshot, collection, query, where } from 'firebase/firestore';
   import { app } from '$lib/firebase';
 
-  $: campaignId = $page.params.id || '';
-
-  let campaign: Campaign | null = null;
-  let members: CampaignMembers | null = null;
-  let loading = true;
-  let error = '';
+  let campaign = $state<Campaign | null>(null);
+  let members = $state<CampaignMembers | null>(null);
+  let loading = $state(true);
+  let error = $state('');
   function formatDate(value: string | undefined, fallback = 'fecha no disponible') {
     if (!value) return fallback;
     const date = new Date(value);
@@ -25,27 +23,21 @@
   }
   
   // Modales
-  let showInviteModal = false;
-  let showDeleteModal = false;
-  let inviteEmail = '';
-  let inviting = false;
-  let activeInviteTab: 'email' | 'link' = 'email';
-  let linkConfig = { maxUses: 10, expiresIn: 7 };
-  let generatedLink: InvitationLink | null = null;
-  let generatingLink = false;
-  let activeLinks: InvitationLink[] = [];
-  let copiedLink = false;
+  let showInviteModal = $state(false);
+  let showDeleteModal = $state(false);
+  let inviteEmail = $state('');
+  let inviting = $state(false);
+  let activeInviteTab = $state<'email' | 'link'>('email');
+  let linkConfig = $state({ maxUses: 10, expiresIn: 7 });
+  let generatedLink = $state<InvitationLink | null>(null);
+  let generatingLink = $state(false);
+  let activeLinks = $state<InvitationLink[]>([]);
+  let copiedLink = $state(false);
 
   // ===== NUEVO: Listeners =====
   let campaignUnsubscribe: (() => void) | null = null;
   let membersUnsubscribe: (() => void) | null = null;
   const db = getFirestore(app);
-
-  $: isDM = campaign && $userStore && campaign.dmId === $userStore.uid;
-    // Cargar links activos cuando se abre el modal
-  $: if (showInviteModal && activeInviteTab === 'link') {
-    loadActiveLinks();
-  }
 
   onMount(async () => {
     setupRealtimeListeners();
@@ -95,7 +87,6 @@ function getInviteURL(code: string | null | undefined): string {
   if (!code) return '';
   return `${window.location.origin}/join/${code}`;
 }
-
 
   async function copyToClipboard(text: string) {
     try {
@@ -214,6 +205,14 @@ function getInviteURL(code: string | null | undefined): string {
       error = err.message;
     }
   }
+  let campaignId = $derived($page.params.id || '');
+  let isDM = $derived(campaign && $userStore && campaign.dmId === $userStore.uid);
+    // Cargar links activos cuando se abre el modal
+  $effect(() => {
+    if (showInviteModal && activeInviteTab === 'link') {
+      untrack(loadActiveLinks);
+    }
+  });
 </script>
 
 <div class="min-h-screen flex flex-col">
@@ -221,7 +220,7 @@ function getInviteURL(code: string | null | undefined): string {
     <div class="container mx-auto p-4">
       <div class="alert alert-error">
         <span>{error}</span>
-        <button class="btn btn-sm" on:click={() => error = ''}>✕</button>
+        <button class="btn btn-sm" onclick={() => error = ''}>✕</button>
       </div>
     </div>
   {/if}
@@ -247,28 +246,28 @@ function getInviteURL(code: string | null | undefined): string {
               {#if isDM}
                 <div class="flex flex-wrap justify-center gap-3">
                   <button 
-                    on:click={() => showInviteModal = true}
+                    onclick={() => showInviteModal = true}
                     class="btn btn-success gap-2 w-3/4 md:w-1/3"
                   >
                     <span class="text-lg">✉️</span>
                     Invitar Jugador
                   </button>
                   <button 
-                    on:click={() => goto(`/campaigns/${campaignId}/combat`)}
+                    onclick={() => goto(`/campaigns/${campaignId}/combat`)}
                     class="btn btn-dnd gap-2 w-3/4 md:w-1/3"
                   >
                     <span class="text-lg ">⚔️</span>
                     Ir a Combate
                   </button>
                   <button 
-                    on:click={() => goto(`/campaigns/${campaignId}/characters`)}
+                    onclick={() => goto(`/campaigns/${campaignId}/characters`)}
                     class="btn btn-info gap-2 w-3/4 md:w-1/3"
                   >
                     <span class="text-lg">🧙‍♂️</span>
                     Ver Personajes
                   </button>
                   <button 
-                    on:click={() => showDeleteModal = true}
+                    onclick={() => showDeleteModal = true}
                     class="btn btn-error gap-2 w-3/4 md:w-1/3"
                   >
                     <span class="text-lg">🗑️</span>
@@ -338,7 +337,7 @@ function getInviteURL(code: string | null | undefined): string {
                             </label>
                             <ul tabindex="0" class="dropdown-content z-[1] menu p-2 shadow bg-neutral rounded-box w-52 border-2 border-secondary">
                               <li>
-                                <a on:click={() => handleRemovePlayer(player.userId, player.userName)} class="text-error">
+                                <a onclick={() => handleRemovePlayer(player.userId, player.userName)} class="text-error">
                                   🚫 Expulsar
                                 </a>
                               </li>
@@ -373,7 +372,7 @@ function getInviteURL(code: string | null | undefined): string {
       
       <button 
         class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2" 
-        on:click={() => { showInviteModal = false; inviteEmail = ''; activeInviteTab = 'email'; generatedLink = null; }}
+        onclick={() => { showInviteModal = false; inviteEmail = ''; activeInviteTab = 'email'; generatedLink = null; }}
       >
         ✕
       </button>
@@ -386,13 +385,13 @@ function getInviteURL(code: string | null | undefined): string {
       <div class="tabs tabs-boxed bg-neutral/20 mb-4">
         <button 
           class="tab flex-1 {activeInviteTab === 'email' ? 'tab-active' : ''}"
-          on:click={() => activeInviteTab = 'email'}
+          onclick={() => activeInviteTab = 'email'}
         >
           📧 Por Email
         </button>
         <button 
           class="tab flex-1 {activeInviteTab === 'link' ? 'tab-active' : ''}"
-          on:click={() => activeInviteTab = 'link'}
+          onclick={() => activeInviteTab = 'link'}
         >
           🔗 Por Link
         </button>
@@ -419,13 +418,13 @@ function getInviteURL(code: string | null | undefined): string {
 
         <div class="modal-action justify-center gap-4">
           <button 
-            on:click={() => { showInviteModal = false; inviteEmail = ''; }}
+            onclick={() => { showInviteModal = false; inviteEmail = ''; }}
             class="btn btn-outline border-2 border-neutral text-neutral hover:bg-neutral hover:text-secondary font-medieval"
           >
             Cancelar
           </button>
           <button 
-            on:click={handleInvite}
+            onclick={handleInvite}
             class="btn btn-success"
             disabled={!inviteEmail.trim() || inviting}
           >
@@ -477,7 +476,7 @@ function getInviteURL(code: string | null | undefined): string {
             </div>
 
             <button 
-              on:click={handleGenerateLink}
+              onclick={handleGenerateLink}
               class="btn btn-dnd w-full"
               disabled={generatingLink}
             >
@@ -502,7 +501,7 @@ function getInviteURL(code: string | null | undefined): string {
                   class="input input-bordered bg-[#2d241c] text-base-content border-primary/50 flex-1 text-sm"
                 />
                 <button 
-                on:click={() => copyToClipboard(getInviteURL(generatedLink?.code))}
+                onclick={() => copyToClipboard(getInviteURL(generatedLink?.code))}
                   class="btn btn-primary"
                 >
                   {copiedLink ? '✓' : '📋'}
@@ -523,7 +522,7 @@ function getInviteURL(code: string | null | undefined): string {
             </div>
 
             <button 
-              on:click={() => generatedLink = null}
+              onclick={() => generatedLink = null}
               class="btn btn-outline w-full"
             >
               Generar Otro Link
@@ -545,14 +544,14 @@ function getInviteURL(code: string | null | undefined): string {
                   </div>
                   <div class="flex gap-2">
                     <button 
-                      on:click={() => copyToClipboard(getInviteURL(link.code))}
+                      onclick={() => copyToClipboard(getInviteURL(link.code))}
                       class="btn btn-xs btn-primary"
                       title="Copiar link"
                     >
                       📋
                     </button>
                     <button 
-                      on:click={() => handleDeactivateLink(link.code)}
+                      onclick={() => handleDeactivateLink(link.code)}
                       class="btn btn-xs btn-error"
                       title="Desactivar"
                     >
@@ -607,13 +606,13 @@ function getInviteURL(code: string | null | undefined): string {
       <!-- Acciones -->
       <div class="modal-action justify-center gap-4">
         <button 
-          on:click={() => showDeleteModal = false}
+          onclick={() => showDeleteModal = false}
           class="btn btn-outline border-2 border-neutral text-neutral hover:bg-neutral hover:text-secondary font-medieval"
         >
           Cancelar
         </button>
         <button 
-          on:click={handleDeleteCampaign}
+          onclick={handleDeleteCampaign}
           class="btn btn-error"
         >
           <span class="text-xl">🗑️</span>

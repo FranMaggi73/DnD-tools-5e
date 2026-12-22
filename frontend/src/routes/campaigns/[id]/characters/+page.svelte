@@ -17,18 +17,18 @@
 
   headerTitle.set('Personajes');
 
-  $: campaignId = $page.params.id || '';
+  let campaignId = $derived($page.params.id || '');
 
-  let campaign: Campaign | null = null;
-  let characters: Character[] = [];
-  let loading = true;
-  let error = '';
+  let campaign = $state<Campaign | null>(null);
+  let characters = $state<Character[]>([]);
+  let loading = $state(true);
+  let error = $state('');
   
-  let showFormModal = false;
-  let submitting=false;
-  let submitError='';
+  let showFormModal = $state(false);
+  let submitting=$state(false);
+  let submitError=$state('');
   let editingCharacter: Character | null = null;
-  let isEdit = false;
+  let isEdit = $state(false);
 
   function emptyCharacterForm(): CharacterForm {
     return {
@@ -91,7 +91,7 @@
     };
   }
 
-  let form: CharacterForm = emptyCharacterForm();
+  let form = $state<CharacterForm>(emptyCharacterForm());
 
   function resetForm() {
     form = emptyCharacterForm();
@@ -100,8 +100,8 @@
   let charactersUnsubscribe: (() => void) | null = null;
   const db = getFirestore(app);
 
-  $: myCharacter = characters.find(c => c.userId === $userStore?.uid);
-  $: otherCharacters = characters.filter(c => c.userId !== $userStore?.uid);
+  let myCharacter = $derived(characters.find(c => c.userId === $userStore?.uid));
+  let otherCharacters = $derived(characters.filter(c => c.userId !== $userStore?.uid));
 
   onMount(async () => {
     await loadCampaign();
@@ -235,7 +235,7 @@
               <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" />
             </svg>
             <span>{error}</span>
-            <button class="btn btn-sm btn-ghost" on:click={() => error = ''}>✕</button>
+            <button class="btn btn-sm btn-ghost" onclick={() => error = ''}>✕</button>
           </div>
         {/if}
 
@@ -263,8 +263,8 @@
                     character={myCharacter}
                     isOwner={true}
                     showInventory={true}
-                    on:edit={(e) => openEditModal(e.detail)}
-                    on:delete={(e) => handleDelete(e.detail)}
+                    onEdit={openEditModal}
+                    onDelete={handleDelete}
                   />
                 </div>
               </div>
@@ -277,7 +277,7 @@
                     Crea tu personaje para unirte a las aventuras de esta campaña
                   </p>
                   <button 
-                    on:click={openCreateModal}
+                    onclick={openCreateModal}
                     class="btn btn-dnd btn-md sm:btn-lg"
                   >
                     <span class="text-xl sm:text-2xl">✨</span>
@@ -310,8 +310,8 @@
                         {character}
                         isOwner={campaign?.dmId === $userStore?.uid}
                         showInventory={campaign?.dmId === $userStore?.uid}
-                        on:edit={(e) => openEditModal(e.detail)}
-                        on:delete={(e) => handleDelete(e.detail)}
+                        onEdit={openEditModal}
+                        onDelete={handleDelete}
                       />
                     </div>
                   </div>
@@ -329,9 +329,9 @@
 <CharacterFormModal
   busy={submitting}
   {submitError}
-  bind:isOpen={showFormModal}
+  isOpen={showFormModal}
   {isEdit}
   bind:form
-  on:submit={handleSubmit}
-  on:close={handleClose}
+  onSubmit={handleSubmit}
+  onClose={handleClose}
 />

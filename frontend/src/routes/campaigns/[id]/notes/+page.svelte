@@ -15,40 +15,18 @@
     validateNoteTitle, 
     validateNoteContent, 
     validateNoteTags,
-    validateAll 
+    type ValidationResult
   } from '$lib/utils/validation';
 
   // Estados de validación
-  let validationErrors = {
-    title: '',
-    content: '',
-    tags: ''
-  };
+  // Aviso al intentar agregar una etiqueta: no impide guardar la nota.
+  let tagError = $state('');
 
-  let touched = {
+  let touched = $state({
     title: false,
     content: false,
     tags: false
-  };
-
-  // Validación reactiva
-  $: if (touched.title) {
-    const result = validateNoteTitle(form.title);
-    validationErrors.title = result.valid ? '' : result.error || '';
-  }
-
-  $: if (touched.content) {
-    const result = validateNoteContent(form.content);
-    validationErrors.content = result.valid ? '' : result.error || '';
-  }
-
-  $: if (touched.tags) {
-    const result = validateNoteTags(form.tags);
-    validationErrors.tags = result.valid ? '' : result.error || '';
-  }
-
-  $: isFormValid = !validationErrors.title && !validationErrors.content && 
-                   !validationErrors.tags && form.title.trim();
+  });
 
   function handleBlur(field: keyof typeof touched) {
     touched[field] = true;
@@ -60,57 +38,39 @@
       touched[key as keyof typeof touched] = true;
     });
 
-    const titleValidation = validateNoteTitle(form.title);
-    const contentValidation = validateNoteContent(form.content);
-    const tagsValidation = validateNoteTags(form.tags);
-
-    const validation = validateAll(titleValidation, contentValidation, tagsValidation);
-
-    if (!validation.valid) {
-      validationErrors.title = titleValidation.error || '';
-      validationErrors.content = contentValidation.error || '';
-      validationErrors.tags = tagsValidation.error || '';
-      return false;
-    }
-
-    return true;
+    return !Object.values(validationErrors).some(Boolean);
   }
 
-  $: campaignId = $page.params.id || '';
-
-  let campaign: Campaign | null = null;
-  let notes: Note[] = [];
-  let filteredNotes: Note[] = [];
-  let loading = true;
-  let error = '';
+  let campaign = $state<Campaign | null>(null);
+  let notes = $state<Note[]>([]);
+  let loading = $state(true);
+  let error = $state('');
   let isAddingTag = false; 
 
   // Filtros
-  let searchQuery = '';
-  let filterCategory = 'all';
-  let filterShared = 'all';
+  let searchQuery = $state('');
+  let filterCategory = $state('all');
+  let filterShared = $state('all');
 
   // Modales
-  let showCreateModal = false;
-  let showEditModal = false;
-  let editingNote: Note | null = null;
+  let showCreateModal = $state(false);
+  let showEditModal = $state(false);
+  let editingNote = $state<Note | null>(null);
 
-  let form = {
+  let form = $state({
     title: '',
     content: '',
     isShared: false,
     category: 'other',
     tags: [] as string[],
-  };
+  });
 
-  let tagInput = '';
+  let tagInput = $state('');
 
   // Firestore listener
   let notesUnsubscribe: (() => void) | null = null;
   const db = getFirestore(app);
 
-  $: isDM = campaign && $userStore && campaign.dmId === $userStore.uid;
-  
   // Categorías disponibles
   const categories = [
     { value: 'session', label: '📅 Sesión', icon: '📅' },
@@ -119,29 +79,6 @@
     { value: 'plot', label: '📖 Trama', icon: '📖' },
     { value: 'other', label: '📝 Otro', icon: '📝' },
   ];
-
-  // Filtrado reactivo
-  $: {
-    filteredNotes = notes.filter(note => {
-      // Búsqueda
-      if (searchQuery) {
-        const search = searchQuery.toLowerCase();
-        const matchTitle = note.title.toLowerCase().includes(search);
-        const matchContent = note.content.toLowerCase().includes(search);
-        const matchTags = note.tags.some(tag => tag.toLowerCase().includes(search));
-        if (!matchTitle && !matchContent && !matchTags) return false;
-      }
-
-      // Categoría
-      if (filterCategory !== 'all' && note.category !== filterCategory) return false;
-
-      // Compartido
-      if (filterShared === 'personal' && note.isShared) return false;
-      if (filterShared === 'shared' && !note.isShared) return false;
-
-      return true;
-    });
-  }
 
   onMount(async () => {
     await loadCampaign();
@@ -291,23 +228,21 @@
     Object.keys(touched).forEach(key => {
       touched[key as keyof typeof touched] = false;
     });
-    Object.keys(validationErrors).forEach(key => {
-      validationErrors[key as keyof typeof validationErrors] = '';
-    });
+    tagError = '';
   }
 
   function addTag() {
     // ✅ FIX: Validación síncrona, sin setTimeout
     const trimmedTag = tagInput.trim().toLowerCase();
     
+    tagError = '';
     if (!trimmedTag) {
       return;
     }
     
     // Verificar duplicado ANTES de cualquier otra validación
     if (form.tags.includes(trimmedTag)) {
-      validationErrors.tags = `La etiqueta "${trimmedTag}" ya existe`;
-      touched.tags = true;
+      tagError = `La etiqueta "${trimmedTag}" ya existe`;
       tagInput = '';
       return;
     }
@@ -317,18 +252,17 @@
     const validation = validateNoteTags(newTags);
     
     if (!validation.valid) {
-      validationErrors.tags = validation.error || '';
-      touched.tags = true;
+      tagError = validation.error || '';
       return;
     }
     
     // ✅ TODO OK: agregar tag
     form.tags = newTags;
-    validationErrors.tags = '';
     tagInput = '';
   }
   function removeTag(tag: string) {
     form.tags = form.tags.filter(t => t !== tag);
+    tagError = '';
   }
 
   async function handleCreate() {
@@ -390,6 +324,40 @@
       return 'Fecha no disponible';
     }
   }
+  // Validación reactiva
+  const message = (result: ValidationResult) => (result.valid ? '' : result.error || '');
+  let validationErrors = $derived({
+    title: touched.title ? message(validateNoteTitle(form.title)) : '',
+    content: touched.content ? message(validateNoteContent(form.content)) : '',
+    tags: touched.tags ? message(validateNoteTags(form.tags)) : '',
+  });
+
+  let isFormValid = $derived(!validationErrors.title && !validationErrors.content && 
+                   !validationErrors.tags && form.title.trim());
+  let campaignId = $derived($page.params.id || '');
+  let isDM = $derived(campaign && $userStore && campaign.dmId === $userStore.uid);
+  // Filtrado reactivo
+  let filteredNotes = $derived(
+    notes.filter(note => {
+      // Búsqueda
+      if (searchQuery) {
+        const search = searchQuery.toLowerCase();
+        const matchTitle = note.title.toLowerCase().includes(search);
+        const matchContent = note.content.toLowerCase().includes(search);
+        const matchTags = note.tags.some(tag => tag.toLowerCase().includes(search));
+        if (!matchTitle && !matchContent && !matchTags) return false;
+      }
+
+      // Categoría
+      if (filterCategory !== 'all' && note.category !== filterCategory) return false;
+
+      // Compartido
+      if (filterShared === 'personal' && note.isShared) return false;
+      if (filterShared === 'shared' && !note.isShared) return false;
+
+      return true;
+    })
+  );
 </script>
 
 <div class="min-h-screen p-3 md:p-6">
@@ -399,7 +367,7 @@
     <div class="mb-6">
       <div class="relative">
         <button 
-          on:click={openCreateModal}
+          onclick={openCreateModal}
           class="btn btn-dnd hidden sm:block absolute right-0 top-0"
         >
           <span class="text-xl">➕</span>
@@ -418,7 +386,7 @@
       
       <div class="flex justify-center mt-4 sm:hidden">
         <button 
-          on:click={openCreateModal}
+          onclick={openCreateModal}
           class="btn btn-dnd"
         >
           <span class="text-xl">➕</span>
@@ -430,7 +398,7 @@
     {#if error}
       <div class="alert alert-error mb-6">
         <span>{error}</span>
-        <button class="btn btn-sm" on:click={() => error = ''}>✕</button>
+        <button class="btn btn-sm" onclick={() => error = ''}>✕</button>
       </div>
     {/if}
 
@@ -525,8 +493,8 @@
                       </svg>
                     </label>
                     <ul tabindex="0" class="dropdown-content z-[1] menu p-2 shadow bg-neutral rounded-box w-40 border-2 border-secondary">
-                      <li><a on:click={() => openEditModal(note)} class="text-secondary">✏️ Editar</a></li>
-                      <li><a on:click={() => handleDelete(note)} class="text-error">🗑️ Eliminar</a></li>
+                      <li><a onclick={() => openEditModal(note)} class="text-secondary">✏️ Editar</a></li>
+                      <li><a onclick={() => handleDelete(note)} class="text-error">🗑️ Eliminar</a></li>
                     </ul>
                   </div>
                 </div>
@@ -578,20 +546,20 @@
     role="dialog"
     aria-modal="true"
     aria-labelledby="create-note-title"
-    on:click={() => { showCreateModal = false; resetForm(); }}
-    on:keydown={(e) => e.key === 'Escape' && (showCreateModal = false, resetForm())}
+    onclick={() => { showCreateModal = false; resetForm(); }}
+    onkeydown={(e) => e.key === 'Escape' && (showCreateModal = false, resetForm())}
   >
     <div 
       class="card-parchment border-2 sm:border-4 border-secondary 
              w-[95vw] sm:w-[90vw] md:w-3/4 lg:w-2/3 xl:w-1/2 max-w-3xl 
              relative max-h-[92vh] flex flex-col m-2 sm:m-4"
-      on:click|stopPropagation
+      onclick={(event) => event.stopPropagation()}
     >
       
       <div class="p-3 sm:p-4 md:p-5 border-b-2 border-secondary flex-shrink-0 bg-gradient-to-b from-[#f4e4c1] to-transparent">
         <button 
           class="btn btn-xs sm:btn-sm btn-circle btn-ghost absolute right-2 top-2 hover:bg-error/20" 
-          on:click={() => { showCreateModal = false; resetForm(); }}
+          onclick={() => { showCreateModal = false; resetForm(); }}
           aria-label="Cerrar modal"
         >✕</button>
         
@@ -613,7 +581,7 @@
           <input 
             type="text" 
             bind:value={form.title}
-            on:blur={() => handleBlur('title')}
+            onblur={() => handleBlur('title')}
             placeholder="Ej: Encuentro con el dragón rojo"
             class="input input-sm sm:input-md input-bordered bg-[#2d241c] text-base-content border-primary/50 
                    focus:border-secondary focus:outline-none focus:ring-2 focus:ring-secondary/50
@@ -671,7 +639,7 @@
           </label>
           <textarea 
             bind:value={form.content}
-            on:blur={() => handleBlur('content')}
+            onblur={() => handleBlur('content')}
             placeholder="Escribe aquí el contenido de tu nota..."
             class="textarea textarea-sm sm:textarea-md textarea-bordered bg-[#2d241c] text-base-content border-primary/50 
                    h-32 sm:h-40 md:h-48 resize-none
@@ -699,14 +667,14 @@
             <input 
               type="text" 
               bind:value={tagInput}
-              on:keydown={(e) => e.key === 'Enter' && (e.preventDefault(), addTag())}
+              onkeydown={(e) => e.key === 'Enter' && (e.preventDefault(), addTag())}
               placeholder="Presiona Enter para agregar..."
               class="input input-sm sm:input-md input-bordered bg-[#2d241c] text-base-content border-primary/50 flex-1
                      focus:border-secondary focus:outline-none focus:ring-2 focus:ring-secondary/50"
             />
             <button 
               type="button"
-              on:click={addTag}
+              onclick={addTag}
               class="btn btn-sm sm:btn-md btn-secondary flex-shrink-0"
               disabled={!tagInput.trim()}
             >
@@ -714,9 +682,9 @@
             </button>
           </div>
           
-          {#if validationErrors.tags}
+          {#if tagError || validationErrors.tags}
             <label class="label">
-              <span class="label-text-alt text-error">{validationErrors.tags}</span>
+              <span class="label-text-alt text-error">{tagError || validationErrors.tags}</span>
             </label>
           {/if}
           
@@ -727,7 +695,7 @@
                   <span class="text-xs sm:text-sm">{tag}</span>
                   <button 
                     type="button"
-                    on:click={() => removeTag(tag)}
+                    onclick={() => removeTag(tag)}
                     class="btn btn-xs btn-circle btn-ghost hover:bg-error hover:text-white"
                   >✕</button>
                 </div>
@@ -746,14 +714,14 @@
       <div class="flex flex-col-reverse sm:flex-row justify-center gap-2 sm:gap-4 p-3 sm:p-4 md:p-5 
                   border-t-2 border-secondary flex-shrink-0 bg-gradient-to-t from-[#f4e4c1] to-transparent">
         <button 
-          on:click={() => { showCreateModal = false; resetForm(); }}
+          onclick={() => { showCreateModal = false; resetForm(); }}
           class="btn btn-sm sm:btn-md btn-outline border-2 border-neutral text-neutral 
                  hover:bg-neutral hover:text-secondary font-medieval w-full sm:w-auto"
         >
           Cancelar
         </button>
         <button 
-          on:click={handleCreate}
+          onclick={handleCreate}
           class="btn btn-sm sm:btn-md btn-dnd w-full sm:w-auto"
           disabled={!isFormValid}
         >
@@ -767,18 +735,18 @@
 
 <!-- Modal Editar Nota -->
 {#if showEditModal && editingNote}
-  <div class="modal modal-open z-50" on:click={() => { showEditModal = false; editingNote = null; resetForm(); }}>
+  <div class="modal modal-open z-50" onclick={() => { showEditModal = false; editingNote = null; resetForm(); }}>
     <div 
       class="card-parchment border-2 sm:border-4 border-secondary 
              w-[95vw] sm:w-[90vw] md:w-3/4 lg:w-2/3 xl:w-1/2 max-w-3xl 
              relative max-h-[92vh] flex flex-col m-2 sm:m-4"
-      on:click|stopPropagation
+      onclick={(event) => event.stopPropagation()}
     >
       
       <div class="p-3 sm:p-4 md:p-5 border-b-2 border-secondary flex-shrink-0 bg-gradient-to-b from-[#f4e4c1] to-transparent">
         <button 
           class="btn btn-xs sm:btn-sm btn-circle btn-ghost absolute right-2 top-2 hover:bg-error/20" 
-          on:click={() => { showEditModal = false; editingNote = null; resetForm(); }}
+          onclick={() => { showEditModal = false; editingNote = null; resetForm(); }}
         >✕</button>
         
         <h3 class="font-bold text-xl sm:text-2xl md:text-3xl font-medieval text-neutral text-center pr-8">
@@ -797,7 +765,7 @@
           <input 
             type="text" 
             bind:value={form.title}
-            on:blur={() => handleBlur('title')}
+            onblur={() => handleBlur('title')}
             placeholder="Ej: Encuentro con el dragón rojo"
             class="input input-sm sm:input-md input-bordered bg-[#2d241c] text-base-content border-primary/50 
                    focus:border-secondary focus:outline-none focus:ring-2 focus:ring-secondary/50
@@ -854,7 +822,7 @@
           </label>
           <textarea 
             bind:value={form.content}
-            on:blur={() => handleBlur('content')}
+            onblur={() => handleBlur('content')}
             placeholder="Escribe aquí el contenido de tu nota..."
             class="textarea textarea-sm sm:textarea-md textarea-bordered bg-[#2d241c] text-base-content border-primary/50 
                    h-32 sm:h-40 md:h-48 resize-none
@@ -876,14 +844,14 @@
             <input 
               type="text" 
               bind:value={tagInput}
-              on:keydown={(e) => e.key === 'Enter' && (e.preventDefault(), addTag())}
+              onkeydown={(e) => e.key === 'Enter' && (e.preventDefault(), addTag())}
               placeholder="Presiona Enter para agregar..."
               class="input input-sm sm:input-md input-bordered bg-[#2d241c] text-base-content border-primary/50 flex-1
                      focus:border-secondary focus:outline-none focus:ring-2 focus:ring-secondary/50"
             />
             <button 
               type="button"
-              on:click={addTag}
+              onclick={addTag}
               class="btn btn-sm sm:btn-md btn-secondary flex-shrink-0"
               disabled={!tagInput.trim()}
             >
@@ -891,9 +859,9 @@
             </button>
           </div>
           
-          {#if validationErrors.tags}
+          {#if tagError || validationErrors.tags}
             <label class="label">
-              <span class="label-text-alt text-error">{validationErrors.tags}</span>
+              <span class="label-text-alt text-error">{tagError || validationErrors.tags}</span>
             </label>
           {/if}
           
@@ -904,7 +872,7 @@
                   <span class="text-xs sm:text-sm">{tag}</span>
                   <button 
                     type="button"
-                    on:click={() => removeTag(tag)}
+                    onclick={() => removeTag(tag)}
                     class="btn btn-xs btn-circle btn-ghost hover:bg-error hover:text-white"
                   >✕</button>
                 </div>
@@ -917,14 +885,14 @@
       <div class="flex flex-col-reverse sm:flex-row justify-center gap-2 sm:gap-4 p-3 sm:p-4 md:p-5 
                   border-t-2 border-secondary flex-shrink-0 bg-gradient-to-t from-[#f4e4c1] to-transparent">
         <button 
-          on:click={() => { showEditModal = false; editingNote = null; resetForm(); }}
+          onclick={() => { showEditModal = false; editingNote = null; resetForm(); }}
           class="btn btn-sm sm:btn-md btn-outline border-2 border-neutral text-neutral 
                  hover:bg-neutral hover:text-secondary font-medieval w-full sm:w-auto"
         >
           Cancelar
         </button>
         <button 
-          on:click={handleUpdate}
+          onclick={handleUpdate}
           class="btn btn-sm sm:btn-md btn-dnd w-full sm:w-auto"
           disabled={!isFormValid}
         >

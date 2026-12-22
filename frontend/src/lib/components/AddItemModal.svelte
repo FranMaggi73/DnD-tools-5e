@@ -1,49 +1,53 @@
 <!-- frontend/src/lib/components/AddItemModal.svelte -->
 <script lang="ts">
-  import { createEventDispatcher, onDestroy, tick } from 'svelte';
+  import { onDestroy, tick, untrack } from 'svelte';
   import { catalogApi, type CatalogManifest } from '$lib/api/catalog';
   import { libraryFilters, type LibraryFilters, type LibrarySearch } from '$lib/rules/library';
   import LibrarySubfilters from './LibrarySubfilters.svelte';
   import debounce from 'lodash/debounce';
-  import { open5eInventoryApi, type Open5eItem, type WeaponData, type ArmorData } from '$lib/api/inventory';
+  import { open5eInventoryApi, type InventoryItem, type Open5eItem, type WeaponData, type ArmorData } from '$lib/api/inventory';
   import { validateCompleteItem, type CreateItemData } from '$lib/utils/validation';
   import WeaponFields from './WeaponFields.svelte';
   import ArmorFields from './ArmorFields.svelte';
   import { armorFormFromData, armorDataFromForm, validateArmorForm } from '$lib/utils/armorForm';
   import { weaponFormFromData, weaponDataFromForm, validateWeaponForm } from '$lib/utils/weaponForm';
 
-  export let isOpen: boolean = false;
-  export let characterId: string = '';
-  export let busy = false;
-  export let error = '';
-
-  const dispatch = createEventDispatcher();
-
-  let searchQuery = '';
-  let suggestions: Open5eItem[] = [];
-  let selectedItem: Open5eItem | null = null;
-  let loading = false;
-  let noResults = false;
-  let selectedTypeFilter: string = 'all';
-
-  let filters: LibraryFilters = {};
-  let edition = 'all';
-  let scope = 'all';
-  let source = '';
-  let manifest: CatalogManifest | null = null;
-  let loadingManifest = false;
-  let resultsElement: HTMLDivElement | undefined;
-  let contentElement: HTMLDivElement | undefined;
-  let searchGeneration = 0;
-  let searchError = '';
-  let searched = false;
-  let lastSignature = '';
-  $: searchSignature = JSON.stringify([searchQuery.trim(), selectedTypeFilter, filters, edition, scope, source]);
-  $: if (searchSignature !== lastSignature) {
-    lastSignature = searchSignature;
-    invalidateSearch();
+  interface Props {
+    isOpen?: boolean;
+    characterId?: string;
+    busy?: boolean;
+    error?: string;
+    onAdd?: (item: Omit<InventoryItem, 'id' | 'characterId' | 'campaignId' | 'createdAt' | 'updatedAt'>) => void;
+    onClose?: () => void;
   }
-  $: if (isOpen && !manifest && !loadingManifest) loadManifest();
+
+  let {
+    isOpen = false,
+    characterId = '',
+    busy = false,
+    error = '',
+    onAdd,
+    onClose
+  }: Props = $props();
+
+  let searchQuery = $state('');
+  let suggestions = $state<Open5eItem[]>([]);
+  let selectedItem: Open5eItem | null = null;
+  let loading = $state(false);
+  let noResults = $state(false);
+  let selectedTypeFilter = $state<string>('all');
+
+  let filters = $state<LibraryFilters>({});
+  let edition = $state('all');
+  let scope = $state('all');
+  let source = $state('');
+  let manifest = $state<CatalogManifest | null>(null);
+  let loadingManifest = $state(false);
+  let resultsElement = $state<HTMLDivElement | undefined>();
+  let contentElement = $state<HTMLDivElement | undefined>();
+  let searchGeneration = 0;
+  let searchError = $state('');
+  let searched = $state(false);
   async function loadManifest() {
     loadingManifest = true;
     try {
@@ -54,27 +58,23 @@
   }
 
   // Modo manual
-  let manualMode = false;
-  let weaponForm = weaponFormFromData();
+  let manualMode = $state(false);
+  let weaponForm = $state(weaponFormFromData());
   let originalWeapon: WeaponData | undefined;
   let originalArmor: ArmorData | undefined;
-  let armorForm = armorFormFromData();
+  let armorForm = $state(armorFormFromData());
   let lastArmorType = '';
-  let manualForm = {
+  let manualForm = $state({
     name: '',
     type: 'other',
     description: '',
     quantity: 1,
     value: 0,
-  };
-  $: if (['armor', 'shield'].includes(manualForm.type) && manualForm.type !== lastArmorType) {
-    armorForm = armorFormFromData(originalArmor, manualForm.type);
-    lastArmorType = manualForm.type;
-  }
+  });
 
   // ✅ NUEVO: Estados de validación
-  let validationError = '';
-  let touched = false;
+  let loadError = $state('');
+  let touched = $state(false);
 
   function criteria(): Omit<LibrarySearch, 'kind'> {
     return {
@@ -136,6 +136,7 @@
     const generation = ++searchGeneration;
     loading = true;
     noResults = false;
+    loadError = '';
 
     try {
       const category = (item as any).source || 'magicitems';
@@ -174,66 +175,37 @@
     } catch (err) {
       if (generation !== searchGeneration) return;
       console.error('Error selecting item:', err);
-      validationError = 'Error al cargar el item. Por favor intenta de nuevo.';
+      loadError = 'Error al cargar el item. Por favor intenta de nuevo.';
     } finally {
       if (generation === searchGeneration) loading = false;
     }
   }
 
-  // ✅ NUEVO: Validación reactiva
-  $: if (touched && manualMode) {
-    const itemData: CreateItemData = {
+  function manualItem(): CreateItemData {
+    return {
       name: manualForm.name,
       type: manualForm.type,
       description: manualForm.description,
       quantity: manualForm.quantity,
       value: manualForm.value,
     };
+  }
 
-    const result = validateCompleteItem(itemData);
-    validationError = result.valid
-      ? manualForm.type === 'weapon'
-        ? validateWeaponForm(weaponForm)
-        : ['armor', 'shield'].includes(manualForm.type)
-          ? validateArmorForm(armorForm)
-          : ''
-      : result.error || '';
+  function itemError(): string {
+    const result = validateCompleteItem(manualItem());
+    if (!result.valid) return result.error || '';
+    if (manualForm.quantity < 1 || manualForm.quantity > 999) return 'La cantidad debe estar entre 1 y 999.';
+    if (manualForm.type === 'weapon') return validateWeaponForm(weaponForm);
+    if (['armor', 'shield'].includes(manualForm.type)) return validateArmorForm(armorForm);
+    return '';
   }
 
   function handleAddItem() {
     if (busy) return;
     touched = true;
 
-    if (!manualForm.name.trim()) {
-      validationError = 'El nombre no puede estar vacío';
-      return;
-    }
-
-    const itemData: CreateItemData = {
-      name: manualForm.name,
-      type: manualForm.type,
-      description: manualForm.description,
-      quantity: manualForm.quantity,
-      value: manualForm.value,
-    };
-
-    const validation = validateCompleteItem(itemData);
-    if (!validation.valid) {
-      validationError = validation.error || '';
-      return;
-    }
-    if (manualForm.type === 'weapon' && validateWeaponForm(weaponForm)) {
-      validationError = validateWeaponForm(weaponForm);
-      return;
-    }
-    if (manualForm.quantity < 1 || manualForm.quantity > 999) {
-      validationError = 'La cantidad debe estar entre 1 y 999.';
-      return;
-    }
-    if (['armor', 'shield'].includes(manualForm.type) && validateArmorForm(armorForm)) {
-      validationError = validateArmorForm(armorForm);
-      return;
-    }
+    if (itemError()) return;
+    const itemData = manualItem();
 
     const fullItemData = {
       ...itemData,
@@ -252,7 +224,7 @@
         : {}),
     };
 
-    dispatch('add', fullItemData);
+    onAdd?.(fullItemData);
   }
 
   function resetForm() {
@@ -284,15 +256,14 @@
     };
     noResults = false;
     loading = false;
-    validationError = '';
+    loadError = '';
     touched = false;
   }
   function handleClose() {
     if (busy) return;
     resetForm();
-    dispatch('close');
+    onClose?.();
   }
-  $: if (!isOpen) resetForm();
 
   function startManualMode() {
     searchGeneration++;
@@ -330,17 +301,37 @@
     if (!item.cost) return '';
     return `💰 ${item.cost}`;
   }
+  let searchSignature = $derived(JSON.stringify([searchQuery.trim(), selectedTypeFilter, filters, edition, scope, source]));
+  // Cambiar cualquier criterio descarta los resultados anteriores.
+  $effect(() => {
+    searchSignature;
+    untrack(invalidateSearch);
+  });
+  $effect(() => {
+    if (isOpen && !manifest && !loadingManifest) loadManifest();
+  });
+  $effect.pre(() => {
+    if (['armor', 'shield'].includes(manualForm.type) && manualForm.type !== lastArmorType) {
+      armorForm = armorFormFromData(originalArmor, manualForm.type);
+      lastArmorType = manualForm.type;
+    }
+  });
+  // ✅ NUEVO: Validación reactiva
+  let validationError = $derived(touched && manualMode ? itemError() : '');
+  $effect(() => {
+    if (!isOpen) untrack(resetForm);
+  });
 </script>
 
 {#if isOpen}
-  <div class="modal modal-open z-50" on:click={handleClose} on:keydown={(e) => e.key === 'Escape' && handleClose()}>
+  <div class="modal modal-open z-50" onclick={handleClose} onkeydown={(e) => e.key === 'Escape' && handleClose()}>
     <div
       class="card-parchment border-2 sm:border-4 border-secondary w-full sm:w-11/12 max-w-4xl max-h-[92dvh] relative flex flex-col !overflow-hidden"
-      on:click|stopPropagation
+      onclick={(event) => event.stopPropagation()}
     >
       <!-- Header -->
       <div class="p-3 sm:p-6 border-b-2 border-secondary flex-shrink-0">
-        <button class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2" on:click={handleClose}>✕</button>
+        <button class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2" onclick={handleClose}>✕</button>
 
         <h3 class="font-bold text-xl sm:text-3xl font-medieval text-neutral text-center mb-2 pr-8">
           {#if manualMode}
@@ -360,7 +351,7 @@
 
       <!-- Content -->
       <div class="flex-1 min-h-0 overflow-y-auto p-3 sm:p-6" bind:this={contentElement}>
-        {#if validationError && !manualMode}<p class="text-error text-sm mb-3" role="alert">{validationError}</p>{/if}
+        {#if loadError && !manualMode}<p class="text-error text-sm mb-3" role="alert">{loadError}</p>{/if}
 
         {#if !manualMode}
           <!-- Modo búsqueda -->
@@ -372,7 +363,7 @@
               </label>
               <select
                 bind:value={selectedTypeFilter}
-                on:change={() => {
+                onchange={() => {
                   filters = {};
                   if (searchQuery.trim()) handleSearch();
                 }}
@@ -394,8 +385,8 @@
                 <input
                   type="text"
                   bind:value={searchQuery}
-                  on:input={handleSearch}
-                  on:keydown={(event) => {
+                  oninput={handleSearch}
+                  onkeydown={(event) => {
                     if (event.key === 'Enter') {
                       event.preventDefault();
                       runSearch(true);
@@ -492,7 +483,7 @@
                   <div class="grid grid-cols-1 gap-2 max-h-96 overflow-y-auto overflow-x-hidden">
                     {#each suggestions as item}
                       <button
-                        on:click={() => selectItem(item)}
+                        onclick={() => selectItem(item)}
                         class="btn btn-ghost text-left border border-primary/30 hover:bg-primary/20
                              flex flex-col items-start w-full min-w-0 p-4 h-auto min-h-[6rem]"
                         disabled={loading}
@@ -545,7 +536,7 @@
             <!-- Botón manual -->
             <div class="divider text-neutral/50">O</div>
             <button
-              on:click={startManualMode}
+              onclick={startManualMode}
               class="btn btn-outline border-2 border-primary text-primary hover:bg-primary hover:text-white w-full"
             >
               ✏️ Agregar Item Manualmente
@@ -571,7 +562,7 @@
               <input
                 type="text"
                 bind:value={manualForm.name}
-                on:input={() => (touched = true)}
+                oninput={() => (touched = true)}
                 placeholder="Ej: Espada Larga +1"
                 class="input input-bordered bg-[#2d241c] text-base-content border-primary/50"
               />
@@ -607,7 +598,7 @@
                 <input
                   type="number"
                   bind:value={manualForm.quantity}
-                  on:input={() => (touched = true)}
+                  oninput={() => (touched = true)}
                   min="1"
                   class="input input-bordered bg-[#2d241c] text-base-content border-primary/50"
                 />
@@ -619,7 +610,7 @@
                 <input
                   type="number"
                   bind:value={manualForm.value}
-                  on:input={() => (touched = true)}
+                  oninput={() => (touched = true)}
                   min="0"
                   step="0.01"
                   class="input input-bordered bg-[#2d241c] text-base-content border-primary/50"
@@ -634,7 +625,7 @@
               </label>
               <textarea
                 bind:value={manualForm.description}
-                on:input={() => (touched = true)}
+                oninput={() => (touched = true)}
                 placeholder="Descripción del item..."
                 class="textarea textarea-bordered bg-[#2d241c] text-base-content border-primary/50 h-24"
               ></textarea>
@@ -646,7 +637,7 @@
       <!-- Footer: la búsqueda queda accesible al desplazarse por los filtros. -->
       <div class="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-2 p-3 sm:p-6 border-t-2 border-secondary flex-shrink-0">
         <button
-          on:click={handleClose}
+          onclick={handleClose}
           class="btn btn-outline border-2 border-neutral text-neutral hover:bg-neutral hover:text-secondary font-medieval"
         >
           Cancelar
@@ -654,7 +645,7 @@
 
         {#if manualMode}
           <button
-            on:click={handleAddItem}
+            onclick={handleAddItem}
             class="btn btn-dnd whitespace-normal min-w-0"
             disabled={busy ||
               !manualForm.name.trim() ||
@@ -666,7 +657,7 @@
             Agregar al Inventario
           </button>
         {:else}
-          <button type="button" class="btn btn-dnd min-w-0" disabled={loading || busy} on:click={() => runSearch(true)}
+          <button type="button" class="btn btn-dnd min-w-0" disabled={loading || busy} onclick={() => runSearch(true)}
             >{loading ? 'Buscando…' : 'Buscar'}</button
           >
         {/if}

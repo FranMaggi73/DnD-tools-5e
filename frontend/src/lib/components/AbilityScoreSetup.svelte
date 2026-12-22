@@ -3,13 +3,17 @@
   import { abilities, pointCost } from '$lib/rules/characterBuilder';
   import { abilityKey } from '$lib/utils/catalogLabels';
   import { catalogApi } from '$lib/api/catalog';
-  export let form: CharacterForm;
-  let method = 'standard';
-  let base = Object.fromEntries(abilities.map((key, i) => [key, [15, 14, 13, 12, 10, 8][i]])) as unknown as AbilityScores;
-  let bonus: Record<AbilityKey, number> = { strength: 0, dexterity: 0, constitution: 0, intelligence: 0, wisdom: 0, charisma: 0 };
-  let error = '';
+  interface Props {
+    form: CharacterForm;
+  }
+
+  let { form = $bindable() }: Props = $props();
+  let method = $state('standard');
+  let base = $state(Object.fromEntries(abilities.map((key, i) => [key, [15, 14, 13, 12, 10, 8][i]])) as unknown as AbilityScores);
+  let bonus = $state<Record<AbilityKey, number>>({ strength: 0, dexterity: 0, constitution: 0, intelligence: 0, wisdom: 0, charisma: 0 });
+  let error = $state('');
   const labels = ['FUE', 'DES', 'CON', 'INT', 'SAB', 'CAR'];
-  $: cost = pointCost(Object.values(base));
+  let cost = $derived(pointCost(Object.values(base)));
   function setMethod() {
     error = '';
     base = Object.fromEntries(
@@ -74,7 +78,7 @@
     aria-label="Método de características"
     class="select select-bordered select-sm w-full my-2"
     bind:value={method}
-    on:change={setMethod}
+    onchange={setMethod}
     ><option value="standard">Matriz estándar</option><option value="pointbuy">Compra por puntos (27)</option><option
       value="manual">Manual / tiradas</option
     ></select
@@ -107,7 +111,7 @@
         >
       </div>{/each}
   </div>
-  <button type="button" class="btn btn-sm mt-2" on:click={apply}>Aplicar puntuaciones</button>{#if error}<p
+  <button type="button" class="btn btn-sm mt-2" onclick={apply}>Aplicar puntuaciones</button>{#if error}<p
       role="alert"
       class="text-error text-sm mt-2"
     >

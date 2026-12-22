@@ -3,10 +3,19 @@
   import { catalogApi } from '$lib/api/catalog';
   import { abilities, tableAtLevel, type CharacterBuild, type CatalogSpell } from '$lib/rules/characterBuilder';
   import { getAbilityModifier, getProficiencyBonus, type AbilityScores } from '$lib/types';
-  export let build: CharacterBuild;
-  export let level = 1;
-  export let abilityScores: AbilityScores;
-  export let editable = true;
+  interface Props {
+    build: CharacterBuild;
+    level?: number;
+    abilityScores: AbilityScores;
+    editable?: boolean;
+  }
+
+  let {
+    build = $bindable(),
+    level = 1,
+    abilityScores,
+    editable = true
+  }: Props = $props();
   const abilityNames = {
     strength: 'Fuerza',
     dexterity: 'Destreza',
@@ -15,9 +24,9 @@
     wisdom: 'Sabiduría',
     charisma: 'Carisma',
   };
-  let query = '';
-  let spellLevel = -1;
-  let onlyClass = true;
+  let query = $state('');
+  let spellLevel = $state(-1);
+  let onlyClass = $state(true);
   let rows: Array<{
     key: string;
     name: string;
@@ -27,18 +36,16 @@
     sourceLabel?: string;
     status?: string;
     contentMode?: string;
-  }> = [];
-  let loading = false;
-  let error = '';
-  let detail: CatalogSpell | null = null;
+  }> = $state([]);
+  let loading = $state(false);
+  let error = $state('');
+  let detail = $state<CatalogSpell | null>(null);
   let timer: ReturnType<typeof setTimeout>;
   let generation = 0;
-  let custom = false;
-  let customName = '';
-  let customDesc = '';
-  let customLevel = 0;
-  $: modifier = build.castingAbility === 'none' ? null : getAbilityModifier(abilityScores[build.castingAbility]);
-  $: schedule(query, spellLevel, build.edition, onlyClass ? build.class.key : '', build.scope, editable);
+  let custom = $state(false);
+  let customName = $state('');
+  let customDesc = $state('');
+  let customLevel = $state(0);
   function schedule(q: string, l: number, e: string, c: string, s: string, visible: boolean) {
     clearTimeout(timer);
     const id = ++generation;
@@ -73,7 +80,6 @@
       ...build.spells,
       { key: detail.slug, name: detail.name, level: detail.level, prepared: detail.level === 0, desc: '' },
     ];
-    build = build;
   }
   async function fillSlots() {
     error = '';
@@ -89,7 +95,6 @@
       }
       build.pactSlots = Number(rows.find((v) => v.name === 'Spell Slots')?.value) || 0;
       build.pactLevel = Number.parseInt(rows.find((v) => v.name === 'Slot Level')?.value || '0') || 0;
-      build = build;
     } catch {
       error = 'No se pudo cargar la progresión de espacios.';
     }
@@ -107,6 +112,10 @@
   onDestroy(() => {
     clearTimeout(timer);
     generation++;
+  });
+  let modifier = $derived(build.castingAbility === 'none' ? null : getAbilityModifier(abilityScores[build.castingAbility]));
+  $effect(() => {
+    schedule(query, spellLevel, build.edition, onlyClass ? build.class.key : '', build.scope, editable);
   });
 </script>
 
@@ -126,7 +135,7 @@
     </p>{/if}
   <details class="border border-primary/30 rounded p-2">
     <summary class="cursor-pointer text-sm font-semibold">Espacios de conjuro máximos</summary>
-    {#if editable}<button type="button" class="btn btn-xs my-2" on:click={fillSlots} disabled={!build.class.key}
+    {#if editable}<button type="button" class="btn btn-xs my-2" onclick={fillSlots} disabled={!build.class.key}
         >Aplicar tabla de clase para nivel {level}</button
       >
       <p class="text-xs mb-2">
@@ -152,7 +161,7 @@
           type="number"
           min="0"
           max="20"
-          bind:value={build.pactSlots}
+          bind:value={() => build.pactSlots, (value) => (build.pactSlots = value)}
         /></label
       ><label class="text-xs"
         >Nivel de pacto<input
@@ -161,7 +170,7 @@
           type="number"
           min="0"
           max="9"
-          bind:value={build.pactLevel}
+          bind:value={() => build.pactLevel, (value) => (build.pactLevel = value)}
         /></label
       >
     </div>
@@ -191,7 +200,7 @@
         {#each rows as row}<button
             type="button"
             class="w-full text-left border border-primary/20 p-2 rounded text-sm"
-            on:click={() => preview(row.key)}
+            onclick={() => preview(row.key)}
             >{row.name}<span class="block text-xs opacity-70"
               >{row.level === 0 ? 'Truco' : `Nivel ${row.level}`} · {row.school} · {row.sourceLabel ||
                 row.sourceKey}{row.contentMode === 'open-text' ? '' : ' · Datos mecánicos'}</span
@@ -200,7 +209,7 @@
       </div>
       {#if !loading && !rows.length}<p class="text-xs">Sin coincidencias para estos filtros.</p>{/if}
     </div>
-    <button type="button" class="btn btn-sm btn-outline text-neutral" on:click={() => (custom = !custom)}
+    <button type="button" class="btn btn-sm btn-outline text-neutral" onclick={() => (custom = !custom)}
       >Hechizo personalizado</button
     >
     {#if custom}<div class="space-y-2">
@@ -223,7 +232,7 @@
           bind:value={customDesc}
           maxlength="4000"
           placeholder="Efecto, componentes, alcance y duración"
-        /><button type="button" class="btn btn-sm" disabled={!customName.trim()} on:click={addCustom}
+></textarea><button type="button" class="btn btn-sm" disabled={!customName.trim()} onclick={addCustom}
           >Agregar personalizado</button
         >
       </div>{/if}
@@ -232,7 +241,7 @@
   {#if detail}<div class="rounded border border-primary/40 p-3 space-y-2">
       <div class="flex justify-between gap-2">
         <h5 class="font-bold">{detail.name}</h5>
-        <button aria-label="Cerrar detalle del hechizo" type="button" on:click={() => (detail = null)}>✕</button>
+        <button aria-label="Cerrar detalle del hechizo" type="button" onclick={() => (detail = null)}>✕</button>
       </div>
       <a class="link text-xs" href={`/sources#${detail.catalogSource.key}`} target="_blank" rel="noreferrer"
         >{detail.catalogSource.name} · {detail.catalogSource.edition}</a
@@ -254,7 +263,7 @@
           type="button"
           class="btn btn-sm"
           disabled={build.spells.length >= 200 || build.spells.some((s) => s.key === detail?.slug)}
-          on:click={add}>Agregar al libro</button
+          onclick={add}>Agregar al libro</button
         >{/if}
     </div>{/if}
   {#if build.spells.some((s) => s.level > Math.max(build.pactLevel, ...build.slots.map((n, i) => (n ? i + 1 : 0))))}<p
@@ -273,14 +282,14 @@
         <button
           type="button"
           class="text-left flex-1 text-sm font-semibold"
-          on:click={() => (spell.key ? preview(spell.key) : undefined)}
+          onclick={() => (spell.key ? preview(spell.key) : undefined)}
           >{spell.name} · {spell.level === 0 ? 'Truco' : `N${spell.level}`}</button
         >{#if editable}<label class="flex items-center gap-1 text-xs"
             ><input type="checkbox" class="checkbox checkbox-xs" bind:checked={spell.prepared} />Preparado</label
           ><button
             type="button"
             aria-label={`Quitar ${spell.name}`}
-            on:click={() => (build.spells = build.spells.filter((_, index) => index !== i))}>✕</button
+            onclick={() => (build.spells = build.spells.filter((_, index) => index !== i))}>✕</button
           >{:else}<span class="badge badge-sm">{spell.prepared ? 'Preparado' : 'En el libro'}</span>{/if}
       </div>
       {#if !spell.key}<p class="whitespace-pre-wrap break-words text-sm">{spell.desc}</p>{/if}

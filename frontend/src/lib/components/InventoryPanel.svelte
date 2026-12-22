@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount, onDestroy } from 'svelte';
+  import { onMount, onDestroy, untrack } from 'svelte';
   import { inventoryApi, type InventoryItem, type InventoryResponse } from '$lib/api/inventory';
   import AddItemModal from './AddItemModal.svelte';
   import ItemDetailModal from './ItemDetailModal.svelte';
@@ -17,42 +17,39 @@
   } from 'firebase/firestore';
   import { app } from '$lib/firebase';
 
-  export let characterId: string;
-  export let isOwner: boolean = false;
+  interface Props {
+    characterId: string;
+    isOwner?: boolean;
+  }
 
-  let inventory: InventoryResponse | null = null;
-  let loading = true;
-  let error = '';
-  let processingItem: string | null = null;
-  let creatingItem = false;
-  let searchLocalQuery = '';
+  let { characterId, isOwner = false }: Props = $props();
 
-  let showAddItemModal = false;
-  let showCurrencyModal = false;
-  let showDetailModal = false;
-  let showEditModal = false;
-  let selectedItem: InventoryItem | null = null;
+  let inventory = $state<InventoryResponse | null>(null);
+  let loading = $state(true);
+  let error = $state('');
+  let processingItem = $state<string | null>(null);
+  let creatingItem = $state(false);
+  let searchLocalQuery = $state('');
 
-  let currencyForm = {
+  let showAddItemModal = $state(false);
+  let showCurrencyModal = $state(false);
+  let showDetailModal = $state(false);
+  let showEditModal = $state(false);
+  let selectedItem = $state<InventoryItem | null>(null);
+
+  let currencyForm = $state({
     copper: 0,
     silver: 0,
     gold: 0,
     platinum: 0,
-  };
+  });
 
-  let currencyErrors = {
-    copper: '',
-    silver: '',
-    gold: '',
-    platinum: ''
-  };
-
-  let currencyTouched = {
+  let currencyTouched = $state({
     copper: false,
     silver: false,
     gold: false,
     platinum: false
-  };
+  });
 
   // ===== NUEVO: Listeners =====
   let itemsUnsubscribe: (() => void) | null = null;
@@ -61,43 +58,16 @@
 
   // Paginación
   const ITEMS_PER_PAGE = 20;
-  let currentPage: Record<string, number> = (() => {
+  let currentPage = $state<Record<string, number>>((() => {
     if (typeof window === 'undefined') return {};
     const saved = sessionStorage.getItem(`inventory-pages-${characterId}`);
     return saved ? JSON.parse(saved) : {};
-  })();
-
-  $: if (typeof window !== 'undefined') {
-    sessionStorage.setItem(`inventory-pages-${characterId}`, JSON.stringify(currentPage));
-  }
+  })());
 
   // Calculadora de conversión
-  let showConverter = false;
-  let converterAmount = 0;
-  let converterFrom: 'cp' | 'sp' | 'gp' | 'pp' = 'gp';
-
-  // Validación reactiva de currency
-  $: if (currencyTouched.copper) {
-    const result = validateCurrency(currencyForm.copper);
-    currencyErrors.copper = result.valid ? '' : result.error || '';
-  }
-  $: if (currencyTouched.silver) {
-    const result = validateCurrency(currencyForm.silver);
-    currencyErrors.silver = result.valid ? '' : result.error || '';
-  }
-  $: if (currencyTouched.gold) {
-    const result = validateCurrency(currencyForm.gold);
-    currencyErrors.gold = result.valid ? '' : result.error || '';
-  }
-  $: if (currencyTouched.platinum) {
-    const result = validateCurrency(currencyForm.platinum);
-    currencyErrors.platinum = result.valid ? '' : result.error || '';
-  }
-
-  $: isCurrencyValid = !currencyErrors.copper && !currencyErrors.silver && 
-                       !currencyErrors.gold && !currencyErrors.platinum;
-
-  $: convertedValues = calculateConversion(converterAmount, converterFrom);
+  let showConverter = $state(false);
+  let converterAmount = $state(0);
+  let converterFrom = $state<'cp' | 'sp' | 'gp' | 'pp'>('gp');
 
   onMount(async () => {
     setupRealtimeListeners();
@@ -207,12 +177,12 @@
     }
   }
 
-  async function handleAddItem(event: CustomEvent) {
+  async function handleAddItem(item: Parameters<typeof inventoryApi.createItem>[1]) {
     if (creatingItem) return;
     try {
       creatingItem = true;
       error = '';
-      await inventoryApi.createItem(characterId, event.detail);
+      await inventoryApi.createItem(characterId, item);
       showAddItemModal = false;
       // ✅ El listener actualizará automáticamente
     } catch (err: any) {
@@ -221,14 +191,13 @@
     } finally { creatingItem = false; }
   }
 
-  async function handleUpdateItem(event: CustomEvent) {
+  async function handleUpdateItem(updates: Parameters<typeof inventoryApi.updateItem>[1]) {
     if (!selectedItem || processingItem) return;
     
     try {
       error = '';
       processingItem = selectedItem.id;
       
-      const updates = event.detail;
       await inventoryApi.updateItem(selectedItem.id, updates);
       // ✅ El listener actualizará automáticamente
       
@@ -280,9 +249,6 @@
   function resetCurrencyValidation() {
     Object.keys(currencyTouched).forEach(key => {
       currencyTouched[key as keyof typeof currencyTouched] = false;
-    });
-    Object.keys(currencyErrors).forEach(key => {
-      currencyErrors[key as keyof typeof currencyErrors] = '';
     });
   }
 
@@ -344,38 +310,6 @@
     return rarity.charAt(0).toUpperCase() + rarity.slice(1);
   }
 
-  $: itemsByType = inventory?.items.reduce((acc, item) => {
-    if (!acc[item.type]) acc[item.type] = [];
-    acc[item.type].push(item);
-    return acc;
-  }, {} as Record<string, InventoryItem[]>) || {};
-
-  $: itemsByTypeFiltered = (() => {
-    if (!searchLocalQuery.trim()) return itemsByType;
-    
-    const search = searchLocalQuery.toLowerCase();
-    const filtered: Record<string, InventoryItem[]> = {};
-    
-    Object.keys(itemsByType).forEach(type => {
-      const items = itemsByType[type].filter(item => 
-        item.name.toLowerCase().includes(search) ||
-        (item.description && item.description.toLowerCase().includes(search)) ||
-        (item.weaponData?.weaponType.toLowerCase().includes(search)) ||
-        (item.armorData?.armorType.toLowerCase().includes(search)) ||
-        (item.rarity && item.rarity.toLowerCase().includes(search))
-      );
-      
-      if (items.length > 0) {
-        filtered[type] = items;
-      }
-    });
-    
-    return filtered;
-  })();
-
-  $: itemTypes = Object.keys(itemsByTypeFiltered).sort();
-  $: totalItems = inventory?.items.reduce((sum, item) => sum + item.quantity, 0) || 0;
-
   function getPaginatedItems(type: string): InventoryItem[] {
     const items = itemsByTypeFiltered[type] || [];
     const page = currentPage[type] || 0;
@@ -397,12 +331,6 @@
     if (newPage >= 0 && newPage < totalPages) {
       currentPage = { ...currentPage, [type]: newPage };
     }
-  }
-
-  $: if (searchLocalQuery) {
-    Object.keys(currentPage).forEach(type => {
-      currentPage[type] = 0;
-    });
   }
 
   function calculateConversion(amount: number, from: 'cp' | 'sp' | 'gp' | 'pp') {
@@ -429,6 +357,58 @@
   function handleCurrencyBlur(field: keyof typeof currencyTouched) {
     currencyTouched[field] = true;
   }
+  $effect(() => {
+    sessionStorage.setItem(`inventory-pages-${characterId}`, JSON.stringify(currentPage));
+  });
+  // Validación reactiva de currency
+  const currencyError = (coin: keyof typeof currencyForm) => {
+    if (!currencyTouched[coin]) return '';
+    const result = validateCurrency(currencyForm[coin]);
+    return result.valid ? '' : result.error || '';
+  };
+  let currencyErrors = $derived({
+    copper: currencyError('copper'),
+    silver: currencyError('silver'),
+    gold: currencyError('gold'),
+    platinum: currencyError('platinum'),
+  });
+
+  let isCurrencyValid = $derived(!currencyErrors.copper && !currencyErrors.silver && 
+                       !currencyErrors.gold && !currencyErrors.platinum);
+  let convertedValues = $derived(calculateConversion(converterAmount, converterFrom));
+  let itemsByType = $derived(inventory?.items.reduce((acc, item) => {
+    if (!acc[item.type]) acc[item.type] = [];
+    acc[item.type].push(item);
+    return acc;
+  }, {} as Record<string, InventoryItem[]>) || {});
+  let itemsByTypeFiltered = $derived.by(() => {
+    if (!searchLocalQuery.trim()) return itemsByType;
+    
+    const search = searchLocalQuery.toLowerCase();
+    const filtered: Record<string, InventoryItem[]> = {};
+    
+    Object.keys(itemsByType).forEach(type => {
+      const items = itemsByType[type].filter(item => 
+        item.name.toLowerCase().includes(search) ||
+        (item.description && item.description.toLowerCase().includes(search)) ||
+        (item.weaponData?.weaponType.toLowerCase().includes(search)) ||
+        (item.armorData?.armorType.toLowerCase().includes(search)) ||
+        (item.rarity && item.rarity.toLowerCase().includes(search))
+      );
+      
+      if (items.length > 0) {
+        filtered[type] = items;
+      }
+    });
+    
+    return filtered;
+  });
+  let itemTypes = $derived(Object.keys(itemsByTypeFiltered).sort());
+  let totalItems = $derived(inventory?.items.reduce((sum, item) => sum + item.quantity, 0) || 0);
+  // Cada búsqueda nueva vuelve a la primera página.
+  $effect(() => {
+    if (searchLocalQuery) untrack(() => (currentPage = {}));
+  });
 </script>
 
 <div class="space-y-3 sm:space-y-4">
@@ -439,7 +419,7 @@
         <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" />
       </svg>
       <span>{error}</span>
-      <button class="btn btn-sm btn-ghost" on:click={() => error = ''}>✕</button>
+      <button class="btn btn-sm btn-ghost" onclick={() => error = ''}>✕</button>
     </div>
   {/if}
 
@@ -459,7 +439,7 @@
       <p class="text-neutral/70 mb-4">No se pudo cargar el inventario</p>
       <button
         class="btn btn-primary btn-sm"
-        on:click={() => { error = ''; loading = true; setupRealtimeListeners(); }}
+        onclick={() => { error = ''; loading = true; setupRealtimeListeners(); }}
       >
         🔄 Reintentar
       </button>
@@ -478,7 +458,7 @@
             {#if searchLocalQuery}
               <button 
                 class="btn btn-ghost btn-sm btn-circle absolute right-2 top-1/2 -translate-y-1/2"
-                on:click={() => searchLocalQuery = ''}
+                onclick={() => searchLocalQuery = ''}
               >
                 ✕
               </button>
@@ -503,7 +483,7 @@
       <div class="grid grid-cols-2 sm:flex sm:flex-wrap justify-between items-center gap-2 sm:gap-4">
         
         <button 
-          on:click={() => showCurrencyModal = true}
+          onclick={() => showCurrencyModal = true}
           class="flex items-center gap-3 hover:bg-primary/10 p-2 rounded-lg transition-colors col-span-2 sm:col-span-1 sm:flex-1 min-w-0"
           disabled={!isOwner}
         >
@@ -549,7 +529,7 @@
 
         {#if isOwner}
           <button 
-            on:click={() => showAddItemModal = true}
+            onclick={() => showAddItemModal = true}
             class="btn btn-success gap-2"
           >
             <span class="text-xl">➕</span>
@@ -573,7 +553,7 @@
         </p>
         {#if isOwner}
           <button 
-            on:click={() => showAddItemModal = true}
+            onclick={() => showAddItemModal = true}
             class="btn btn-primary"
           >
             <span class="text-xl">➕</span>
@@ -584,10 +564,10 @@
     {:else}
       <div class="space-y-3 sm:space-y-4">
         {#each itemTypes as type}
-          {@const items = itemsByType[type]}
-          {@const paginatedItems = getPaginatedItems(type)}
-          {@const totalPages = getTotalPages(type)}
-          {@const currentPageNum = currentPage[type] || 0}
+          {const items = $derived(itemsByType[type])}
+          {const paginatedItems = $derived(getPaginatedItems(type))}
+          {const totalPages = $derived(getTotalPages(type))}
+          {const currentPageNum = $derived(currentPage[type] || 0)}
           
           <div class="card-parchment">
             <div class="card-body p-4">
@@ -609,7 +589,7 @@
                   <div class="flex items-center gap-2">
                     <button 
                       class="btn btn-xs btn-circle btn-ghost"
-                      on:click={() => changePage(type, -1)}
+                      onclick={() => changePage(type, -1)}
                       disabled={currentPageNum === 0}
                     >
                       ◀
@@ -619,7 +599,7 @@
                     </span>
                     <button 
                       class="btn btn-xs btn-circle btn-ghost"
-                      on:click={() => changePage(type, 1)}
+                      onclick={() => changePage(type, 1)}
                       disabled={currentPageNum >= totalPages - 1}
                     >
                       ▶
@@ -635,7 +615,7 @@
                     class="bg-gradient-to-br from-primary/5 to-accent/5 p-3 rounded-lg border-2 
                            {processingItem === item.id ? 'opacity-50' : ''}
                            transition-all hover:shadow-md cursor-pointer"
-                    on:click={() => openDetailModal(item)}
+                    onclick={() => openDetailModal(item)}
                   >
                     <div class="flex items-start justify-between gap-2 mb-2">
                       <div class="flex-1 min-w-0">
@@ -689,7 +669,7 @@
                       </div>
 
                       {#if isOwner}
-                        <div class="dropdown dropdown-end flex-shrink-0" on:click|stopPropagation>
+                        <div class="dropdown dropdown-end flex-shrink-0" onclick={(event) => event.stopPropagation()}>
                           {#if processingItem === item.id}
                             <button class="btn btn-ghost btn-xs btn-circle" disabled>
                               <span class="loading loading-spinner loading-xs"></span>
@@ -702,12 +682,12 @@
                             </label>
                             <ul tabindex="0" class="dropdown-content z-[1] menu p-2 shadow bg-neutral rounded-box w-48 border-2 border-secondary text-xs">
                               <li>
-                                <a on:click|stopPropagation={() => openEditModal(item)} class="text-secondary">
+                                <a onclick={(event) => { event.stopPropagation(); openEditModal(item); }} class="text-secondary">
                                   ✏️ Modificar
                                 </a>
                               </li>
                               <li>
-                                <a on:click|stopPropagation={() => handleDeleteItem(item)} class="text-error">
+                                <a onclick={(event) => { event.stopPropagation(); handleDeleteItem(item); }} class="text-error">
                                   🗑️ Eliminar
                                 </a>
                               </li>
@@ -735,37 +715,37 @@
 
 <!-- Modales -->
 <AddItemModal
-  bind:isOpen={showAddItemModal}
+  isOpen={showAddItemModal}
   {characterId}
   busy={creatingItem}
   {error}
-  on:add={handleAddItem}
-  on:close={() => showAddItemModal = false}
+  onAdd={handleAddItem}
+  onClose={() => showAddItemModal = false}
 />
 
 <ItemDetailModal
-  bind:isOpen={showDetailModal}
+  isOpen={showDetailModal}
   item={selectedItem}
-  on:close={() => { showDetailModal = false; selectedItem = null; }}
+  onClose={() => { showDetailModal = false; selectedItem = null; }}
 />
 
 <EditItemModal
-  bind:isOpen={showEditModal}
+  isOpen={showEditModal}
   item={selectedItem}
   {isOwner}
   busy={processingItem !== null}
   {error}
-  on:update={handleUpdateItem}
-  on:close={() => { showEditModal = false; selectedItem = null; }}
+  onUpdate={handleUpdateItem}
+  onClose={() => { showEditModal = false; selectedItem = null; }}
 />
 
 <!-- Currency Modal (sin cambios mayores) -->
 {#if showCurrencyModal && inventory}
-  <div class="modal modal-open z-50" on:click={() => { showCurrencyModal = false; resetCurrencyValidation(); }}>
-    <div class="card-parchment border-4 border-secondary w-11/12 max-w-2xl relative" on:click|stopPropagation>
+  <div class="modal modal-open z-50" onclick={() => { showCurrencyModal = false; resetCurrencyValidation(); }}>
+    <div class="card-parchment border-4 border-secondary w-11/12 max-w-2xl relative" onclick={(event) => event.stopPropagation()}>
       <button 
         class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2" 
-        on:click={() => { showCurrencyModal = false; resetCurrencyValidation(); }}
+        onclick={() => { showCurrencyModal = false; resetCurrencyValidation(); }}
       >✕</button>
       
       <div class="card-body">
@@ -776,7 +756,7 @@
         <div class="mb-4">
           <button 
             class="btn btn-sm btn-outline w-full"
-            on:click={() => showConverter = !showConverter}
+            onclick={() => showConverter = !showConverter}
           >
             🔄 {showConverter ? 'Ocultar' : 'Mostrar'} Calculadora de Conversión
           </button>
@@ -823,7 +803,7 @@
             <input 
               type="number" 
               bind:value={currencyForm.platinum}
-              on:blur={() => handleCurrencyBlur('platinum')}
+              onblur={() => handleCurrencyBlur('platinum')}
               min="0"
               class="input input-bordered bg-[#2d241c] text-base-content 
                      {currencyErrors.platinum && currencyTouched.platinum ? 'border-error border-2' : 'border-primary/50'}"
@@ -842,7 +822,7 @@
             <input 
               type="number" 
               bind:value={currencyForm.gold}
-              on:blur={() => handleCurrencyBlur('gold')}
+              onblur={() => handleCurrencyBlur('gold')}
               min="0"
               class="input input-bordered bg-[#2d241c] text-base-content 
                      {currencyErrors.gold && currencyTouched.gold ? 'border-error border-2' : 'border-primary/50'}"
@@ -862,7 +842,7 @@
             <input 
               type="number" 
               bind:value={currencyForm.silver}
-              on:blur={() => handleCurrencyBlur('silver')}
+              onblur={() => handleCurrencyBlur('silver')}
               min="0"
               class="input input-bordered bg-[#2d241c] text-base-content 
                      {currencyErrors.silver && currencyTouched.silver ? 'border-error border-2' : 'border-primary/50'}"
@@ -882,7 +862,7 @@
             <input 
               type="number" 
               bind:value={currencyForm.copper}
-              on:blur={() => handleCurrencyBlur('copper')}
+              onblur={() => handleCurrencyBlur('copper')}
               min="0"
               class="input input-bordered bg-[#2d241c] text-base-content 
                      {currencyErrors.copper && currencyTouched.copper ? 'border-error border-2' : 'border-primary/50'}"
@@ -910,13 +890,13 @@
         <div class="card-actions justify-end mt-4">
           <button 
             class="btn btn-ghost" 
-            on:click={() => { showCurrencyModal = false; resetCurrencyValidation(); }}
+            onclick={() => { showCurrencyModal = false; resetCurrencyValidation(); }}
           >
             Cancelar
           </button>
           <button 
             class="btn btn-primary"
-            on:click={handleUpdateCurrency}
+            onclick={handleUpdateCurrency}
             disabled={!isCurrencyValid}
           >
             💰 Actualizar Monedas

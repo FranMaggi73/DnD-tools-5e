@@ -1,41 +1,36 @@
 <script lang="ts">
-  import { onDestroy } from 'svelte';
   import { collection, query, where, orderBy, limit, onSnapshot } from 'firebase/firestore';
   import { db } from '$lib/firebase';
   import { fromDoc } from '$lib/api/firestore';
   import { activityAuthor, type ActivityEntry } from '$lib/rules/tablePlay';
   import type { CampaignMember } from '$lib/types';
-  export let campaignId: string;
-  export let isDM = false;
-  let rows: ActivityEntry[] = [];
-  let error = '';
-  let unsubscribe: () => void;
-  let current = '';
-  let members: CampaignMember[] | null = null;
-  let unsubscribeMembers: () => void;
-  let membersOf = '';
-  $: if (campaignId !== membersOf) {
-    membersOf = campaignId;
+  interface Props {
+    campaignId: string;
+    isDM?: boolean;
+  }
+
+  let { campaignId, isDM = false }: Props = $props();
+  let rows = $state<ActivityEntry[]>([]);
+  let error = $state('');
+  let members = $state<CampaignMember[] | null>(null);
+  $effect(() => {
     members = null;
-    unsubscribeMembers?.();
-    unsubscribeMembers = onSnapshot(
+    return onSnapshot(
       query(collection(db, 'event_members'), where('campaignId', '==', campaignId)),
       (snapshot) => {
         members = snapshot.docs.map((d) => fromDoc<CampaignMember>(d));
       },
       (cause) => (error = cause.message),
     );
-  }
-  $: if (`${campaignId}:${isDM}` !== current) {
-    current = `${campaignId}:${isDM}`;
-    unsubscribe?.();
+  });
+  $effect(() => {
     const constraints = [
       where('campaignId', '==', campaignId),
       ...(!isDM ? [where('visibility', '==', 'public')] : []),
       orderBy('createdAt', 'desc'),
       limit(100),
     ];
-    unsubscribe = onSnapshot(
+    return onSnapshot(
       query(collection(db, 'campaign_activity'), ...constraints),
       (snapshot) => {
         rows = snapshot.docs.map((d) => fromDoc<ActivityEntry>(d));
@@ -43,17 +38,13 @@
       },
       (cause) => (error = cause.message),
     );
-  }
+  });
   const date = (value: string) => {
     const d = new Date(value);
     return Number.isFinite(d.getTime())
       ? d.toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' })
       : 'Sincronizando…';
   };
-  onDestroy(() => {
-    unsubscribe?.();
-    unsubscribeMembers?.();
-  });
 </script>
 
 <section class="card-parchment p-3 space-y-2 text-neutral">

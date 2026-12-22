@@ -1,9 +1,14 @@
 <script lang="ts">
   import type { Monster, Combatant } from '$lib/types';
   import { formatModifier, getAbilityModifier } from '$lib/types';
-  export let monster: Monster;
-  // Sin combatiente (biblioteca) se muestran los valores base de la criatura.
-  export let combatant: Combatant | null = null;
+  
+  interface Props {
+    monster: Monster;
+    // Sin combatiente (biblioteca) se muestran los valores base de la criatura.
+    combatant?: Combatant | null;
+  }
+
+  let { monster, combatant = null }: Props = $props();
   const abilities = [
     {key:'strength',label:'FUE'},{key:'dexterity',label:'DES'},{key:'constitution',label:'CON'},
     {key:'intelligence',label:'INT'},{key:'wisdom',label:'SAB'},{key:'charisma',label:'CAR'}
@@ -15,11 +20,11 @@
       return typeof bonus === 'number' ? [`${label} ${formatModifier(bonus)}`] : [];
     }).join(' · ') || '—';
   }
-  $: sections = [
+  let sections = $derived([
     {label:'Rasgos',entries:monster.special_abilities}, {label:'Acciones',entries:monster.actions},
     {label:'Acciones adicionales',entries:monster.bonus_actions}, {label:'Reacciones',entries:monster.reactions},
     {label:'Acciones legendarias',entries:monster.legendary_actions}
-  ];
+  ]);
 </script>
 
 <div class="space-y-4 text-neutral">

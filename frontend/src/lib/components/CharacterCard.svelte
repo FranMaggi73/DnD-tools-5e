@@ -1,6 +1,5 @@
 <!-- frontend/src/lib/components/CharacterSheet.svelte -->
 <script lang="ts">
-  import { createEventDispatcher } from 'svelte';
   import type { Character, AbilityKey, Skill } from '$lib/types';
   import { 
     getAbilityModifier, 
@@ -14,38 +13,42 @@
   import ConditionBadge from './ConditionBadge.svelte';
   import { skillBonus, hasJackOfAllTrades, effectiveSpeed } from '$lib/rules/2024';
 
-  export let character: Character;
-  export let isOwner: boolean = false;
-  export let showInventory: boolean = false;
+  interface Props {
+    character: Character;
+    isOwner?: boolean;
+    showInventory?: boolean;
+    onEdit?: (character: Character) => void;
+    onDelete?: (character: Character) => void;
+  }
 
-  const dispatch = createEventDispatcher();
+  let { character, isOwner = false, showInventory = false, onEdit, onDelete }: Props = $props();
 
   // Estados de las pestañas
-  let activeTab: 'stats' | 'inventory' = 'stats';
-  let resourcesOpen = false;
+  let activeTab = $state<'stats' | 'inventory'>('stats');
+  let resourcesOpen = $state(false);
 
-  $: hpPercentage = character.maxHp ? (character.currentHp / character.maxHp) * 100 : 0;
-  $: hpColor = hpPercentage > 50 ? 'success' : hpPercentage > 25 ? 'warning' : 'error';
-  $: hasConditions = Array.isArray(character.conditions) && character.conditions.length > 0;
-  $: proficiencyBonus = getProficiencyBonus(character.level);
+  let hpPercentage = $derived(character.maxHp ? (character.currentHp / character.maxHp) * 100 : 0);
+  let hpColor = $derived(hpPercentage > 50 ? 'success' : hpPercentage > 25 ? 'warning' : 'error');
+  let hasConditions = $derived(Array.isArray(character.conditions) && character.conditions.length > 0);
+  let proficiencyBonus = $derived(getProficiencyBonus(character.level));
 
   // Calcular modificadores
-  $: abilityModifiers = {
+  let abilityModifiers = $derived({
     strength: getAbilityModifier(character.abilityScores.strength),
     dexterity: getAbilityModifier(character.abilityScores.dexterity),
     constitution: getAbilityModifier(character.abilityScores.constitution),
     intelligence: getAbilityModifier(character.abilityScores.intelligence),
     wisdom: getAbilityModifier(character.abilityScores.wisdom),
     charisma: getAbilityModifier(character.abilityScores.charisma)
-  };
+  });
 
   // Keys para iterar
-  $: abilityKeys = Object.keys(character.abilityScores) as AbilityKey[];
-  $: savingThrowKeys = Object.keys(character.savingThrows) as AbilityKey[];
+  let abilityKeys = $derived(Object.keys(character.abilityScores) as AbilityKey[]);
+  let savingThrowKeys = $derived(Object.keys(character.savingThrows) as AbilityKey[]);
 
   // Filtrar skills por proficiencia
-  $: proficientSkills = character.skills.filter(s => s.proficient || s.expertise);
-  $: otherSkills = character.skills.filter(s => !s.proficient && !s.expertise);
+  let proficientSkills = $derived(character.skills.filter(s => s.proficient || s.expertise));
+  let otherSkills = $derived(character.skills.filter(s => !s.proficient && !s.expertise));
 
   // Labels en español
   const abilityLabels: Record<AbilityKey, string> = {
@@ -67,11 +70,11 @@
   };
 
   function handleEdit() {
-    dispatch('edit', character);
+    onEdit?.(character);
   }
 
   function handleDelete() {
-    dispatch('delete', character);
+    onDelete?.(character);
   }
 
   function getSkillBonusForCharacter(skill: Skill): number {
@@ -150,8 +153,8 @@
               </svg>
             </label>
             <ul tabindex="0" class="dropdown-content z-[1] menu p-2 shadow bg-neutral rounded-box w-52 border-2 border-secondary">
-              <li><a on:click={handleEdit} class="text-secondary">✏️ Editar</a></li>
-              <li><a on:click={handleDelete} class="text-error">🗑️ Eliminar</a></li>
+              <li><a onclick={handleEdit} class="text-secondary">✏️ Editar</a></li>
+              <li><a onclick={handleDelete} class="text-error">🗑️ Eliminar</a></li>
             </ul>
           </div>
         </div>
@@ -163,7 +166,7 @@
     <div class="tabs tabs-boxed bg-neutral/20">
       <button 
         class="tab flex-1 {activeTab === 'stats' ? 'tab-active' : ''}"
-        on:click={() => activeTab = 'stats'}
+        onclick={() => activeTab = 'stats'}
       >
         <span class="text-lg mr-2">📊</span>
         Estadísticas
@@ -171,7 +174,7 @@
       {#if showInventory}
       <button 
         class="tab flex-1 {activeTab === 'inventory' ? 'tab-active' : ''}"
-        on:click={() => activeTab = 'inventory'}
+        onclick={() => activeTab = 'inventory'}
       >
         <span class="text-lg mr-2">🎒</span>
         Inventario

@@ -1,10 +1,21 @@
 <script lang="ts">
-  export let isMagical = false;
-  export let requiresAttunement = false;
-  export let magicBonus = 0;
-  export let maxBonus = 5;
-  export let bonusLabel = 'Bono mágico de ataque y daño';
-  export let disabled = false;
+  interface Props {
+    isMagical?: boolean;
+    requiresAttunement?: boolean;
+    magicBonus?: number;
+    maxBonus?: number;
+    bonusLabel?: string;
+    disabled?: boolean;
+  }
+
+  let {
+    isMagical = $bindable(false),
+    requiresAttunement = $bindable(false),
+    magicBonus = $bindable(0),
+    maxBonus = 5,
+    bonusLabel = 'Bono mágico de ataque y daño',
+    disabled = false
+  }: Props = $props();
   function toggleMagic(event: Event) {
     isMagical = (event.currentTarget as HTMLInputElement).checked;
     if (!isMagical) { magicBonus = 0; requiresAttunement = false; }
@@ -12,7 +23,7 @@
 </script>
 
 <div class="magic-options" role="group" aria-label="Propiedades mágicas">
-  <label class="magic-check"><input type="checkbox" checked={isMagical} on:change={toggleMagic} {disabled} class="checkbox checkbox-sm" /> Mágica</label>
+  <label class="magic-check"><input type="checkbox" checked={isMagical} onchange={toggleMagic} {disabled} class="checkbox checkbox-sm" /> Mágica</label>
   <label class="magic-check"><input type="checkbox" bind:checked={requiresAttunement} aria-label="Requiere sintonización" disabled={disabled || !isMagical} class="checkbox checkbox-sm" /> Sintonización</label>
   <label class="magic-bonus"><span aria-hidden="true">+</span><input type="number" min="0" max={maxBonus} step="1" bind:value={magicBonus} aria-label={bonusLabel} disabled={disabled || !isMagical} class="input input-bordered input-sm" /></label>
 </div>

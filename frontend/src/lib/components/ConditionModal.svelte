@@ -1,37 +1,52 @@
 <script lang="ts">
-  import { createEventDispatcher } from 'svelte';
   import type { Combatant } from '$lib/types';
   import { CONDITION_NAMES, CONDITION_INFO, conditionIcon, type ConditionName } from '$lib/rules/2024';
-  export let isOpen = false;
-  export let combatant: Combatant | null = null;
-  export let isDM = false;
-  export let busy = false;
-  export let error = '';
-  let searchQuery = '';
-  let source = '';
-  let rounds = 0;
-  let expires: 'start' | 'end' = 'end';
-  const dispatch = createEventDispatcher();
+  type ConditionInput = { condition: ConditionName; source: string; rounds: number | null; expires: 'start' | 'end' };
+  interface Props {
+    isOpen?: boolean;
+    combatant?: Combatant | null;
+    isDM?: boolean;
+    busy?: boolean;
+    error?: string;
+    onAdd?: (condition: ConditionInput) => void;
+    onRemove?: (condition: string) => void;
+    onClose?: () => void;
+  }
+
+  let {
+    isOpen = false,
+    combatant = null,
+    isDM = false,
+    busy = false,
+    error = '',
+    onAdd,
+    onRemove,
+    onClose
+  }: Props = $props();
+  let searchQuery = $state('');
+  let source = $state('');
+  let rounds = $state(0);
+  let expires = $state<'start' | 'end'>('end');
   const label = (name: string) => CONDITION_INFO[name as ConditionName]?.label || name;
   const searchable = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-  $: results = CONDITION_NAMES.filter(name => searchable(`${name} ${label(name)}`).includes(searchable(searchQuery.trim())));
-  $: validDuration = Number.isInteger(rounds) && rounds >= 0 && rounds <= 1000000;
+  let results = $derived(CONDITION_NAMES.filter(name => searchable(`${name} ${label(name)}`).includes(searchable(searchQuery.trim()))));
+  let validDuration = $derived(Number.isInteger(rounds) && rounds >= 0 && rounds <= 1000000);
   function close() {
     if (busy) return;
     searchQuery = ''; source = ''; rounds = 0; expires = 'end';
-    dispatch('close');
+    onClose?.();
   }
   function toggleCondition(condition: ConditionName) {
     if (busy || !combatant) return;
-    if (combatant.conditions.includes(condition)) dispatch('remove', condition);
-    else if (validDuration) dispatch('add', { condition, source, rounds: rounds === 0 ? null : rounds, expires });
+    if (combatant.conditions.includes(condition)) onRemove?.(condition);
+    else if (validDuration) onAdd?.({ condition, source, rounds: rounds === 0 ? null : rounds, expires });
   }
 </script>
-<svelte:window on:keydown={(event) => { if (isOpen && event.key === 'Escape') close(); }} />
+<svelte:window onkeydown={(event) => { if (isOpen && event.key === 'Escape') close(); }} />
 {#if isOpen && combatant}
   <div class="modal modal-open z-50" role="dialog" aria-modal="true" aria-labelledby="condition-modal-title">
     <div class="card-parchment border-2 sm:border-4 border-secondary w-full sm:w-11/12 max-w-5xl h-[92dvh] md:h-[82dvh] relative flex flex-col !overflow-hidden text-neutral">
-      <button class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2 z-10 hover:bg-error/20" aria-label="Cerrar modal" disabled={busy} on:click={close}>✕</button>
+      <button class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2 z-10 hover:bg-error/20" aria-label="Cerrar modal" disabled={busy} onclick={close}>✕</button>
       <header class="p-3 sm:p-4 shrink-0 bg-gradient-to-b from-[#f4e4c1] to-transparent">
         <h2 id="condition-modal-title" class="font-bold text-xl sm:text-2xl font-medieval text-center mb-3 pr-9">⚠️ Estados de Combate</h2>
         <div class="bg-gradient-to-r from-primary/10 to-accent/10 p-3 rounded-lg border border-primary/30 flex items-center gap-3">
@@ -64,7 +79,7 @@
                         <p class="text-xs text-neutral/70 break-words">{effect.source || 'Sin origen indicado'} · {effect.rounds === null ? 'Final manual' : `${effect.rounds} turnos, al ${effect.expires === 'start' ? 'inicio' : 'final'}`}</p>
                       {/each}
                     </div>
-                    {#if isDM}<button class="btn btn-xs btn-circle btn-ghost shrink-0 hover:bg-error hover:text-white" disabled={busy} aria-label={`Quitar ${label(name)}`} on:click={() => dispatch('remove', name)}>✕</button>{/if}
+                    {#if isDM}<button class="btn btn-xs btn-circle btn-ghost shrink-0 hover:bg-error hover:text-white" disabled={busy} aria-label={`Quitar ${label(name)}`} onclick={() => onRemove?.(name)}>✕</button>{/if}
                   </li>
                 {/each}
               </ul>
@@ -96,8 +111,8 @@
             <div class="md:flex-1 min-h-0 md:overflow-y-auto bg-neutral/5 rounded-lg border border-primary/20 p-2 sm:p-3">
               <div class="space-y-2">
                 {#each results as name}
-                  {@const active = combatant.conditions.includes(name)}
-                  <button on:click={() => toggleCondition(name)} aria-pressed={active} disabled={busy || (!active && !validDuration)} class="w-full text-left p-3 rounded-lg border-2 transition-colors disabled:opacity-50 {active ? 'border-success/50 bg-success/10' : 'border-primary/30 bg-[#f4e4c1]/50 hover:bg-[#f4e4c1] hover:border-primary/50'}">
+                  {const active = $derived(combatant.conditions.includes(name))}
+                  <button onclick={() => toggleCondition(name)} aria-pressed={active} disabled={busy || (!active && !validDuration)} class="w-full text-left p-3 rounded-lg border-2 transition-colors disabled:opacity-50 {active ? 'border-success/50 bg-success/10' : 'border-primary/30 bg-[#f4e4c1]/50 hover:bg-[#f4e4c1] hover:border-primary/50'}">
                     <div class="flex flex-wrap items-start justify-between gap-2 mb-1">
                       <span class="font-medieval font-bold text-sm inline-flex items-center gap-2"><span class="text-xl" aria-hidden="true">{conditionIcon(name)}</span>{label(name)}</span>
                       {#if active}<span class="badge badge-xs badge-success">✓ Activo · tocar para quitar</span>{:else}<span class="text-primary text-sm" aria-hidden="true">＋</span>{/if}

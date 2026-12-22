@@ -12,21 +12,21 @@
     type Favorite,
   } from '$lib/rules/library';
   import CatalogRecordView from './CatalogRecordView.svelte';
-  let kind: LibraryKind = 'options';
-  let query = '';
-  let edition = '2024';
-  let scope = 'official';
-  let source = '';
-  let type = '';
-  let rows: any[] = [];
-  let manifest: CatalogManifest | null = null;
-  let prefs = libraryPreferences(null);
-  let error = '';
-  let busy = false;
-  let saving = false;
-  let selected: Favorite | null = null;
-  let tab = 'search';
-  let filters: LibraryFilters = {};
+  let kind = $state<LibraryKind>('options');
+  let query = $state('');
+  let edition = $state('2024');
+  let scope = $state('official');
+  let source = $state('');
+  let type = $state('');
+  let rows = $state<any[]>([]);
+  let manifest = $state<CatalogManifest | null>(null);
+  let prefs = $state(libraryPreferences(null));
+  let error = $state('');
+  let busy = $state(false);
+  let saving = $state(false);
+  let selected = $state<Favorite | null>(null);
+  let tab = $state('search');
+  let filters = $state<LibraryFilters>({});
   onMount(async () => {
     try {
       [manifest, prefs] = await Promise.all([catalogApi.manifest(), libraryPreferencesApi.get()]);
@@ -79,23 +79,26 @@
   <nav class="flex gap-1" aria-label="Biblioteca personal">
     {#each [['search', 'Buscar'], ['favorites', 'Favoritos'], ['recent', 'Recientes']] as [id, label]}<button
         class="btn btn-sm flex-1 {tab === id ? 'btn-dnd' : ''}"
-        on:click={() => (tab = id)}>{label}</button
+        onclick={() => (tab = id)}>{label}</button
       >{/each}
   </nav>
   {#if error}<p role="alert" class="text-error text-sm">{error}</p>{/if}
   {#if selected}<div class="border-2 border-secondary rounded p-3 space-y-2">
-      <button class="btn btn-sm" on:click={() => (selected = null)}>← Volver a los resultados</button><CatalogRecordView
+      <button class="btn btn-sm" onclick={() => (selected = null)}>← Volver a los resultados</button><CatalogRecordView
         kind={selected.kind}
         entryKey={selected.key}
       />
     </div>
   {:else if tab === 'search'}
-    <form class="space-y-2" on:submit|preventDefault={() => search()}>
+    <form class="space-y-2" onsubmit={(event) => {
+        event.preventDefault();
+        search();
+      }}>
       <label class="block text-sm"
         >Categoría<select
           class="select select-bordered select-sm w-full"
           bind:value={kind}
-          on:change={() => {
+          onchange={() => {
             type = '';
             filters = {};
             rows = [];
@@ -141,7 +144,7 @@
           >Tipo de objeto<select
             class="select select-bordered select-sm w-full"
             bind:value={type}
-            on:change={() => (filters = {})}
+            onchange={() => (filters = {})}
             ><option value="">Todos los objetos</option><option value="weapon">Armas</option><option value="armor"
               >Armaduras y escudos</option
             ><option value="consumable">Consumibles</option><option value="other">Otros objetos</option></select
@@ -152,27 +155,27 @@
     </form>
     <p class="text-xs">Hasta 60 resultados. Afiná el nombre o los filtros para encontrar una ficha.</p>
     {#each rows as row}<div class="flex gap-2 border-t border-primary/20 pt-2">
-        <button class="flex-1 text-left min-w-0" on:click={() => (selected = { kind, key: row.key, name: row.name })}
+        <button class="flex-1 text-left min-w-0" onclick={() => (selected = { kind, key: row.key, name: row.name })}
           ><strong class="block text-sm">{row.name}</strong><span class="text-xs">{row.sourceLabel} · {row.edition}</span></button
         ><button
           class="btn btn-xs"
           disabled={saving}
           aria-label={`Favorito ${row.name}`}
           aria-pressed={prefs.favorites.some((f) => f.kind === kind && f.key === row.key)}
-          on:click={() => favorite({ kind, key: row.key, name: row.name })}
+          onclick={() => favorite({ kind, key: row.key, name: row.name })}
           >{prefs.favorites.some((f) => f.kind === kind && f.key === row.key) ? '★' : '☆'}</button
         >
       </div>{/each}{#if !busy && !rows.length}<p class="text-sm">Sin coincidencias.</p>{/if}
   {:else if tab === 'favorites'}{#each prefs.favorites as row}<div class="flex gap-2 border-t border-primary/20 py-2">
-        <button class="flex-1 text-left text-sm" on:click={() => (selected = row)}
+        <button class="flex-1 text-left text-sm" onclick={() => (selected = row)}
           >{row.name}<span class="block text-xs opacity-70">{kindLabels[row.kind]}</span></button
-        ><button class="btn btn-xs" disabled={saving} aria-label={`Quitar favorito ${row.name}`} on:click={() => favorite(row)}
+        ><button class="btn btn-xs" disabled={saving} aria-label={`Quitar favorito ${row.name}`} onclick={() => favorite(row)}
           >★</button
         >
       </div>{/each}{#if !prefs.favorites.length}<p class="text-sm">Guardá fichas con la estrella para encontrarlas acá.</p>{/if}
   {:else}{#each prefs.recent as row}<button
         class="block w-full text-left border-t border-primary/20 py-2"
-        on:click={() => repeat(row)}
+        onclick={() => repeat(row)}
         ><span class="text-sm font-semibold">{row.query || 'Explorar catálogo'}</span><span class="block text-xs"
           >{kindLabels[row.kind]} · {row.edition} · {row.scope}</span
         ></button

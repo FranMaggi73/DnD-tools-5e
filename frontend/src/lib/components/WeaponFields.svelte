@@ -2,9 +2,13 @@
   import { DAMAGE_TYPES } from '$lib/rules/2024';
   import { DAMAGE_LABELS, WEAPON_DICE, validateWeaponForm, type WeaponForm } from '$lib/utils/weaponForm';
   import MagicItemFields from './MagicItemFields.svelte';
-  export let form: WeaponForm;
-  export let disabled = false;
-  $: error = validateWeaponForm(form);
+  interface Props {
+    form: WeaponForm;
+    disabled?: boolean;
+  }
+
+  let { form = $bindable(), disabled = false }: Props = $props();
+  let error = $derived(validateWeaponForm(form));
 </script>
 
 <fieldset {disabled} class="weapon-fields space-y-3 rounded-lg border border-primary/30 bg-primary/5 p-3 text-neutral">

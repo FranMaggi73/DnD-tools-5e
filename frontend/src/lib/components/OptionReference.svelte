@@ -3,16 +3,17 @@
   import { featuresAtLevel, tableAtLevel, type CharacterOption } from '$lib/rules/characterBuilder';
   import { mechanicalLines, statusLabel } from '$lib/utils/catalogLabels';
   const columnLabel = (name: string) => (/^[1-9](st|nd|rd|th)?$/.test(name) ? `Espacios nivel ${parseInt(name)}` : name);
-  export let optionKey = '';
-  export let level = 1;
-  let option: CharacterOption | null = null;
-  let error = '';
-  let current = '';
-  $: if (optionKey !== current) {
-    current = optionKey;
-    load(optionKey);
+  interface Props {
+    optionKey?: string;
+    level?: number;
   }
+
+  let { optionKey = '', level = 1 }: Props = $props();
+  let option = $state<CharacterOption | null>(null);
+  let error = $state('');
+  let current = '';
   async function load(key: string) {
+    current = key;
     option = null;
     error = '';
     if (!key) return;
@@ -23,10 +24,13 @@
       if (current === key) error = 'No se pudo cargar la referencia.';
     }
   }
+  $effect(() => {
+    load(optionKey);
+  });
 </script>
 
 {#if error}<p class="text-error text-sm">
-    {error} <button type="button" class="link" on:click={() => load(optionKey)}>Reintentar</button>
+    {error} <button type="button" class="link" onclick={() => load(optionKey)}>Reintentar</button>
   </p>{/if}
 {#if option}
   <details class="border border-primary/30 rounded p-2">

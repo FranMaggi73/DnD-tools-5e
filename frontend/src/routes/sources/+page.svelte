@@ -3,9 +3,9 @@
   import { onMount } from 'svelte';
   import { headerTitle } from '$lib/stores/uiStore';
   import { catalogApi, type CatalogCredits, type CatalogManifest } from '$lib/api/catalog';
-  let credits: CatalogCredits | null = null;
-  let manifest: CatalogManifest | null = null;
-  let error = '';
+  let credits = $state<CatalogCredits | null>(null);
+  let manifest = $state<CatalogManifest | null>(null);
+  let error = $state('');
   headerTitle.set('Fuentes y licencias');
   function safeLink(value = '') {
     try {
@@ -30,7 +30,7 @@
 <main class="p-3 sm:p-6 max-w-4xl mx-auto space-y-4 pb-8">
   <h1 class="font-medieval text-2xl text-secondary">📚 Fuentes y licencias del catálogo</h1>
   {#if error}<p class="text-error" role="alert">{error}</p>
-    <button class="btn" on:click={load}>Reintentar</button>
+    <button class="btn" onclick={load}>Reintentar</button>
   {:else if !credits || !manifest}<p role="status">Cargando fuentes…</p>
   {:else}
     <section class="card-parchment p-3 sm:p-5 space-y-3 text-neutral">

@@ -2,17 +2,21 @@
   import { page } from '$app/stores';
   import { goto } from '$app/navigation';
 
-  export let campaignId: string;
-  export let isOpen: boolean = false;
+  interface Props {
+    campaignId: string;
+    isOpen?: boolean;
+  }
+
+  let { campaignId, isOpen = $bindable(false) }: Props = $props();
 
   // refs para cada botón
-  let btnRefs: Array<HTMLButtonElement | undefined> = [];
+  let btnRefs = $state<Array<HTMLButtonElement | undefined>>([]);
 
-  $: currentPath = $page.url.pathname;
-  $: isCombatPage = currentPath === `/campaigns/${campaignId}/combat`;
-  $: isCharactersPage = currentPath === `/campaigns/${campaignId}/characters`;
-  $: isNotesPage = currentPath === `/campaigns/${campaignId}/notes`;
-  $: isCampaignPage = currentPath === `/campaigns/${campaignId}`;
+  let currentPath = $derived($page.url.pathname);
+  let isCombatPage = $derived(currentPath === `/campaigns/${campaignId}/combat`);
+  let isCharactersPage = $derived(currentPath === `/campaigns/${campaignId}/characters`);
+  let isNotesPage = $derived(currentPath === `/campaigns/${campaignId}/notes`);
+  let isCampaignPage = $derived(currentPath === `/campaigns/${campaignId}`);
 
   function closeSidebar() {
     isOpen = false;
@@ -22,17 +26,16 @@
     if (e.key === 'Escape') closeSidebar();
   }
 
-
   function navigateTo(path: string) {
     goto(path);
     closeSidebar();
   }
 </script>
 
-<svelte:window on:keydown={onKeydown} />
+<svelte:window onkeydown={onKeydown} />
 
 {#if isOpen}
-  <div class="fixed inset-0 bg-black/40 z-40" on:click={closeSidebar} aria-hidden="true" />
+  <div class="fixed inset-0 bg-black/40 z-40" onclick={closeSidebar} aria-hidden="true"></div>
 {/if}
 
 <div
@@ -46,7 +49,7 @@
     <div class="flex items-center">
       <button
         class="btn btn-ghost btn-square ml-2"
-        on:click={closeSidebar} 
+        onclick={closeSidebar} 
         aria-label="Cerrar menú"
         aria-controls="sidebar"
           >
@@ -58,7 +61,7 @@
     </div>
     <div class="space-y-2 flex-1 flex flex-col">
       <button
-        on:click={() => navigateTo('/dashboard')}
+        onclick={() => navigateTo('/dashboard')}
         class="btn font-medieval transition-all duration-200 flex items-center gap-3 justify-start px-3 py-2
                 btn-ghost text-secondary hover:text-accent"
       >
@@ -74,7 +77,7 @@
       ] as item, i}
         <button
           bind:this={btnRefs[i]}
-          on:click={() => navigateTo(item.path)}
+          onclick={() => navigateTo(item.path)}
           class={`btn font-medieval transition-all duration-200 flex items-center gap-3 justify-start px-3 py-2
                   ${item.active ? 'btn-dnd' : 'btn-ghost text-secondary hover:text-accent'}`}
           title={item.label}
@@ -84,7 +87,7 @@
           <span class="ml-2">{item.label}</span>
         </button>
       {/each}
-      <button on:click={() => navigateTo(`/sources?campaign=${encodeURIComponent(campaignId)}`)} class="btn text-secondary font-medieval text-sm justify-start {currentPath==='/sources'?'btn-dnd':'btn-ghost'}" aria-current={currentPath==='/sources'?'page':undefined}>📚 Fuentes y licencias</button>
+      <button onclick={() => navigateTo(`/sources?campaign=${encodeURIComponent(campaignId)}`)} class="btn text-secondary font-medieval text-sm justify-start {currentPath==='/sources'?'btn-dnd':'btn-ghost'}" aria-current={currentPath==='/sources'?'page':undefined}>📚 Fuentes y licencias</button>
     </div>
   </div>
 </div>

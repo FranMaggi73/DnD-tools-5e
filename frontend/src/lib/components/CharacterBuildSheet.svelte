@@ -4,8 +4,12 @@
   import { normalizeBuild } from '$lib/rules/characterBuilder';
   import OptionReference from './OptionReference.svelte';
   import CharacterSpellbook from './CharacterSpellbook.svelte';
-  export let character: Character;
-  $: build = normalizeBuild(character.build);
+  interface Props {
+    character: Character;
+  }
+
+  let { character }: Props = $props();
+  let build = $derived(normalizeBuild(character.build));
 </script>
 
 {#if build.species.name || build.class.name || build.background.name || build.spells.length || build.customFeatures.length || build.tools || build.weapons || build.armor || build.languages || build.lineage || build.choices || build.feats.length}

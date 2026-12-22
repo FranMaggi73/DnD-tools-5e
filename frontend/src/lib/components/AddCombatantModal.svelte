@@ -1,94 +1,85 @@
 <script lang="ts">
-  import { createEventDispatcher } from 'svelte';
   import debounce from 'lodash/debounce';
   import { open5eApi } from '$lib/api/api';
   import type { Monster, MonsterSummary, Character } from '$lib/types';
   // ===== IMPORTAR VALIDACIONES =====
-  import { validateHP, validateArmorClass, validateInitiative, validateCharacterName } from '$lib/utils/validation';
+  import {
+    validateHP,
+    validateArmorClass,
+    validateInitiative,
+    validateCharacterName,
+    type ValidationResult,
+  } from '$lib/utils/validation';
 
-  export let isOpen: boolean = false;
-  export let players: Character[] = [];
+  interface Props {
+    isOpen?: boolean;
+    players?: Character[];
+    onAdd?: (entry: any) => void;
+    onClose?: () => void;
+  }
 
-  const dispatch = createEventDispatcher();
+  let { isOpen = false, players = [], onAdd, onClose }: Props = $props();
 
-  let activeTab: 'player' | 'monster' = 'player';
+  let activeTab = $state<'player' | 'monster'>('player');
 
   // Campos generales
-  let initiative = 0;
+  let initiative = $state(0);
 
   // === MODO JUGADOR ===
-  let selectedPlayerId: string = '';
-  $: selectedPlayer = players.find((p) => p.id === selectedPlayerId);
+  let selectedPlayerId = $state<string>('');
+  let selectedPlayer = $derived(players.find((p) => p.id === selectedPlayerId));
 
   // === MODO MONSTRUO ===
-  let count = 1;
-  let rollInitiative = false;
-  let hideStats = false;
-  let hidden = false;
-  let searchQuery = '';
-  let suggestions: MonsterSummary[] = [];
+  let count = $state(1);
+  let rollInitiative = $state(false);
+  let hideStats = $state(false);
+  let hidden = $state(false);
+  let searchQuery = $state('');
+  let suggestions = $state<MonsterSummary[]>([]);
   let selectedMonster: Monster | null = null;
-  let loading = false;
-  let noResults = false;
-  let lookupError = '';
+  let loading = $state(false);
+  let noResults = $state(false);
+  let lookupError = $state('');
 
   // Campos autocompletables del monstruo
-  let name = '';
-  let maxHp = 0;
-  let armorClass = 10;
+  let name = $state('');
+  let maxHp = $state(0);
+  let armorClass = $state(10);
   let cr = '';
   let type = '';
   let size = '';
   let alignment = '';
 
   // ===== ESTADOS DE VALIDACIÓN =====
-  let validationErrors = {
-    name: '',
-    initiative: '',
-    maxHp: '',
-    armorClass: '',
-  };
 
-  let touched = {
+  let touched = $state({
     name: false,
     initiative: false,
     maxHp: false,
     armorClass: false,
-  };
+  });
 
   // ===== VALIDACIÓN REACTIVA =====
-  $: if (touched.name && activeTab === 'monster' && name) {
-    const result = validateCharacterName(name);
-    validationErrors.name = result.valid ? '' : result.error || '';
-  }
-
-  $: if (touched.initiative && initiative !== null) {
-    const result = validateInitiative(initiative);
-    validationErrors.initiative = result.valid ? '' : result.error || '';
-  }
-
-  $: if (touched.maxHp && maxHp !== null) {
-    const result = validateHP(maxHp);
-    validationErrors.maxHp = result.valid ? '' : result.error || '';
-  }
-
-  $: if (touched.armorClass && armorClass !== null) {
-    const result = validateArmorClass(armorClass);
-    validationErrors.armorClass = result.valid ? '' : result.error || '';
-  }
+  const message = (result: ValidationResult) => (result.valid ? '' : result.error || '');
+  let validationErrors = $derived({
+    name: touched.name ? message(validateCharacterName(name)) : '',
+    initiative: touched.initiative ? message(validateInitiative(initiative)) : '',
+    maxHp: touched.maxHp ? message(validateHP(maxHp)) : '',
+    armorClass: touched.armorClass ? message(validateArmorClass(armorClass)) : '',
+  });
 
   // Validación del formulario según el tab activo
-  $: isPlayerValid = selectedPlayer && Number.isInteger(initiative) && !validationErrors.initiative;
+  let isPlayerValid = $derived(selectedPlayer && Number.isInteger(initiative) && !validationErrors.initiative);
 
-  $: isMonsterValid =
-    !validationErrors.name &&
+  let isMonsterValid =
+    $derived(!validationErrors.name &&
     !validationErrors.initiative &&
     !validationErrors.maxHp &&
     !validationErrors.armorClass &&
     name.trim() &&
     maxHp > 0 &&
     armorClass > 0 &&
-    Number.isInteger(initiative);
+    Number.isInteger(initiative));
 
   function handleBlur(field: keyof typeof touched) {
     touched[field] = true;
@@ -97,26 +88,14 @@
   function validateCombatantForm(): boolean {
     if (activeTab === 'player') {
       touched.initiative = true;
-      const initValidation = validateInitiative(initiative);
-      validationErrors.initiative = initValidation.error || '';
-      return initValidation.valid && selectedPlayer !== undefined;
+      return !validationErrors.initiative && selectedPlayer !== undefined;
     } else {
       // Marcar todos como tocados
       Object.keys(touched).forEach((key) => {
         touched[key as keyof typeof touched] = true;
       });
 
-      const nameValidation = validateCharacterName(name);
-      const initValidation = validateInitiative(initiative);
-      const hpValidation = validateHP(maxHp);
-      const acValidation = validateArmorClass(armorClass);
-
-      validationErrors.name = nameValidation.error || '';
-      validationErrors.initiative = initValidation.error || '';
-      validationErrors.maxHp = hpValidation.error || '';
-      validationErrors.armorClass = acValidation.error || '';
-
-      return nameValidation.valid && initValidation.valid && hpValidation.valid && acValidation.valid;
+      return !Object.values(validationErrors).some(Boolean);
     }
   }
 
@@ -125,7 +104,7 @@
 
     if (!selectedPlayer) return;
 
-    dispatch('add', {
+    onAdd?.({
       type: 'character',
       characterId: selectedPlayer.id,
       name: selectedPlayer.name,
@@ -194,7 +173,7 @@
   function handleAddMonster() {
     if (!validateCombatantForm()) return;
 
-    dispatch('add', {
+    onAdd?.({
       type: 'creature',
       count,
       rollInitiative,
@@ -242,11 +221,8 @@
     Object.keys(touched).forEach((key) => {
       touched[key as keyof typeof touched] = false;
     });
-    Object.keys(validationErrors).forEach((key) => {
-      validationErrors[key as keyof typeof validationErrors] = '';
-    });
 
-    dispatch('close');
+    onClose?.();
   }
 </script>
 
@@ -256,7 +232,7 @@
     role="dialog"
     aria-modal="true"
     aria-labelledby="modal-title"
-    on:keydown={(e) => e.key === 'Escape' && handleClose()}
+    onkeydown={(e) => e.key === 'Escape' && handleClose()}
   >
     <div class="modal-box card-parchment w-11/12 max-w-3xl h-11/12 relative flex flex-col">
       <div class="flex flex-col md:flex-row justify-between items-center p-4 border-b-2 border-secondary gap-2 md:gap-4">
@@ -270,20 +246,20 @@
             aria-selected={activeTab === 'player'}
             aria-controls="player-panel"
             class="btn btn-sm font-medieval {activeTab === 'player' ? 'btn-primary' : 'btn-outline'}"
-            on:click={() => (activeTab = 'player')}>🧝 Jugador</button
+            onclick={() => (activeTab = 'player')}>🧝 Jugador</button
           >
           <button
             role="tab"
             aria-selected={activeTab === 'monster'}
             aria-controls="monster-panel"
             class="btn btn-sm font-medieval {activeTab === 'monster' ? 'btn-primary' : 'btn-outline'}"
-            on:click={() => (activeTab = 'monster')}>🐉 Monstruo</button
+            onclick={() => (activeTab = 'monster')}>🐉 Monstruo</button
           >
         </div>
 
         <button
           class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2 md:static"
-          on:click={handleClose}
+          onclick={handleClose}
           aria-label="Cerrar modal">✕</button
         >
       </div>
@@ -323,7 +299,7 @@
                 step="1"
                 required
                 bind:value={initiative}
-                on:blur={() => handleBlur('initiative')}
+                onblur={() => handleBlur('initiative')}
                 class="input input-bordered bg-[#2d241c] text-base-content
                      {validationErrors.initiative && touched.initiative ? 'border-error border-2' : 'border-primary/50'} 
                      w-full focus:border-secondary focus:outline-none focus:ring-2 focus:ring-secondary/50"
@@ -364,7 +340,7 @@
                 bind:value={searchQuery}
                 placeholder="Ej: kobold, goblin, dragon..."
                 class="input input-bordered bg-[#2d241c] text-base-content border-primary/50 w-full"
-                on:input={handleSearch}
+                oninput={handleSearch}
               />
               <label class="label">
                 <span class="label-text-alt text-neutral/60 italic"> 💡 Prueba con nombres en inglés (kobold, goblin, orc) </span>
@@ -441,7 +417,7 @@
                 <div class="grid grid-cols-1 gap-2 max-h-48 overflow-y-auto">
                   {#each suggestions as s}
                     <button
-                      on:click={() => selectSuggestion(s)}
+                      onclick={() => selectSuggestion(s)}
                       class="btn btn-ghost text-left border border-primary/30 hover:bg-primary/20
                            flex justify-between w-full p-3 h-auto min-h-[3rem]"
                     >
@@ -472,7 +448,7 @@
                 <input
                   type="text"
                   bind:value={name}
-                  on:blur={() => handleBlur('name')}
+                  onblur={() => handleBlur('name')}
                   placeholder="Nombre de la criatura"
                   class="input input-bordered bg-[#2d241c] text-base-content
                        {validationErrors.name && touched.name ? 'border-error border-2' : 'border-primary/50'} 
@@ -497,7 +473,7 @@
                   <input
                     type="number"
                     bind:value={initiative}
-                    on:blur={() => handleBlur('initiative')}
+                    onblur={() => handleBlur('initiative')}
                     min="-100"
                     max="100"
                     class="input input-bordered bg-[#2d241c] text-base-content
@@ -522,7 +498,7 @@
                   <input
                     type="number"
                     bind:value={maxHp}
-                    on:blur={() => handleBlur('maxHp')}
+                    onblur={() => handleBlur('maxHp')}
                     min="1"
                     max="999"
                     class="input input-bordered bg-[#2d241c] text-base-content
@@ -547,7 +523,7 @@
                   <input
                     type="number"
                     bind:value={armorClass}
-                    on:blur={() => handleBlur('armorClass')}
+                    onblur={() => handleBlur('armorClass')}
                     min="1"
                     max="30"
                     class="input input-bordered bg-[#2d241c] text-base-content
@@ -571,12 +547,12 @@
       <!-- FOOTER FIJO -->
       <div class="flex justify-center gap-4 pt-4 border-t-2 border-secondary flex-col md:flex-row">
         <button
-          on:click={handleClose}
+          onclick={handleClose}
           class="btn btn-outline border-2 border-neutral text-neutral hover:bg-neutral hover:text-secondary font-medieval w-full md:w-auto"
           >Cancelar</button
         >
         <button
-          on:click={activeTab === 'player' ? handleAddPlayer : handleAddMonster}
+          onclick={activeTab === 'player' ? handleAddPlayer : handleAddMonster}
           class="btn btn-dnd w-full md:w-auto"
           disabled={activeTab === 'player' ? !isPlayerValid : !isMonsterValid}
         >

@@ -8,20 +8,24 @@
   import ConditionBadge from './ConditionBadge.svelte';
   import HealthControls from './HealthControls.svelte';
   import CharacterSpellbook from './CharacterSpellbook.svelte';
-  export let character: Character;
-  export let fighter: Pick<PublicCombatant, 'id'> | null = null;
-  export let currentId = '';
-  let busy = false;
-  let error = '';
-  let dice = 1;
-  $: build = normalizeBuild(character.build);
-  $: preparedBuild = { ...build, spells: build.spells.filter((s) => s.prepared || s.level === 0) };
-  async function health(event: CustomEvent<HealthAction>) {
+  interface Props {
+    character: Character;
+    fighter?: Pick<PublicCombatant, 'id'> | null;
+    currentId?: string;
+  }
+
+  let { character, fighter = null, currentId = '' }: Props = $props();
+  let busy = $state(false);
+  let error = $state('');
+  let dice = $state(1);
+  let build = $derived(normalizeBuild(character.build));
+  let preparedBuild = $derived({ ...build, spells: build.spells.filter((s) => s.prepared || s.level === 0) });
+  async function health(action: HealthAction) {
     if (busy) return;
     busy = true;
     error = '';
     try {
-      await api.applyCharacterHealth(character.id, event.detail);
+      await api.applyCharacterHealth(character.id, action);
     } catch (cause) {
       error = cause instanceof Error ? cause.message : 'No se pudo guardar.';
     } finally {
@@ -74,7 +78,7 @@
       <summary class="cursor-pointer font-semibold text-sm">Vida y estados</summary><HealthControls
         target={character}
         {busy}
-        on:health={health}
+        onHealth={health}
       />
     </details>{:else}<p class="text-xs">La vida y los estados siguen el combate que gestiona el DM.</p>{/if}
   <ResourcePanel {character} />
@@ -93,10 +97,10 @@
       /></label
     >
     <div class="flex gap-2 mt-2">
-      <button class="btn btn-sm flex-1" disabled={busy || !!fighter} on:click={() => rest('short')}>Descanso corto</button><button
+      <button class="btn btn-sm flex-1" disabled={busy || !!fighter} onclick={() => rest('short')}>Descanso corto</button><button
         class="btn btn-sm flex-1"
         disabled={busy || !!fighter}
-        on:click={() => rest('long')}>Descanso largo</button
+        onclick={() => rest('long')}>Descanso largo</button
       >
     </div>
   </details>

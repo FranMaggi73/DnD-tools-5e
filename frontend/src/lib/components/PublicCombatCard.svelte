@@ -1,11 +1,14 @@
 <script lang="ts">
-  import { createEventDispatcher } from 'svelte';
-  const dispatch = createEventDispatcher();
-  export let canViewSheet = false;
   import type { PublicCombatant } from '$lib/rules/tablePlay';
   import ConditionBadge from './ConditionBadge.svelte';
-  export let fighter: PublicCombatant;
-  export let current = false;
+  interface Props {
+    canViewSheet?: boolean;
+    fighter: PublicCombatant;
+    current?: boolean;
+    onViewSheet?: () => void;
+  }
+
+  let { canViewSheet = false, fighter, current = false, onViewSheet }: Props = $props();
 </script>
 
 <article class={`card-parchment p-3 space-y-2 text-neutral ${current ? 'ring-2 ring-secondary' : ''}`}>
@@ -26,6 +29,6 @@
       type="button"
       class="btn btn-sm btn-outline border-primary/60 text-neutral w-full"
       aria-label={`Ver ficha de ${fighter.name}`}
-      on:click={() => dispatch('viewSheet', fighter)}>📋 Ver ficha</button
+      onclick={() => onViewSheet?.()}>📋 Ver ficha</button
     >{/if}
 </article>

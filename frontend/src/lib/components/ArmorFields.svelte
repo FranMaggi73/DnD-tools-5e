@@ -1,10 +1,14 @@
 <script lang="ts">
   import { validateArmorForm, type ArmorForm } from '$lib/utils/armorForm';
   import MagicItemFields from './MagicItemFields.svelte';
-  export let form: ArmorForm;
-  export let disabled = false;
-  export let isShield = false;
-  $: error = validateArmorForm(form);
+  interface Props {
+    form: ArmorForm;
+    disabled?: boolean;
+    isShield?: boolean;
+  }
+
+  let { form = $bindable(), disabled = false, isShield = false }: Props = $props();
+  let error = $derived(validateArmorForm(form));
 </script>
 
 <fieldset {disabled} class="armor-fields space-y-3 rounded-lg border border-primary/30 bg-primary/5 p-3 text-neutral">

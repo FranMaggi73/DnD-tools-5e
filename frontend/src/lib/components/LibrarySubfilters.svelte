@@ -1,16 +1,15 @@
 <script lang="ts">
   import { catalogApi } from '$lib/api/catalog';
   import type { LibraryFilters, LibraryKind } from '$lib/rules/library';
-  export let kind: LibraryKind;
-  export let type = '';
-  export let filters: LibraryFilters = {};
-  let facets = { schools: [] as string[], classes: [] as string[], rarities: [] as string[] };
-  let current = '';
-  let error = '';
-  $: if ((kind === 'items' || kind === 'spells') && current !== kind) {
-    current = kind;
-    loadFacets(kind);
+  interface Props {
+    kind: LibraryKind;
+    type?: string;
+    filters?: LibraryFilters;
   }
+
+  let { kind, type = '', filters = $bindable({}) }: Props = $props();
+  let facets = $state({ schools: [] as string[], classes: [] as string[], rarities: [] as string[] });
+  let error = $state('');
   async function loadFacets(category: 'items' | 'spells') {
     error = '';
     try {
@@ -57,6 +56,9 @@
     artifact: 'Artefacto',
     varies: 'Variable',
   };
+  $effect(() => {
+    if (kind === 'items' || kind === 'spells') loadFacets(kind);
+  });
 </script>
 
 {#if kind === 'items' || kind === 'spells'}
@@ -71,7 +73,7 @@
             : 'objetos'}</summary
     >
     {#if error}<p class="text-error text-sm" role="alert">
-        {error} <button type="button" class="link" on:click={retry}>Reintentar</button>
+        {error} <button type="button" class="link" onclick={retry}>Reintentar</button>
       </p>{/if}
     <div class="grid grid-cols-2 gap-2 mt-2">
       {#if kind === 'items'}
@@ -185,7 +187,7 @@
         >
       {/if}
     </div>
-    <button class="link text-sm mt-2" type="button" on:click={() => (filters = {})}>Limpiar subfiltros</button>
+    <button class="link text-sm mt-2" type="button" onclick={() => (filters = {})}>Limpiar subfiltros</button>
   </details>
 {/if}
 

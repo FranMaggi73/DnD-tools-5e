@@ -3,12 +3,19 @@
   import { applyClass, normalizeBuild, type CharacterOption } from '$lib/rules/characterBuilder';
   import CatalogChoice from './CatalogChoice.svelte';
   import OptionReference from './OptionReference.svelte';
-  export let form: CharacterForm;
-  $: if (!form.build) form.build = normalizeBuild();
-  $: if (form.build && !form.build.class.key && form.build.class.name.trim()) form.class = form.build.class.name;
+  interface Props {
+    form: CharacterForm;
+  }
+
+  let { form = $bindable() }: Props = $props();
+  $effect.pre(() => {
+    if (!form.build) form.build = normalizeBuild();
+  });
+  $effect(() => {
+    if (form.build && !form.build.class.key && form.build.class.name.trim()) form.class = form.build.class.name;
+  });
   function selectClass(option: CharacterOption) {
     applyClass(form, option);
-    form = form;
   }
   function selectSpecies(option: CharacterOption) {
     if (!form.build) return;
@@ -18,7 +25,6 @@
       Number(/(\d+)\s*(feet|ft)/i.exec(speed || '')?.[1]) ||
       Number(typeof option.mechanics?.speed === 'number' ? option.mechanics.speed : option.mechanics?.speed?.walk);
     if (feet > 0 && feet <= 120) form.speed = feet;
-    form = form;
   }
 </script>
 
@@ -52,7 +58,7 @@
       edition={form.build.edition}
       scope={form.build.scope}
       bind:value={form.build.class}
-      on:choose={(e) => selectClass(e.detail)}
+      onChoose={selectClass}
     />
     <p class="text-xs">
       Elegir una clase aplica su nombre, dado de golpe y salvaciones. Las habilidades se eligen en Competencias.
@@ -85,7 +91,7 @@
       edition={form.build.edition}
       scope={form.build.scope}
       bind:value={form.build.species}
-      on:choose={(e) => selectSpecies(e.detail)}
+      onChoose={selectSpecies}
     />
     {#if form.build.species.key}<CatalogChoice
         label="Variante / subespecie"

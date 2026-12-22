@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { createEventDispatcher, onDestroy } from 'svelte';
+  import { onDestroy, untrack } from 'svelte';
   import { doc, onSnapshot } from 'firebase/firestore';
   import { db } from '$lib/firebase';
   import { fromDoc } from '$lib/api/firestore';
@@ -9,23 +9,21 @@
   import CombatCharacterPanel from './CombatCharacterPanel.svelte';
   import MonsterSheet from './MonsterSheet.svelte';
   import ConditionBadge from './ConditionBadge.svelte';
-  export let combatant: Combatant;
-  export let currentId = '';
-  const dispatch = createEventDispatcher();
-  let character: Character | null = null;
-  let monster: Monster | null = null;
-  let loading = true;
-  let error = '';
-  let query = '';
-  let choices: MonsterSummary[] = [];
-  let loadedId = '';
+  interface Props {
+    combatant: Combatant;
+    currentId?: string;
+    onClose?: () => void;
+  }
+
+  let { combatant, currentId = '', onClose }: Props = $props();
+  let character = $state<Character | null>(null);
+  let monster = $state<Monster | null>(null);
+  let loading = $state(true);
+  let error = $state('');
+  let query = $state('');
+  let choices = $state<MonsterSummary[]>([]);
   let request = 0;
   let unsubscribe: (() => void) | undefined;
-  $: sheetCharacter = character && isLinkedCharacter(combatant, character) ? characterInCombat(character, combatant) : null;
-  $: if (combatant.id !== loadedId) {
-    loadedId = combatant.id;
-    load();
-  }
   onDestroy(() => {
     request++;
     unsubscribe?.();
@@ -101,11 +99,17 @@
       if (token === request) loading = false;
     }
   }
+  let sheetCharacter = $derived(character && isLinkedCharacter(combatant, character) ? characterInCombat(character, combatant) : null);
+  let combatantId = $derived(combatant.id);
+  $effect(() => {
+    combatantId;
+    untrack(load);
+  });
 </script>
 
 <svelte:window
-  on:keydown={(event) => {
-    if (event.key === 'Escape') dispatch('close');
+  onkeydown={(event) => {
+    if (event.key === 'Escape') onClose?.();
   }}
 />
 <div class="modal modal-open z-[60]" role="dialog" aria-modal="true" aria-labelledby="combatant-sheet-title">
@@ -114,7 +118,7 @@
   >
     <header class="p-3 sm:p-4 border-b border-primary/30 shrink-0 flex items-center justify-between gap-2">
       <h2 id="combatant-sheet-title" class="font-medieval text-lg sm:text-2xl min-w-0 break-words">📋 Ficha: {combatant.name}</h2>
-      <button class="btn btn-sm btn-circle btn-ghost shrink-0" aria-label="Cerrar ficha" on:click={() => dispatch('close')}
+      <button class="btn btn-sm btn-circle btn-ghost shrink-0" aria-label="Cerrar ficha" onclick={() => onClose?.()}
         >✕</button
       >
     </header>
@@ -148,7 +152,10 @@
       {/if}
       {#if !combatant.characterId}
         <div class="rounded border border-primary/30 bg-primary/5 p-3 space-y-2">
-          <form class="flex gap-2" on:submit|preventDefault={() => search()}>
+          <form class="flex gap-2" onsubmit={(event) => {
+        event.preventDefault();
+        search();
+      }}>
             <input
               bind:value={query}
               aria-label="Buscar ficha de monstruo"
@@ -160,7 +167,7 @@
           {#each choices as choice}
             <button
               class="block w-full text-left border border-primary/30 rounded p-3 hover:bg-primary/10"
-              on:click={() => loadMonster(choice.slug)}
+              onclick={() => loadMonster(choice.slug)}
               >{choice.name}
               <span class="text-xs text-neutral/60">· {choice.document__title || choice.document__slug || 'Open5e'}</span></button
             >
@@ -176,7 +183,7 @@
           </div>
         </div>
       {/if}
-      {#if error}<button class="btn btn-sm" disabled={loading} on:click={load}>Reintentar</button>{/if}
+      {#if error}<button class="btn btn-sm" disabled={loading} onclick={load}>Reintentar</button>{/if}
     </div>
   </div>
 </div>

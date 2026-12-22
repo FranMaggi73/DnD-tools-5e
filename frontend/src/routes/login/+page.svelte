@@ -5,9 +5,9 @@
   import { goto } from '$app/navigation';
 
   import { page } from '$app/stores';
-  let error = '';
-  $: requestedNext = $page.url.searchParams.get('next') || '';
-  $: destination = /^\/join\/[a-f0-9]{48}$/.test(requestedNext) ? requestedNext : '/dashboard';
+  let error = $state('');
+  let requestedNext = $derived($page.url.searchParams.get('next') || '');
+  let destination = $derived(/^\/join\/[a-f0-9]{48}$/.test(requestedNext) ? requestedNext : '/dashboard');
 
   async function handleGoogleLogin() {
     try {
@@ -27,9 +27,11 @@
     }
   }
 
-  $: if ($userStore && typeof window !== 'undefined') {
-    goto(destination);
-  }
+  $effect(() => {
+    if ($userStore && typeof window !== 'undefined') {
+      goto(destination);
+    }
+  });
 </script>
 
 <div class="hero min-h-screen relative overflow-hidden">
@@ -62,7 +64,7 @@
           <div class="divider text-neutral/50">⚔️</div>
 
           <button 
-            on:click={handleGoogleLogin}
+            onclick={handleGoogleLogin}
             class="btn btn-dnd btn-lg gap-3 w-full"
           >
             <svg class="w-6 h-6" viewBox="0 0 24 24">
@@ -96,14 +98,14 @@
             
             <div class="flex flex-col gap-3 w-full">
               <button 
-                on:click={() => goto(destination)}
+                onclick={() => goto(destination)}
                 class="btn btn-dnd btn-lg w-full"
               >
                 <span class="text-xl">📖</span>
                 <span class="font-medieval">Abrir Grimorio</span>
               </button>
               <button 
-                on:click={handleLogout}
+                onclick={handleLogout}
                 class="btn btn-outline border-2 border-neutral text-neutral hover:bg-neutral hover:text-secondary font-medieval w-full"
               >
                 Cerrar Sesión

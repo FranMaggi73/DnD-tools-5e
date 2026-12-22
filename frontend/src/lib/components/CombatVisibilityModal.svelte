@@ -1,20 +1,26 @@
 <script lang="ts">
-  import { createEventDispatcher } from 'svelte';
+  import { untrack } from 'svelte';
   import { api } from '$lib/api/api';
   import type { Combatant } from '$lib/types';
-  export let fighter: Combatant;
-  const dispatch = createEventDispatcher();
-  let hidden = fighter.hidden === true;
-  let hideStats = fighter.hideStats === true;
-  let notes = fighter.notes || '';
-  let busy = false;
-  let error = '';
+  interface Props {
+    fighter: Combatant;
+    onClose?: () => void;
+  }
+
+  let { fighter, onClose }: Props = $props();
+  // Valores iniciales de campos editables: a propósito no siguen los cambios de la prop.
+  const initial = untrack(() => fighter);
+  let hidden = $state(initial.hidden === true);
+  let hideStats = $state(initial.hideStats === true);
+  let notes = $state(initial.notes || '');
+  let busy = $state(false);
+  let error = $state('');
   async function save() {
     busy = true;
     error = '';
     try {
       await api.setCombatVisibility(fighter.id, { hidden, hideStats, notes });
-      dispatch('close');
+      onClose?.();
     } catch (cause) {
       error = cause instanceof Error ? cause.message : 'No se pudo guardar.';
     } finally {
@@ -39,13 +45,13 @@
         bind:checked={hideStats}
       />Reservar vida exacta y CA</label
     ><label class="block text-sm"
-      >Notas privadas del DM<textarea class="textarea textarea-bordered w-full" maxlength="4000" bind:value={notes} /></label
+      >Notas privadas del DM<textarea class="textarea textarea-bordered w-full" maxlength="4000" bind:value={notes}></textarea></label
     >{#if error}<p role="alert" class="text-error">{error}</p>{/if}
     <div class="flex gap-2">
-      <button class="btn btn-sm" disabled={busy} on:click={save}>{busy ? 'Guardando…' : 'Guardar'}</button><button
+      <button class="btn btn-sm" disabled={busy} onclick={save}>{busy ? 'Guardando…' : 'Guardar'}</button><button
         class="btn btn-sm"
         disabled={busy}
-        on:click={() => dispatch('close')}>Cerrar</button
+        onclick={() => onClose?.()}>Cerrar</button
       >
     </div>
   </div>

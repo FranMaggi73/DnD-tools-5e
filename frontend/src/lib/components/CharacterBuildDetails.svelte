@@ -3,9 +3,15 @@
   import { normalizeBuild, type BuildRef } from '$lib/rules/characterBuilder';
   import CatalogChoice from './CatalogChoice.svelte';
   import OptionReference from './OptionReference.svelte';
-  export let form: CharacterForm;
-  let feat: BuildRef = { key: '', name: '' };
-  $: if (!form.build) form.build = normalizeBuild();
+  interface Props {
+    form: CharacterForm;
+  }
+
+  let { form = $bindable() }: Props = $props();
+  let feat = $state<BuildRef>({ key: '', name: '' });
+  $effect.pre(() => {
+    if (!form.build) form.build = normalizeBuild();
+  });
   function addFeat() {
     if (!form.build || !feat.name.trim() || form.build.feats.length >= 30) return;
     if (feat.key && form.build.feats.some((f) => f.key === feat.key)) return;
@@ -28,13 +34,13 @@
       type="button"
       class="btn btn-sm"
       disabled={!feat.name.trim() || form.build.feats.length >= 30}
-      on:click={addFeat}>Agregar dote</button
+      onclick={addFeat}>Agregar dote</button
     >
     {#each form.build.feats as item, i}<div class="flex justify-between gap-2 text-sm">
         <span>{item.name}</span><button
           type="button"
           aria-label={`Quitar dote ${item.name}`}
-          on:click={() => {
+          onclick={() => {
             if (form.build) form.build.feats = form.build.feats.filter((_, n) => n !== i);
           }}>Quitar</button
         >
@@ -46,7 +52,7 @@
         bind:value={form.build.choices}
         maxlength="10000"
         placeholder="Ej.: ascendencia roja; Magic Initiate: Wisdom, Guidance, Sacred Flame, Cure Wounds…"
-      /></label
+></textarea></label
     >
     <h5 class="font-semibold">Rasgos personalizados</h5>
     {#each form.build.customFeatures as feature, i}<div class="space-y-2 border border-primary/30 rounded p-2">
@@ -62,10 +68,10 @@
           bind:value={feature.desc}
           maxlength="4000"
           placeholder="Reglas y efectos"
-        /><button
+></textarea><button
           type="button"
           class="link text-xs"
-          on:click={() => {
+          onclick={() => {
             if (form.build) form.build.customFeatures = form.build.customFeatures.filter((_, n) => n !== i);
           }}>Quitar rasgo</button
         >
@@ -74,7 +80,7 @@
       type="button"
       class="btn btn-sm"
       disabled={form.build.customFeatures.length >= 30}
-      on:click={() => {
+      onclick={() => {
         if (form.build) form.build.customFeatures = [...form.build.customFeatures, { name: '', desc: '' }];
       }}>Agregar rasgo personalizado</button
     >
