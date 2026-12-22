@@ -486,17 +486,20 @@
                     </h3>
                   </div>
                   
-                  <div class="dropdown dropdown-end flex-shrink-0">
-                    <label tabindex="0" class="btn btn-ghost btn-xs btn-circle">
-                      <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" />
-                      </svg>
-                    </label>
-                    <ul tabindex="0" class="dropdown-content z-[1] menu p-2 shadow bg-neutral rounded-box w-40 border-2 border-secondary">
-                      <li><a onclick={() => openEditModal(note)} class="text-secondary">✏️ Editar</a></li>
-                      <li><a onclick={() => handleDelete(note)} class="text-error">🗑️ Eliminar</a></li>
-                    </ul>
-                  </div>
+                  <!-- Solo el autor puede cambiarla: es lo mismo que exigen las reglas de Firestore -->
+                  {#if note.authorId === $userStore?.uid}
+                    <div class="dropdown dropdown-end flex-shrink-0">
+                      <label tabindex="0" class="btn btn-ghost btn-xs btn-circle">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" />
+                        </svg>
+                      </label>
+                      <ul tabindex="0" class="dropdown-content z-[1] menu p-2 shadow bg-neutral rounded-box w-40 border-2 border-secondary">
+                        <li><a onclick={() => openEditModal(note)} class="text-secondary">✏️ Editar</a></li>
+                        <li><a onclick={() => handleDelete(note)} class="text-error">🗑️ Eliminar</a></li>
+                      </ul>
+                    </div>
+                  {/if}
                 </div>
 
                 <div class="flex flex-wrap gap-1 mb-3">
