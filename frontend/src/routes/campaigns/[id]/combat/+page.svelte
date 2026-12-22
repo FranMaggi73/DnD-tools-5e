@@ -5,7 +5,7 @@
   import EncounterTemplates from '$lib/components/EncounterTemplates.svelte';
   import CombatVisibilityModal from '$lib/components/CombatVisibilityModal.svelte';
   import type { PublicCombatant } from '$lib/rules/tablePlay';
-  import { onMount, onDestroy } from 'svelte';
+  import { onMount, onDestroy, tick } from 'svelte';
   import { page } from '$app/stores';
   import { userStore } from '$lib/stores/authStore';
   import { api } from '$lib/api/api';
@@ -13,6 +13,7 @@
   import { fromDoc } from '$lib/api/firestore';
   import type { Campaign, Encounter, Combatant, Character } from '$lib/types';
   import CombatantCard from '$lib/components/CombatantCard.svelte';
+  import TurnBar from '$lib/components/TurnBar.svelte';
   import AddCombatantModal from '$lib/components/AddCombatantModal.svelte';
   import HPModal from '$lib/components/HPModal.svelte';
   import ConditionModal from '$lib/components/ConditionModal.svelte';
@@ -213,20 +214,50 @@
     }
   }
 
-  async function handleAddCombatant(entry: any) {
+  // Los errores vuelven al modal, que sigue abierto con lo cargado.
+  async function handleAddCreatures(entry: any) {
     if (!encounter) return;
-    try {
-      if (entry.type === 'creature') await api.addCreatureGroup(encounter.id, entry);
-      else await api.addCombatant(encounter.id, entry);
-      showAddCombatantModal = false;
-      // El listener actualizará automáticamente
-    } catch (err: any) {
-      error = err.message;
+    await api.addCreatureGroup(encounter.id, entry);
+  }
+  async function handleAddCharacters(entries: { character: Character; initiative: number }[]) {
+    if (!encounter) return;
+    for (const { character, initiative } of entries) {
+      await api.addCombatant(encounter.id, {
+        type: 'character',
+        characterId: character.id,
+        name: character.name,
+        maxHp: character.maxHp,
+        armorClass: character.armorClass,
+        initiative,
+        isNpc: false,
+      });
     }
   }
 
+  async function run(action: () => Promise<unknown>): Promise<boolean> {
+    if (processing) return false;
+    processing = true;
+    error = '';
+    try {
+      await action();
+      return true;
+    } catch (cause: any) {
+      error = cause.message;
+      return false;
+    } finally {
+      processing = false;
+    }
+  }
+  const quickHealth = (combatant: Combatant, action: HealthAction) => run(() => api.applyCombatantHealth(combatant.id, action));
+  const changeInitiative = (combatant: Combatant, initiative: number) => run(() => api.updateCombatant(combatant.id, { initiative }));
+  function restartTurns() {
+    if (!encounter || !confirm('¿Volver a la ronda 1, desde la iniciativa más alta? La vida y las condiciones no cambian.')) return;
+    const id = encounter.id;
+    run(() => api.resetEncounter(id));
+  }
+
   async function handleRemoveCombatant(combatant: Combatant) {
-    if (!confirm(`¿Eliminar a ${combatant.name} del combate?`)) return;
+    if (!confirm(`¿Sacar a ${combatant.name} del combate?`)) return;
     try {
       await api.removeCombatant(combatant.id);
       // El listener actualizará automáticamente
@@ -281,17 +312,10 @@
     return mutateSelected((id) => api.removeCondition(id, condition));
   }
 
-  async function nextTurn() {
-    if (!encounter || processing) return;
-    processing = true;
-    try {
-      await api.nextTurn(encounter.id);
-      // El listener actualizará automáticamente
-    } catch (err: any) {
-      error = err.message;
-    } finally {
-      processing = false;
-    }
+  function nextTurn() {
+    if (!encounter) return;
+    const id = encounter.id;
+    run(() => api.nextTurn(id));
   }
   // Validación reactiva
   let encounterValidationError = $derived.by(() => {
@@ -315,23 +339,51 @@
       ? combatants[encounter.turnIndex % combatants.length]
       : null
     : publicCombatants.find((c) => c.id === encounter?.activeCombatantId) || null);
+  let nextCombatant = $derived.by(() => {
+    const order: { id: string; name: string; characterId?: string }[] = isDM ? combatants : publicCombatants;
+    const index = order.findIndex((entry) => entry.id === currentTurnCombatant?.id);
+    return index < 0 || order.length < 2 ? null : order[(index + 1) % order.length];
+  });
+  let turnId = $derived(currentTurnCombatant?.id || '');
+  // El DM también puede tener personaje, pero el aviso de turno es para los jugadores.
+  let myTurn = $derived(!isDM && !!myCharacter && !!currentTurnCombatant && currentTurnCombatant.characterId === myCharacter.id);
+  $effect(() => {
+    headerTitle.set(myTurn ? '⚔️ ¡Es tu turno!' : 'Combate');
+  });
+
+  // Al cambiar el turno, la tarjeta activa queda a la vista. No se mueve al abrir la pantalla.
+  let shownTurn = '';
+  $effect(() => {
+    const id = turnId;
+    if (!id) return;
+    const moved = shownTurn && shownTurn !== id;
+    shownTurn = id;
+    if (!moved) return;
+    tick().then(() => {
+      const card = document.getElementById(`combatant-${id}`);
+      if (!card) return;
+      const { top, bottom } = card.getBoundingClientRect();
+      const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (top < 150 || bottom > innerHeight - 80) card.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+    });
+  });
 </script>
 
 <div class="min-h-screen flex flex-col">
   {#if error}
-    <div class="container mx-auto p-4">
-      <div class="alert alert-error flex justify-between items-center">
+    <div class="fixed inset-x-3 top-16 lg:top-24 z-40 mx-auto max-w-xl" role="alert">
+      <div class="alert alert-error flex justify-between items-center shadow-xl">
         <span>{error}</span>
-        <button class="btn btn-sm" onclick={() => (error = '')}>✕</button>
+        <button class="btn btn-sm" aria-label="Cerrar aviso" onclick={() => (error = '')}>✕</button>
       </div>
     </div>
   {/if}
 
-  {#if !loading}<div class="p-3 space-y-3">
+  {#if !loading && (myCharacter || (isDM && !encounter))}<div class="p-3 space-y-3">
       {#if myCharacter}<button class="btn btn-sm btn-dnd" onclick={() => (showOwnSheet = true)}
           >📋 Ver mi ficha · {myCharacter.name}</button
         >{/if}
-      {#if isDM}<EncounterTemplates {campaignId} {encounter} {combatants} />{/if}
+      {#if isDM && !encounter}<EncounterTemplates {campaignId} {encounter} {combatants} />{/if}
     </div>{/if}
   <div class="flex flex-1">
     <div class="flex-1">
@@ -344,29 +396,28 @@
           <div class="card-parchment max-w-2xl w-full p-5 sm:p-12 corner-ornament text-center">
             <div class="text-6xl mb-4">⚔️</div>
             <h2 class="text-3xl font-medieval text-neutral mb-4">No hay combate activo</h2>
-            <p class="text-neutral/70 font-body mb-6">El DM debe iniciar un encuentro para comenzar la batalla</p>
+            <p class="text-neutral/80 font-body mb-6">
+              {isDM ? 'Iniciá un encuentro y sumá al grupo y a las criaturas.' : 'Cuando el DM inicie un encuentro, va a aparecer acá.'}
+            </p>
 
             {#if isDM}
               <button onclick={() => (showCreateEncounterModal = true)} class="btn btn-dnd btn-lg">
                 <span class="text-2xl">⚔️</span>
                 Iniciar Encuentro
               </button>
-            {:else}
-              <p class="text-sm text-neutral/50 italic">Esperando que el DM inicie el combate...</p>
             {/if}
           </div>
         </div>
       {:else}
         <div class="p-3 sm:p-4 max-w-5xl mx-auto">
           <!-- HEADER DEL ENCUENTRO -->
-          <div class="card-parchment mb-3 sm:mb-6 corner-ornament">
-            <div class="card-body p-3 sm:p-5 flex flex-col lg:flex-row justify-between gap-3">
+          <div class="card-parchment mb-3 corner-ornament">
+            <div class="card-body p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <!-- Nombre y badges -->
               <div class="flex-1 flex flex-col sm:flex-row sm:items-center sm:gap-4 flex-wrap">
                 <h2 class="text-2xl md:text-3xl font-medieval text-neutral mb-2 sm:mb-0">{encounter.name}</h2>
                 <div class="flex flex-wrap gap-2 mt-2 sm:mt-0">
-                  <div class="badge badge-ornate badge-md">🔄 Ronda {encounter.round}</div>
-                  <div class="badge bg-info/30 border-info/50 text-neutral badge-md">👥 {combatantCount} Combatientes</div>
+                  <div class="badge bg-info/30 border-info/50 text-neutral badge-md">👥 {combatantCount} {combatantCount === 1 ? 'combatiente' : 'combatientes'}</div>
                 </div>
               </div>
 
@@ -374,35 +425,37 @@
               {#if isDM}
                 <div class="flex flex-wrap gap-2 mt-1 lg:mt-0 w-full sm:w-auto">
                   <button
-                    class="btn btn-success btn-sm gap-2 flex-1 sm:flex-none"
+                    class="btn btn-dnd btn-sm gap-2 flex-1 sm:flex-none"
                     onclick={() => (showAddCombatantModal = true)}
                   >
                     <span class="text-lg">➕</span> Agregar
                   </button>
-                  <button
-                    class="btn btn-dnd btn-sm gap-2 flex-1 sm:flex-none"
-                    onclick={nextTurn}
-                    disabled={combatants.length === 0 || processing}
-                  >
-                    <span class="text-lg">▶️</span> Siguiente Turno
-                  </button>
-                  <button class="btn btn-error btn-sm flex-1 sm:flex-none" onclick={endEncounter}> 🏁 Finalizar </button>
+                  <button class="btn btn-outline btn-sm flex-1 sm:flex-none" onclick={endEncounter}> 🏁 Finalizar </button>
                 </div>
               {/if}
             </div>
 
-            <!-- TURNO ACTUAL -->
-            {#if currentTurnCombatant}
-              <div class="bg-gradient-to-r from-secondary/20 to-accent/20 p-4 rounded-lg border-2 border-secondary mt-4">
-                <p class="text-sm font-medieval text-neutral/70 mb-1">TURNO ACTUAL</p>
-                <p class="text-2xl font-bold font-medieval text-neutral">{currentTurnCombatant.name}</p>
-              </div>
-            {/if}
           </div>
+
+          <!-- TURNO ACTUAL: queda fijo arriba mientras se recorren los combatientes. -->
+          {#if combatantCount}
+            <TurnBar
+              round={encounter.round}
+              current={currentTurnCombatant?.name || ''}
+              next={nextCombatant?.name || ''}
+              mine={myTurn}
+              mineNext={!isDM && !!myCharacter && nextCombatant?.characterId === myCharacter.id}
+              turnKey={`${encounter.round}-${turnId}`}
+              canAdvance={!!isDM}
+              busy={processing}
+              onNext={nextTurn}
+              onRestart={restartTurns}
+            />
+          {/if}
 
           <!-- COMBATIENTES -->
           {#if !isDM}<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-              {#each publicCombatants as fighter}<PublicCombatCard
+              {#each publicCombatants as fighter (fighter.id)}<PublicCombatCard
                   {fighter}
                   current={fighter.id === encounter.activeCombatantId}
                   canViewSheet={!!myCharacter && fighter.characterId === myCharacter.id}
@@ -416,16 +469,18 @@
               <div class="text-4xl mb-3">🎲</div>
               <p class="text-xl font-medieval text-neutral mb-2">Sin combatientes</p>
               <p class="text-neutral/70 font-body">
-                {isDM ? 'Agrega personajes y criaturas para comenzar' : 'Esperando que el DM agregue combatientes'}
+                Sumá al grupo y a las criaturas con «Agregar».
               </p>
             </div>
           {:else}
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-4">
-              {#each combatants as combatant, index}
+              {#each combatants as combatant, index (combatant.id)}
                 <CombatantCard
                   {combatant}
                   isCurrentTurn={index === encounter.turnIndex % combatants.length}
-                  isDM={!!isDM}
+                  busy={processing}
+                  onHealth={quickHealth}
+                  onInitiative={changeInitiative}
                   onUpdateHP={openHPModal}
                   onAddCondition={openConditionModal}
                   onViewSheet={openSheet}
@@ -439,7 +494,9 @@
       {/if}
     </div>
   </div>
-  {#if !loading}<details class="p-3" ontoggle={(event) => (activityOpen = event.currentTarget.open)}>
+  <!-- Con un combate en curso, las plantillas quedan abajo: arriba va lo que se usa en cada turno. -->
+  {#if !loading && isDM && encounter}<div class="w-full max-w-5xl mx-auto px-3 sm:px-4 pt-3"><EncounterTemplates {campaignId} {encounter} {combatants} /></div>{/if}
+  {#if !loading}<details class="w-full max-w-5xl mx-auto px-3 sm:px-4 py-3" ontoggle={(event) => (activityOpen = event.currentTarget.open)}>
       <summary class="cursor-pointer font-medieval text-secondary">Bitácora de la campaña</summary
       >{#if activityOpen}<ActivityPanel {campaignId} isDM={!!isDM} />{/if}
     </details>{/if}
@@ -537,8 +594,10 @@
 />
 <AddCombatantModal
   isOpen={showAddCombatantModal}
-  players={characters}
-  onAdd={handleAddCombatant}
+  players={characters.filter((entry) => !combatants.some((combatant) => combatant.characterId === entry.id))}
+  inCombat={combatants.filter((combatant) => combatant.characterId).length}
+  onAddCreatures={handleAddCreatures}
+  onAddCharacters={handleAddCharacters}
   onClose={() => (showAddCombatantModal = false)}
 />
 

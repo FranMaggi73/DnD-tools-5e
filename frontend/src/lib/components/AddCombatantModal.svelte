@@ -1,7 +1,11 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import debounce from 'lodash/debounce';
   import { open5eApi } from '$lib/api/api';
   import type { Monster, MonsterSummary, Character } from '$lib/types';
+  import { formatModifier } from '$lib/types';
+  import { randomDie } from '$lib/rules/dice';
+  import { initiativeTotal } from '$lib/utils/sheetLabels';
   // ===== IMPORTAR VALIDACIONES =====
   import {
     validateHP,
@@ -13,25 +17,45 @@
 
   interface Props {
     isOpen?: boolean;
+    /** Personajes que todavía no están en el combate. */
     players?: Character[];
-    onAdd?: (entry: any) => void;
+    inCombat?: number;
+    onAddCreatures?: (entry: any) => Promise<void>;
+    onAddCharacters?: (entries: { character: Character; initiative: number }[]) => Promise<void>;
     onClose?: () => void;
   }
 
-  let { isOpen = false, players = [], onAdd, onClose }: Props = $props();
+  let { isOpen = false, players = [], inCombat = 0, onAddCreatures, onAddCharacters, onClose }: Props = $props();
 
   let activeTab = $state<'player' | 'monster'>('player');
+  let saving = $state(false);
+  let submitError = $state('');
 
   // Campos generales
   let initiative = $state(0);
 
-  // === MODO JUGADOR ===
-  let selectedPlayerId = $state<string>('');
-  let selectedPlayer = $derived(players.find((p) => p.id === selectedPlayerId));
+  // === MODO GRUPO ===
+  let picks = $state<Record<string, { on: boolean; value: number | null }>>({});
+  let wasOpen = false;
+  $effect.pre(() => {
+    const opened = isOpen;
+    const available = players;
+    untrack(() => {
+      if (opened && !wasOpen) activeTab = available.length ? 'player' : 'monster';
+      wasOpen = opened;
+      if (opened) for (const { id } of available) picks[id] ??= { on: true, value: null };
+    });
+  });
+  const validPick = (value: number | null) => Number.isInteger(value) && Math.abs(value!) <= 100;
+  let chosen = $derived(players.filter((entry) => picks[entry.id]?.on));
+  let missing = $derived(chosen.filter((entry) => !validPick(picks[entry.id].value)).length);
+  function rollFor(character: Character) {
+    picks[character.id].value = randomDie(20) + initiativeTotal(character);
+  }
 
   // === MODO MONSTRUO ===
   let count = $state(1);
-  let rollInitiative = $state(false);
+  let rollInitiative = $state(true);
   let hideStats = $state(false);
   let hidden = $state(false);
   let searchQuery = $state('');
@@ -69,7 +93,7 @@
   });
 
   // Validación del formulario según el tab activo
-  let isPlayerValid = $derived(selectedPlayer && Number.isInteger(initiative) && !validationErrors.initiative);
+  let isPlayerValid = $derived(chosen.length > 0 && missing === 0);
 
   let isMonsterValid =
     $derived(!validationErrors.name &&
@@ -85,36 +109,33 @@
     touched[field] = true;
   }
 
-  function validateCombatantForm(): boolean {
-    if (activeTab === 'player') {
-      touched.initiative = true;
-      return !validationErrors.initiative && selectedPlayer !== undefined;
-    } else {
-      // Marcar todos como tocados
-      Object.keys(touched).forEach((key) => {
-        touched[key as keyof typeof touched] = true;
-      });
+  function validateCreatureForm(): boolean {
+    Object.keys(touched).forEach((key) => {
+      touched[key as keyof typeof touched] = true;
+    });
+    return !Object.values(validationErrors).some(Boolean);
+  }
 
-      return !Object.values(validationErrors).some(Boolean);
+  // Si algo falla, el modal queda abierto con lo que ya se cargó.
+  async function submit(action: () => Promise<void> | undefined, keepOpen = false) {
+    if (saving) return;
+    saving = true;
+    submitError = '';
+    try {
+      await action();
+      if (keepOpen) resetForm();
+      else handleClose();
+    } catch (cause) {
+      submitError = cause instanceof Error ? cause.message : 'No se pudo agregar. Reintentá.';
+    } finally {
+      saving = false;
     }
   }
 
-  function handleAddPlayer() {
-    if (!validateCombatantForm()) return;
-
-    if (!selectedPlayer) return;
-
-    onAdd?.({
-      type: 'character',
-      characterId: selectedPlayer.id,
-      name: selectedPlayer.name,
-      maxHp: selectedPlayer.maxHp,
-      armorClass: selectedPlayer.armorClass,
-      initiative,
-      isNpc: false,
-    });
-
-    handleClose();
+  function handleAddParty() {
+    if (!isPlayerValid) return;
+    const entries = chosen.map((character) => ({ character, initiative: picks[character.id].value! }));
+    submit(() => onAddCharacters?.(entries));
   }
 
   const handleSearch = debounce(async () => {
@@ -170,10 +191,10 @@
     }
   }
 
-  function handleAddMonster() {
-    if (!validateCombatantForm()) return;
+  function handleAddMonster(keepOpen = false) {
+    if (!validateCreatureForm()) return;
 
-    onAdd?.({
+    const entry = {
       type: 'creature',
       count,
       rollInitiative,
@@ -191,18 +212,15 @@
       creatureSource: selectedMonster ? 'open5e' : '',
       monsterSlug: selectedMonster?.slug || '',
       isNpc: true,
-    });
-
-    handleClose();
+    };
+    submit(() => onAddCreatures?.(entry), keepOpen);
   }
 
-  function handleClose() {
-    // reset total
+  function resetForm() {
     count = 1;
-    rollInitiative = false;
+    rollInitiative = true;
     hideStats = false;
     hidden = false;
-    selectedPlayerId = '';
     selectedMonster = null;
     searchQuery = '';
     suggestions = [];
@@ -221,7 +239,12 @@
     Object.keys(touched).forEach((key) => {
       touched[key as keyof typeof touched] = false;
     });
+  }
 
+  function handleClose() {
+    resetForm();
+    picks = {};
+    submitError = '';
     onClose?.();
   }
 </script>
@@ -246,7 +269,7 @@
             aria-selected={activeTab === 'player'}
             aria-controls="player-panel"
             class="btn btn-sm font-medieval {activeTab === 'player' ? 'btn-primary' : 'btn-outline'}"
-            onclick={() => (activeTab = 'player')}>🧝 Jugador</button
+            onclick={() => (activeTab = 'player')}>🧝 Grupo</button
           >
           <button
             role="tab"
@@ -267,70 +290,50 @@
       <!-- CONTENIDO SCROLLEABLE -->
       <div class="flex-1 overflow-y-auto p-4 space-y-4">
         {#if activeTab === 'player'}
-          <!-- TAB JUGADOR -->
-          <div class="space-y-4">
-            <div class="form-control">
-              <label class="label">
-                <span class="label-text font-medieval text-neutral">
-                  Seleccionar Jugador <span class="text-error">*</span>
-                </span>
-              </label>
-              <select
-                bind:value={selectedPlayerId}
-                class="select select-bordered bg-[#2d241c] text-base-content border-primary/50 w-full"
-              >
-                <option value="" disabled selected>-- Elegir jugador --</option>
-                {#each players as p}
-                  <option value={p.id}>{p.name}</option>
-                {/each}
-              </select>
-            </div>
-
-            <div class="form-control">
-              <label class="label">
-                <span class="label-text font-medieval text-neutral">
-                  Iniciativa <span class="text-error">*</span>
-                </span>
-              </label>
-              <input
-                type="number"
-                min="-100"
-                max="100"
-                step="1"
-                required
-                bind:value={initiative}
-                onblur={() => handleBlur('initiative')}
-                class="input input-bordered bg-[#2d241c] text-base-content
-                     {validationErrors.initiative && touched.initiative ? 'border-error border-2' : 'border-primary/50'} 
-                     w-full focus:border-secondary focus:outline-none focus:ring-2 focus:ring-secondary/50"
-              />
-              {#if validationErrors.initiative && touched.initiative}
-                <label class="label">
-                  <span class="label-text-alt text-error text-xs">
-                    ⚠️ {validationErrors.initiative}
-                  </span>
-                </label>
-              {:else}
-                <label class="label">
-                  <span class="label-text-alt text-neutral/60 italic text-xs"> Valor de iniciativa tirado (1-100) </span>
-                </label>
-              {/if}
-            </div>
-
-            <div class="card bg-neutral/20 border border-primary/40 p-4 mt-2">
-              <div class="flex items-center gap-4">
-                <div>
-                  <p class="text-lg font-bold text-neutral">{selectedPlayer?.name || 'Elegir jugador'}</p>
-                  <p class="text-sm text-neutral/70">
-                    HP: {selectedPlayer?.maxHp || 0} | AC: {selectedPlayer?.armorClass || 0}
-                  </p>
-                </div>
+          <!-- TAB GRUPO -->
+          {#if players.length}
+            <div class="space-y-3 text-neutral" id="player-panel" role="tabpanel">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <p class="text-sm flex-1 min-w-48">Escribí la iniciativa que sacó cada uno, o tirá por ellos.</p>
+                <button type="button" class="btn btn-sm btn-outline" disabled={!chosen.length} onclick={() => chosen.forEach(rollFor)}>🎲 Tirar por todos</button>
               </div>
+              <ul class="space-y-2">
+                {#each players as player (player.id)}
+                  {#if picks[player.id]}
+                    <li class="flex flex-wrap items-center gap-2 rounded-lg border border-primary/40 bg-neutral/5 p-2">
+                      <label class="flex items-center gap-3 flex-1 min-w-40 cursor-pointer">
+                        <input type="checkbox" class="checkbox checkbox-sm border-neutral/70 bg-white/30 shrink-0" bind:checked={picks[player.id].on} />
+                        <span class="min-w-0">
+                          <strong class="block break-words">{player.name}</strong>
+                          <span class="text-xs">Vida {player.currentHp}/{player.maxHp} · CA {player.armorClass} · Iniciativa {formatModifier(initiativeTotal(player))}</span>
+                        </span>
+                      </label>
+                      <input
+                        type="number"
+                        inputmode="numeric"
+                        min="-100"
+                        max="100"
+                        placeholder="—"
+                        class="input input-bordered input-sm text-center bg-[#2d241c] text-base-content initiative-input"
+                        aria-label={`Iniciativa de ${player.name}`}
+                        disabled={!picks[player.id].on}
+                        bind:value={picks[player.id].value}
+                      />
+                      <button type="button" class="btn btn-sm btn-outline" aria-label={`Tirar iniciativa de ${player.name}`} disabled={!picks[player.id].on} onclick={() => rollFor(player)}>🎲</button>
+                    </li>
+                  {/if}
+                {/each}
+              </ul>
+              {#if missing}<p class="text-sm" role="status">Falta la iniciativa de {missing} {missing === 1 ? 'personaje' : 'personajes'}.</p>{/if}
             </div>
-          </div>
+          {:else}
+            <p class="text-neutral py-6 text-center" id="player-panel" role="tabpanel">
+              {inCombat ? 'Todo el grupo ya está en el combate.' : 'Todavía no hay personajes creados en esta campaña.'}
+            </p>
+          {/if}
         {:else}
           <!-- TAB MONSTRUO -->
-          <div class="space-y-4">
+          <div class="space-y-4" id="monster-panel" role="tabpanel">
             <div class="form-control mb-4">
               <label class="label">
                 <span class="label-text font-medieval text-neutral">Buscar monstruo en el catálogo</span>
@@ -343,7 +346,7 @@
                 oninput={handleSearch}
               />
               <label class="label">
-                <span class="label-text-alt text-neutral/60 italic"> 💡 Prueba con nombres en inglés (kobold, goblin, orc) </span>
+                <span class="label-text-alt text-neutral/80">El catálogo está en inglés: probá con kobold, goblin u orc.</span>
               </label>
             </div>
 
@@ -463,8 +466,8 @@
                 {/if}
               </div>
 
-              <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-                <div class="form-control">
+              <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
+                {#if !rollInitiative}<div class="form-control">
                   <label class="label">
                     <span class="label-text font-medieval text-neutral">
                       Iniciativa <span class="text-error">*</span>
@@ -487,12 +490,12 @@
                       </span>
                     </label>
                   {/if}
-                </div>
+                </div>{/if}
 
                 <div class="form-control">
                   <label class="label">
                     <span class="label-text font-medieval text-neutral">
-                      HP Máximo <span class="text-error">*</span>
+                      Vida máxima <span class="text-error">*</span>
                     </span>
                   </label>
                   <input
@@ -517,7 +520,7 @@
                 <div class="form-control">
                   <label class="label">
                     <span class="label-text font-medieval text-neutral">
-                      AC <span class="text-error">*</span>
+                      CA <span class="text-error">*</span>
                     </span>
                   </label>
                   <input
@@ -545,20 +548,25 @@
       </div>
 
       <!-- FOOTER FIJO -->
-      <div class="flex justify-center gap-4 pt-4 border-t-2 border-secondary flex-col md:flex-row">
+      {#if submitError}<p class="text-error font-semibold text-sm px-4 pb-2" role="alert">{submitError}</p>{/if}
+      <div class="flex justify-center gap-2 sm:gap-4 pt-4 border-t-2 border-secondary flex-wrap">
+        <button type="button" onclick={handleClose} disabled={saving} class="btn btn-outline font-medieval flex-1 md:flex-none">Cancelar</button>
+        {#if activeTab === 'monster'}
+          <button type="button" onclick={() => handleAddMonster(true)} disabled={!isMonsterValid || saving} class="btn btn-outline font-medieval flex-1 md:flex-none">Agregar y seguir</button>
+        {/if}
         <button
-          onclick={handleClose}
-          class="btn btn-outline border-2 border-neutral text-neutral hover:bg-neutral hover:text-secondary font-medieval w-full md:w-auto"
-          >Cancelar</button
+          type="button"
+          onclick={() => (activeTab === 'player' ? handleAddParty() : handleAddMonster())}
+          class="btn btn-dnd flex-1 md:flex-none"
+          disabled={saving || (activeTab === 'player' ? !isPlayerValid : !isMonsterValid)}
         >
-        <button
-          onclick={activeTab === 'player' ? handleAddPlayer : handleAddMonster}
-          class="btn btn-dnd w-full md:w-auto"
-          disabled={activeTab === 'player' ? !isPlayerValid : !isMonsterValid}
-        >
-          <span class="text-xl">⚔️</span> Agregar al Combate
+          {saving ? 'Agregando…' : activeTab === 'player' && chosen.length > 1 ? `Agregar a los ${chosen.length}` : 'Agregar'}
         </button>
       </div>
     </div>
   </div>
 {/if}
+
+<style>
+  .initiative-input { flex: 0 0 4.5rem; width: 4.5rem; }
+</style>

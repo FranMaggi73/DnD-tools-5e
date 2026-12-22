@@ -9,6 +9,8 @@ const state = vi.hoisted(() => ({ db: null as any, auth: { currentUser: null as 
 vi.mock('$lib/firebase', () => ({ get db() { return state.db; }, auth: state.auth }));
 import { sparkApi as api } from '../frontend/src/lib/api/spark';
 import { sparkInventory as inventory } from '../frontend/src/lib/api/sparkInventory';
+import { shareRoll } from '../frontend/src/lib/api/rolls';
+import { isRollMessage } from '../frontend/src/lib/rules/dice';
 import { createEmptyCharacterForm } from '../frontend/src/lib/types';
 
 let env: RulesTestEnvironment;
@@ -524,4 +526,25 @@ test('deleting a character also deletes its resource counters',async()=>{
  await env.withSecurityRulesDisabled(async context=>{expect((await context.firestore().doc(`character_resources/${character.id}`).get()).exists).toBe(false);});
  const plain=await api.createCharacter(c.id,form());await api.deleteCharacter(plain.id);
  expect(await api.getCampaignCharacters(c.id)).toHaveLength(0);
+});
+
+test('a shared roll reaches the whole table and nobody outside the campaign',async()=>{
+ const c=await campaign();await invitePlayer(c.id);
+ const roll={label:'Sigilo',total:22,detail:'1d20 (20) + 2',natural:20};
+ const table=()=>getDocs(query(collection(state.db,'campaign_activity'),where('campaignId','==',c.id),where('visibility','==','public')));
+ await shareRoll(c.id,roll,'Lyra');
+ login('dm');const rolls=(await table()).docs.map(d=>d.data()).filter(d=>isRollMessage(d.message));
+ expect(rolls).toHaveLength(1);expect(rolls[0]).toMatchObject({actorId:'player',message:'🎲 Lyra · Sigilo: 22 — 1d20 (20) + 2 · ¡20 natural!'});
+ login('stranger');await assertFails(table());await expect(shareRoll(c.id,roll)).rejects.toThrow();
+});
+
+test('the whole party joins a fight in initiative order and the initiative can be corrected',async()=>{
+ const c=await campaign();await invitePlayer(c.id);const character=await api.createCharacter(c.id,form());
+ login('dm');const encounter=await api.createEncounter(c.id,'Emboscada');
+ await api.addCreatureGroup(encounter.id,{name:'Goblin',initiative:12,maxHp:7,armorClass:15,count:1});
+ await api.addCombatant(encounter.id,{type:'character',characterId:character.id,name:character.name,maxHp:character.maxHp,armorClass:character.armorClass,initiative:3,isNpc:false} as any);
+ const order=async()=>(await api.getCombatants(encounter.id)).sort((a,b)=>b.initiative-a.initiative).map(f=>f.name);
+ expect(await order()).toEqual(['Goblin','Valiente']);
+ const hero=(await api.getCombatants(encounter.id)).find(f=>f.characterId)!;await api.updateCombatant(hero.id,{initiative:18});
+ expect(await order()).toEqual(['Valiente','Goblin']);
 });
