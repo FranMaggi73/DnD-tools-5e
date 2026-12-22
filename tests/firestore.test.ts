@@ -516,3 +516,12 @@ test('players outside an active encounter can rest without access to private com
  login('dm');await api.removeCombatant(fighter.id);
  login('player');await api.restCharacter(character.id,'short',0);
 });
+
+test('deleting a character also deletes its resource counters',async()=>{
+ const c=await campaign();await invitePlayer(c.id);const character=await api.createCharacter(c.id,form());
+ await api.changeResource(character.id,{kind:'save',pool:{id:'ki',name:'Enfoque',max:4,current:4,recovery:'short'}});
+ await api.deleteCharacter(character.id);
+ await env.withSecurityRulesDisabled(async context=>{expect((await context.firestore().doc(`character_resources/${character.id}`).get()).exists).toBe(false);});
+ const plain=await api.createCharacter(c.id,form());await api.deleteCharacter(plain.id);
+ expect(await api.getCampaignCharacters(c.id)).toHaveLength(0);
+});

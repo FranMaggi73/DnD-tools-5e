@@ -180,6 +180,7 @@ export const sparkApi = {
     }
     const batch = writeBatch(db);
     batch.delete(doc(db, 'currencies', id));
+    batch.delete(doc(db, 'character_resources', id));
     batch.delete(doc(db, 'characters', id));
     await batch.commit();
     return message('Personaje eliminado');
