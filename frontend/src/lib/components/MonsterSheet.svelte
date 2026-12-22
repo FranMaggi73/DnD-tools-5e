@@ -2,7 +2,8 @@
   import type { Monster, Combatant } from '$lib/types';
   import { formatModifier, getAbilityModifier } from '$lib/types';
   export let monster: Monster;
-  export let combatant: Combatant;
+  // Sin combatiente (biblioteca) se muestran los valores base de la criatura.
+  export let combatant: Combatant | null = null;
   const abilities = [
     {key:'strength',label:'FUE'},{key:'dexterity',label:'DES'},{key:'constitution',label:'CON'},
     {key:'intelligence',label:'INT'},{key:'wisdom',label:'SAB'},{key:'charisma',label:'CAR'}
@@ -28,11 +29,18 @@
     <p class="text-xs text-neutral/60 mt-1">Referencia: {monster.document__title || 'Open5e'} · Desafío {monster.challenge_rating}</p>
     {#if monster.catalogSource}<a class="link text-xs text-primary" href={`/sources#${monster.catalogSource.key}`}>{monster.catalogSource.edition} · Fuente y licencia</a>{/if}
   </div>
+  {#if combatant}
   <div class="grid grid-cols-3 gap-2 text-center">
     <div class="rounded border border-info/30 bg-info/10 p-2"><p class="text-xs">CA actual</p><p class="font-bold text-lg">{combatant.armorClass}</p></div>
     <div class="rounded border border-success/30 bg-success/10 p-2"><p class="text-xs">HP actuales</p><p class="font-bold text-lg">{combatant.currentHp}/{combatant.maxHp}</p></div>
     <div class="rounded border border-primary/30 bg-primary/10 p-2"><p class="text-xs">Iniciativa</p><p class="font-bold text-lg">{combatant.initiative}</p></div>
   </div>
+  {:else}
+  <div class="grid grid-cols-2 gap-2 text-center">
+    <div class="rounded border border-info/30 bg-info/10 p-2"><p class="text-xs">CA</p><p class="font-bold text-lg">{monster.armor_class}</p>{#if monster.armor_desc}<p class="text-xs">{monster.armor_desc}</p>{/if}</div>
+    <div class="rounded border border-success/30 bg-success/10 p-2"><p class="text-xs">HP</p><p class="font-bold text-lg">{monster.hit_points}</p>{#if monster.hit_dice}<p class="text-xs">{monster.hit_dice}</p>{/if}</div>
+  </div>
+  {/if}
   <p class="text-sm">Velocidad: {Object.entries(monster.speed || {}).filter(([,value]) => typeof value === 'number').map(([key,value]) => `${speedLabels[key] || key} ${value} pies`).join(' · ') || '—'}</p>
   <div class="grid grid-cols-3 min-[380px]:grid-cols-6 gap-2">
     {#each abilities as ability}
