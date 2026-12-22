@@ -5,6 +5,8 @@
   import { fromDoc } from '$lib/api/firestore';
   import { api } from '$lib/api/api';
   import type { Invitation } from '$lib/types';
+  import { invitationsOpen, pendingInvitations } from '$lib/stores/uiStore';
+  import Avatar from './Avatar.svelte';
 
   interface Props {
     onInvitationResponded?: () => void;
@@ -18,7 +20,10 @@
   let joinCode = $state('');
   let joinError = $state('');
   let joining = $state(false);
-  let dropdownOpen = $state(false); // ✅ NUEVO: Estado del dropdown
+
+  $effect(() => pendingInvitations.set(invitations.length));
+  // Al cerrar sesión o salir, el aviso no queda con datos viejos.
+  onMount(() => () => { pendingInvitations.set(0); invitationsOpen.set(false); });
 
   onMount(() => {
     if (!auth.currentUser?.email) return;
@@ -68,33 +73,29 @@
     }
   }
 
-  // ✅ NUEVO: Función para alternar dropdown
-  function toggleDropdown() {
-    dropdownOpen = !dropdownOpen;
-  }
-
-  // ✅ NUEVO: Cerrar dropdown al hacer clic fuera
+  // Cerrar al hacer clic fuera. Lo que abre el menú desde otra pantalla lleva `data-invitations`.
   function handleClickOutside(event: MouseEvent) {
     const target = event.target as HTMLElement;
-    if (!target.closest('.dropdown')) {
-      dropdownOpen = false;
-    }
+    if (!target.closest('.invitations, [data-invitations]')) invitationsOpen.set(false);
   }
 
   $effect(() => {
-    if (!dropdownOpen) return;
+    if (!$invitationsOpen) return;
     document.addEventListener('click', handleClickOutside);
     return () => document.removeEventListener('click', handleClickOutside);
   });
 </script>
 
-<!-- ✅ Estructura correcta del dropdown -->
-<div class="dropdown dropdown-end">
-  <!-- Botón principal -->
-  <label 
-    tabindex="0" 
+<svelte:window onkeydown={(event) => { if (event.key === 'Escape') invitationsOpen.set(false); }} />
+
+<!-- Lo abre solo el estado: `dropdown-open` evita depender del foco. -->
+<div class="invitations dropdown dropdown-end {$invitationsOpen ? 'dropdown-open' : ''}">
+  <button
+    type="button"
     class="btn btn-ghost btn-circle indicator"
-    onclick={toggleDropdown}
+    aria-label={invitations.length ? `Invitaciones: ${invitations.length} sin responder` : 'Invitaciones'}
+    aria-expanded={$invitationsOpen}
+    onclick={() => ($invitationsOpen = !$invitationsOpen)}
   >
     <svg 
       xmlns="http://www.w3.org/2000/svg" 
@@ -113,12 +114,11 @@
     {#if invitations.length > 0}
       <span class="badge badge-sm badge-secondary indicator-item">{invitations.length}</span>
     {/if}
-  </label>
+  </button>
 
   <!-- Contenido del dropdown - Solo se muestra cuando está abierto -->
-  {#if dropdownOpen}
+  {#if $invitationsOpen}
     <div
-      tabindex="0"
       class="mt-3 z-[60] card card-compact dropdown-content w-96 max-w-[73vw] sm:max-w-sm md:max-w-md shadow-2xl bg-neutral border-2 border-secondary"
     >
       <div class="card-body">
@@ -154,7 +154,7 @@
                 <div class="flex items-start gap-3">
                   <div class="avatar">
                     <div class="w-12 rounded-full ring-2 ring-secondary ring-offset-2 ring-offset-[#f4e4c1]">
-                      <img src={invitation.fromPhoto} alt={invitation.fromName} />
+                      <Avatar src={invitation.fromPhoto} name={invitation.fromName} />
                     </div>
                   </div>
                   <div class="flex-1 min-w-0">

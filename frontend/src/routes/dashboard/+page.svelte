@@ -5,7 +5,7 @@
   import { goto } from '$app/navigation';
   import { userStore } from '$lib/stores/authStore';
   import type { Campaign, CampaignMembers, CampaignMember } from '$lib/types';
-  import { headerTitle } from '$lib/stores/uiStore';
+  import { headerTitle, invitationsOpen, pendingInvitations } from '$lib/stores/uiStore';
   import { validateCampaignName } from '$lib/utils/validation';
   
   // ===== NUEVO: Importar Firestore =====
@@ -232,16 +232,25 @@ async function getAll(...refs: DocumentReference[]): Promise<DocumentSnapshot[]>
   {:else if campaignsWithMembers.length === 0}
     <div class="card-parchment max-w-2xl mx-auto p-5 sm:p-12 text-center corner-ornament">
       <div class="text-6xl mb-4">📖</div>
-      <h2 class="text-2xl font-medieval mb-3 text-neutral">Tu Grimorio está Vacío</h2>
-      <p class="text-neutral/70 font-body text-lg mb-6">
-        No has creado ninguna campaña aún. ¡Comienza tu primera aventura épica!
-      </p>
-      <button 
-        onclick={() => showCreateModal = true}
-        class="btn btn-dnd"
-      >
-        Crear Primera Campaña
-      </button>
+      {#if $pendingInvitations}
+        <h2 class="text-2xl font-medieval mb-3 text-neutral">¡Te invitaron a una aventura!</h2>
+        <p class="text-neutral font-body text-lg mb-6">
+          Tenés {$pendingInvitations === 1 ? 'una invitación' : `${$pendingInvitations} invitaciones`} sin responder.
+        </p>
+      {:else}
+        <h2 class="text-2xl font-medieval mb-3 text-neutral">Tu Grimorio está Vacío</h2>
+        <p class="text-neutral font-body text-lg mb-6">
+          Creá tu primera campaña como DM, o sumate a la de tu grupo con el código que te pasaron.
+        </p>
+      {/if}
+      <div class="flex flex-wrap justify-center gap-3">
+        <button type="button" data-invitations onclick={() => ($invitationsOpen = true)} class="btn {$pendingInvitations ? 'btn-dnd' : 'btn-outline order-2'}">
+          {$pendingInvitations ? 'Ver invitación' : 'Unirme con un código'}
+        </button>
+        <button type="button" onclick={() => showCreateModal = true} class="btn {$pendingInvitations ? 'btn-outline' : 'btn-dnd'}">
+          Crear una campaña
+        </button>
+      </div>
     </div>
   {:else}
     <div class="grid w-full max-w-6xl grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-5">

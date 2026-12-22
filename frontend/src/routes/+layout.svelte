@@ -9,6 +9,9 @@
   import { page } from '$app/stores';
   import Sidebar from '$lib/components/Sidebar.svelte';
   import InvitationsButton from '$lib/components/InvitationsButton.svelte';
+  import CampaignNav from '$lib/components/CampaignNav.svelte';
+  import DiceTray from '$lib/components/DiceTray.svelte';
+  import Avatar from '$lib/components/Avatar.svelte';
   import '../app.css';
   interface Props {
     children?: import('svelte').Snippet;
@@ -28,6 +31,9 @@
   let navigationCampaignId = $derived(isCampaign ? campaignId : isSourcesPage ? $page.url.searchParams.get('campaign') || lastCampaignId : '');
   let isLoginPage = $derived($page.url.pathname === '/login');
   let isRootPage = $derived($page.url.pathname === '/');
+  // Los títulos de cada pantalla llevan íconos; en la pestaña alcanza con el texto.
+  let pageTitle = $derived($headerTitle.replace(/^[^\p{L}¡¿]+/u, ''));
+  let documentTitle = $derived(!pageTitle || pageTitle === 'Grimorio de Aventuras' ? 'Grimorio de Aventuras' : `${pageTitle} · Grimorio de Aventuras`);
 
   onMount(() => onAuthStateChanged(auth, async (user) => {
     loadingStore.set(true);
@@ -50,7 +56,9 @@
   function toggleSidebar() { sidebarOpen = !sidebarOpen; }
 </script>
 
-<div class="min-h-screen relative safe-top safe-bottom" data-theme="dnd">
+<svelte:head><title>{documentTitle}</title></svelte:head>
+
+<div class="min-h-screen relative safe-top safe-bottom {navigationCampaignId ? 'with-campaign-nav' : ''}" data-theme="dnd">
   {#if authError}
     <div class="max-w-lg mx-auto p-8" role="alert">
       <p>{authError}</p>
@@ -109,10 +117,12 @@
       </div>
 
       <!-- CENTER SECTION - Title centrado en desktop -->
-      <div class="hidden lg:flex flex-1 justify-center">
-        <h1 class="btn btn-ghost text-xl font-medieval text-secondary hover:text-accent max-w-md">
-          {$headerTitle}
-        </h1>
+      <div class="hidden lg:flex justify-center {navigationCampaignId ? '' : 'flex-1'}">
+        {#if navigationCampaignId}
+          <CampaignNav campaignId={navigationCampaignId} placement="header" />
+        {:else}
+          <h1 class="text-xl font-medieval font-bold text-secondary max-w-md">{$headerTitle}</h1>
+        {/if}
       </div>
 
       <!-- RIGHT SECTION -->
@@ -127,11 +137,7 @@
               class="btn btn-ghost btn-circle avatar ring-2 ring-secondary ring-offset-2 ring-offset-neutral"
             >
               <div class="w-8 h-8 sm:w-9 sm:h-9 lg:w-10 lg:h-10 rounded-full">
-                <img 
-                  src={$userStore?.photoURL || ''} 
-                  alt={$userStore?.displayName || 'Usuario'}
-                  class="object-cover"
-                />
+                <Avatar src={$userStore?.photoURL} name={$userStore?.displayName} />
               </div>
             </label>
             <ul 
@@ -153,9 +159,15 @@
     </div>
 
     <!-- Main Content -->
-    <div class="relative min-h-[calc(100vh-3.5rem)] sm:min-h-[calc(100vh-4rem)] lg:min-h-[calc(100vh-5rem)]">
+    <div class="campaign-content relative min-h-[calc(100vh-3.5rem)] sm:min-h-[calc(100vh-4rem)] lg:min-h-[calc(100vh-5rem)]">
       {@render children?.()}
     </div>
+    {#if navigationCampaignId}
+      <CampaignNav campaignId={navigationCampaignId} placement="bottom" />
+    {/if}
+    {#if isCampaign && campaignId && $userStore}
+      <DiceTray {campaignId} />
+    {/if}
   {/if}
 </div>
 
@@ -166,9 +178,17 @@
     flex-wrap: nowrap;
   }
 
-  /* Prevenir scroll horizontal */
+  /* Prevenir scroll horizontal. «clip» no crea un contenedor de scroll, así el encabezado fijo sigue funcionando. */
   :global(body) {
     overflow-x: hidden;
+    overflow-x: clip;
+  }
+
+  /* Lugar para la barra inferior y para el botón de dados, que no tapen el final de la página. */
+  .with-campaign-nav { --campaign-nav: calc(3.75rem + env(safe-area-inset-bottom, 0px)); }
+  .with-campaign-nav .campaign-content { padding-bottom: calc(var(--campaign-nav) + 5rem); }
+  @media (min-width: 1024px) {
+    .with-campaign-nav { --campaign-nav: 0px; }
   }
 
   /* Mejorar el tap target en móvil */

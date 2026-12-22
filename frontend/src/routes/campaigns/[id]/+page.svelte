@@ -6,13 +6,15 @@
   import { api } from '$lib/api/api';
   import { fromDoc } from '$lib/api/firestore';
   import { headerTitle } from '$lib/stores/uiStore';
+  import Avatar from '$lib/components/Avatar.svelte';
   import type { Campaign, CampaignMembers, CampaignMember, InvitationLink } from '$lib/types';
   
   // ===== NUEVO: Importar Firestore =====
   import { getFirestore, doc, onSnapshot, collection, query, where } from 'firebase/firestore';
   import { app } from '$lib/firebase';
 
-  let campaign = $state<Campaign | null>(null);
+  // `activeEncounterId` lo mantiene el combate: indica si hay un encuentro en curso.
+  let campaign = $state<(Campaign & { activeEncounterId?: string }) | null>(null);
   let members = $state<CampaignMembers | null>(null);
   let loading = $state(true);
   let error = $state('');
@@ -109,7 +111,7 @@ function getInviteURL(code: string | null | undefined): string {
         campaignRef,
         (snapshot) => {
           if (snapshot.exists() && !snapshot.data().deleted) {
-            campaign = fromDoc<Campaign>(snapshot);
+            campaign = fromDoc<Campaign & { activeEncounterId?: string }>(snapshot);
             if (campaign?.name) {
               headerTitle.set("🎲 Campaña");
             }
@@ -174,7 +176,7 @@ function getInviteURL(code: string | null | undefined): string {
       await api.invitePlayer(campaignId, inviteEmail.trim());
       showInviteModal = false;
       inviteEmail = '';
-      alert('¡Invitación enviada con éxito!');
+      alert('Invitación creada. No se envía un email: la persona la va a ver en el sobre ✉️ de arriba cuando entre con esa cuenta de Google.');
       // ✅ No necesitamos recargar, el listener lo hace automáticamente
     } catch (err: any) {
       error = err.message;
@@ -235,44 +237,42 @@ function getInviteURL(code: string | null | undefined): string {
       {:else}
         <div class="container mx-auto max-w-6xl">
           <!-- Header de la campaña -->
+          {#if campaign?.activeEncounterId}
+            <a href={`/campaigns/${campaignId}/combat`} class="flex items-center gap-3 mb-4 p-4 rounded-lg bg-secondary text-neutral font-medieval font-bold shadow-lg hover:bg-accent">
+              <span class="text-2xl" aria-hidden="true">⚔️</span>
+              <span class="flex-1 min-w-0">Hay un combate en curso</span>
+              <span aria-hidden="true">Entrar →</span>
+            </a>
+          {/if}
           <div class="card-parchment mb-6 corner-ornament">
-            <div class="card-body p-3 sm:p-6">
-              <div class="text-center mb-6">
-                <div class="text-6xl mb-4">📜</div>
-                <h1 class="text-5xl font-medieval text-neutral mb-3">{campaign?.name}</h1>
-                <p class="text-neutral/60 font-body italic">Creada el {formatDate(campaign?.createdAt)}</p>
+            <div class="card-body p-4 sm:p-6">
+              <div class="text-center mb-4">
+                <h1 class="text-3xl sm:text-5xl font-medieval text-neutral mb-2 break-words">{campaign?.name}</h1>
+                <p class="text-neutral/80 font-body italic">Creada el {formatDate(campaign?.createdAt)}</p>
               </div>
 
               {#if isDM}
                 <div class="flex flex-wrap justify-center gap-3">
                   <button 
                     onclick={() => showInviteModal = true}
-                    class="btn btn-success gap-2 w-3/4 md:w-1/3"
+                    class="btn btn-dnd gap-2 flex-1 min-w-56 max-w-xs"
                   >
                     <span class="text-lg">✉️</span>
                     Invitar Jugador
                   </button>
-                  <button 
-                    onclick={() => goto(`/campaigns/${campaignId}/combat`)}
-                    class="btn btn-dnd gap-2 w-3/4 md:w-1/3"
-                  >
-                    <span class="text-lg ">⚔️</span>
-                    Ir a Combate
-                  </button>
-                  <button 
-                    onclick={() => goto(`/campaigns/${campaignId}/characters`)}
-                    class="btn btn-info gap-2 w-3/4 md:w-1/3"
-                  >
-                    <span class="text-lg">🧙‍♂️</span>
-                    Ver Personajes
-                  </button>
-                  <button 
-                    onclick={() => showDeleteModal = true}
-                    class="btn btn-error gap-2 w-3/4 md:w-1/3"
-                  >
-                    <span class="text-lg">🗑️</span>
-                    Eliminar Campaña
-                  </button>
+                  {#if !campaign?.activeEncounterId}
+                    <a href={`/campaigns/${campaignId}/combat`} class="btn btn-outline gap-2 flex-1 min-w-56 max-w-xs">
+                      <span class="text-lg" aria-hidden="true">⚔️</span>
+                      Preparar un combate
+                    </a>
+                  {/if}
+                </div>
+              {:else}
+                <div class="flex justify-center">
+                  <a href={`/campaigns/${campaignId}/characters`} class="btn btn-dnd gap-2 min-w-56">
+                    <span class="text-lg" aria-hidden="true">🧙‍♂️</span>
+                    Mi personaje
+                  </a>
                 </div>
               {/if}
             </div>
@@ -285,8 +285,8 @@ function getInviteURL(code: string | null | undefined): string {
               <div class="card-body p-3 sm:p-6">
                 <div class="flex items-center gap-4">
                   <div class="avatar">
-                    <div class="w-20 rounded-full ring-4 ring-secondary ring-offset-4 ring-offset-[#f4e4c1]">
-                      <img src={members?.dm?.userPhoto || campaign?.dmPhoto} alt={members?.dm?.userName || campaign?.dmName} />
+                    <div class="w-14 sm:w-16 rounded-full ring-4 ring-secondary ring-offset-4 ring-offset-[#f4e4c1]">
+                      <Avatar src={members?.dm?.userPhoto || campaign?.dmPhoto} name={members?.dm?.userName || campaign?.dmName} class="text-2xl" />
                     </div>
                   </div>
                   <div class="flex-1">
@@ -315,7 +315,7 @@ function getInviteURL(code: string | null | undefined): string {
                       <div class="flex items-start gap-4">
                         <div class="avatar">
                           <div class="w-16 rounded-full ring-2 ring-success ring-offset-2 ring-offset-[#f4e4c1]">
-                            <img src={player.userPhoto} alt={player.userName} />
+                            <Avatar src={player.userPhoto} name={player.userName} class="text-xl" />
                           </div>
                         </div>
                         <div class="flex-1">
@@ -359,6 +359,11 @@ function getInviteURL(code: string | null | undefined): string {
               </div>
             {/if}
           </div>
+          {#if isDM}
+            <div class="mt-10 pt-4 border-t border-secondary/30 text-center">
+              <button type="button" onclick={() => showDeleteModal = true} class="btn btn-ghost btn-sm text-red-300">🗑️ Eliminar la campaña</button>
+            </div>
+          {/if}
         </div>
       {/if}
     </div>
@@ -411,7 +416,7 @@ function getInviteURL(code: string | null | undefined): string {
           />
           <label class="label">
             <span class="label-text-alt text-neutral/60 italic">
-              El jugador recibirá una invitación para unirse a la campaña
+              No se envía un email: la verá en la app al entrar con esa cuenta de Google.
             </span>
           </label>
         </div>

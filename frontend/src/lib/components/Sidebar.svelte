@@ -69,7 +69,7 @@
         <span class="ml-2">Volver al Grimorio</span>
       </button>
       {#each [
-        { path: `/campaigns/${campaignId}`, label: 'Home', icon: '🏠', active: isCampaignPage },
+        { path: `/campaigns/${campaignId}`, label: 'Inicio', icon: '🏠', active: isCampaignPage },
         { path: `/campaigns/${campaignId}/combat`, label: 'Combate', icon: '⚔️', active: isCombatPage },
         { path: `/campaigns/${campaignId}/characters`, label: 'Personajes', icon: '🧙‍♂️', active: isCharactersPage },
         { path: `/campaigns/${campaignId}/library`, label: 'Biblioteca', icon: '📚', active: currentPath===`/campaigns/${campaignId}/library` },
