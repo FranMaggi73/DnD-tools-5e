@@ -8,6 +8,8 @@
   import ConditionBadge from './ConditionBadge.svelte';
   import HealthControls from './HealthControls.svelte';
   import CharacterSpellbook from './CharacterSpellbook.svelte';
+  import CharacterRolls from './CharacterRolls.svelte';
+  import { dice as diceTray } from '$lib/stores/dice.svelte';
   interface Props {
     character: Character;
     fighter?: Pick<PublicCombatant, 'id'> | null;
@@ -81,6 +83,9 @@
         onHealth={health}
       />
     </details>{:else}<p class="text-xs">La vida y los estados siguen el combate que gestiona el DM.</p>{/if}
+  {#if diceTray.campaignId}<details class="border-t border-primary/20 pt-2" open>
+      <summary class="cursor-pointer font-semibold mb-2">🎲 Tirar</summary><CharacterRolls {character} />
+    </details>{/if}
   <ResourcePanel {character} />
   <details class="rest-controls border-t border-primary/20 pt-2">
     <summary class="cursor-pointer font-semibold">Descansos</summary>

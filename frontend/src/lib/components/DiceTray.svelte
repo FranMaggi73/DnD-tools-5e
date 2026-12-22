@@ -1,0 +1,231 @@
+<script lang="ts">
+  import { untrack } from 'svelte';
+  import { collection, limit, onSnapshot, orderBy, query, where } from 'firebase/firestore';
+  import { db } from '$lib/firebase';
+  import { fromDoc } from '$lib/api/firestore';
+  import { shareRoll } from '$lib/api/rolls';
+  import { userStore } from '$lib/stores/authStore';
+  import { activityAuthor, type ActivityEntry } from '$lib/rules/tablePlay';
+  import { isRollMessage, ROLL_PREFIX } from '$lib/rules/dice';
+  import { dice, roll, setSharing, setupDice } from '$lib/stores/dice.svelte';
+  import type { CampaignMember } from '$lib/types';
+  interface Props {
+    campaignId: string;
+  }
+
+  let { campaignId }: Props = $props();
+  const FACES = [4, 6, 8, 10, 12, 20, 100];
+  let members = $state<CampaignMember[]>([]);
+  let table = $state<ActivityEntry[]>([]);
+  let formula = $state('');
+  let toast = $state<{ id: string; title: string; text: string; mine: boolean } | null>(null);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let uid = $derived($userStore?.uid || '');
+
+  function show(next: { id: string; title: string; text: string; mine: boolean }) {
+    clearTimeout(timer);
+    toast = next;
+    timer = setTimeout(() => (toast = null), 6000);
+  }
+
+  $effect(() => {
+    const id = campaignId;
+    if (!uid) return;
+    members = [];
+    let ready = false;
+    const stop = onSnapshot(
+      query(collection(db, 'event_members'), where('campaignId', '==', id)),
+      (snapshot) => {
+        members = snapshot.docs.map((entry) => fromDoc<CampaignMember>(entry));
+        if (!ready) untrack(() => setupDice(id, members.some((member) => member.userId === uid && member.role === 'dm'), shareRoll));
+        ready = true;
+      },
+      () => {} // Sin acceso a la campaña, la propia página ya lo informa.
+    );
+    return () => {
+      stop();
+      dice.campaignId = '';
+      dice.last = null;
+      dice.open = false;
+    };
+  });
+
+  // Las tiradas compartidas viajan por la bitácora pública, que ya leen todos los miembros.
+  $effect(() => {
+    const id = campaignId;
+    const me = uid;
+    if (!me) return;
+    let first = true;
+    table = [];
+    return onSnapshot(
+      query(
+        collection(db, 'campaign_activity'),
+        where('campaignId', '==', id),
+        where('visibility', '==', 'public'),
+        orderBy('createdAt', 'desc'),
+        limit(25)
+      ),
+      (snapshot) => {
+        const fresh = snapshot.docChanges().filter((change) => change.type === 'added').map((change) => fromDoc<ActivityEntry>(change.doc));
+        table = snapshot.docs.map((entry) => fromDoc<ActivityEntry>(entry)).filter((entry) => isRollMessage(entry.message));
+        const other = first ? undefined : fresh.find((entry) => entry.actorId !== me && isRollMessage(entry.message));
+        first = false;
+        if (other) untrack(() => show({ id: other.id, title: activityAuthor(other, members), text: other.message.slice(ROLL_PREFIX.length), mine: false }));
+      },
+      () => {}
+    );
+  });
+
+  // El resultado propio aparece siempre, aunque el tirador esté cerrado o haya una ficha abierta encima.
+  $effect(() => {
+    const last = dice.last;
+    if (!last) return;
+    untrack(() =>
+      show({
+        id: `propia-${last.id}`,
+        title: `${last.label || 'Tirada'}: ${last.total}`,
+        text: `${last.detail}${last.natural === 20 ? ' · ¡20 natural!' : last.natural === 1 ? ' · 1 natural' : ''}`,
+        mine: true
+      })
+    );
+  });
+  $effect(() => () => clearTimeout(timer));
+
+  function submit(event: SubmitEvent) {
+    event.preventDefault();
+    roll(formula);
+  }
+</script>
+
+<svelte:window onkeydown={(event) => { if (event.key === 'Escape') dice.open = false; }} />
+
+{#if toast}
+  {#key toast.id}
+    <button type="button" class="dice-toast" class:mine={toast.mine} onclick={() => (toast = null)} aria-label="Cerrar resultado">
+      <span class="font-medieval font-bold text-lg block">🎲 {toast.title}</span>
+      <span class="text-sm block break-words">{toast.text}</span>
+      {#if toast.mine && dice.error}<span class="text-xs block mt-1">{dice.error}</span>{/if}
+    </button>
+  {/key}
+{/if}
+<p class="sr-only" role="status">{toast ? `${toast.title}. ${toast.text}` : ''}</p>
+
+<button
+  type="button"
+  class="dice-fab btn btn-dnd btn-circle"
+  aria-label={dice.open ? 'Cerrar los dados' : 'Abrir los dados'}
+  aria-expanded={dice.open}
+  aria-controls="dice-tray"
+  onclick={() => (dice.open = !dice.open)}><span class="text-2xl" aria-hidden="true">🎲</span></button
+>
+
+{#if dice.open}
+  <section id="dice-tray" class="dice-tray" aria-label="Dados">
+    <header class="flex items-center justify-between">
+      <h2 class="font-medieval font-bold text-lg">Dados</h2>
+      <button type="button" class="btn btn-ghost btn-sm btn-circle" aria-label="Cerrar" onclick={() => (dice.open = false)}>✕</button>
+    </header>
+    <div class="grid grid-cols-3 gap-1" role="group" aria-label="Modo para el d20">
+      {#each [['disadvantage', 'Desventaja'], ['normal', 'Normal'], ['advantage', 'Ventaja']] as const as [mode, label]}
+        <button type="button" class="choice" aria-pressed={dice.mode === mode} onclick={() => (dice.mode = mode)}>{label}</button>
+      {/each}
+    </div>
+    <div class="grid grid-cols-4 gap-1.5">
+      {#each FACES as faces}
+        <button type="button" class="die" class:main={faces === 20} onclick={() => roll(`1d${faces}`, `d${faces}`)}>d{faces}</button>
+      {/each}
+    </div>
+    <form class="flex gap-2" onsubmit={submit}>
+      <input
+        class="input input-bordered input-sm flex-1 min-w-0 bg-[#2d241c] text-base-content"
+        aria-label="Fórmula de dados"
+        placeholder="Ej: 2d6+3"
+        maxlength="60"
+        autocomplete="off"
+        bind:value={formula}
+      />
+      <button class="btn btn-sm btn-dnd" disabled={!formula.trim()}>Tirar</button>
+    </form>
+    {#if dice.error}<p role="alert" class="text-error text-sm font-semibold">{dice.error}</p>{/if}
+    <label class="flex items-center gap-2 text-sm cursor-pointer">
+      <input
+        type="checkbox"
+        class="checkbox checkbox-sm border-neutral/70 bg-white/30"
+        checked={dice.share}
+        onchange={(event) => setSharing(event.currentTarget.checked)}
+      />
+      Mostrar mis tiradas a la mesa
+    </label>
+    <div class="min-h-0 overflow-y-auto border-t border-primary/30 pt-2">
+      <h3 class="text-xs font-semibold mb-1">Últimas tiradas de la mesa</h3>
+      {#each table as entry (entry.id)}
+        <p class="text-sm break-words py-1 border-b border-primary/15">
+          <strong>{members.length ? activityAuthor(entry, members) : '…'}</strong> · {entry.message.slice(ROLL_PREFIX.length)}
+        </p>
+      {:else}
+        <p class="text-sm">Todavía nadie compartió una tirada.</p>
+      {/each}
+    </div>
+  </section>
+{/if}
+
+<style>
+  .dice-fab {
+    position: fixed;
+    right: 1rem;
+    bottom: calc(var(--campaign-nav, 0px) + 1rem);
+    z-index: 35;
+    width: 3.25rem;
+    height: 3.25rem;
+  }
+  .dice-tray {
+    position: fixed;
+    right: 1rem;
+    bottom: calc(var(--campaign-nav, 0px) + 5rem);
+    z-index: 36;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    width: min(21rem, calc(100vw - 2rem));
+    max-height: min(32rem, calc(100dvh - var(--campaign-nav, 0px) - 10rem));
+    padding: 0.75rem;
+    border: 2px solid #daa520;
+    border-radius: 0.75rem;
+    background: #efdfba;
+    color: #2c1810;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+  }
+  .choice, .die {
+    min-height: 2.5rem;
+    border: 1px solid #8b451380;
+    border-radius: 0.5rem;
+    background: #fff4dc99;
+    font-weight: 600;
+  }
+  .choice { font-size: 0.8125rem; }
+  .choice[aria-pressed='true'] { background: #2c1810; color: #f5e9d0; border-color: #2c1810; }
+  .die:hover, .choice:not([aria-pressed='true']):hover { background: #daa52059; }
+  .die.main { grid-column: span 2; background: #8b4513; color: #fff; }
+  .choice:focus-visible, .die:focus-visible { outline: 2px solid #654321; outline-offset: 1px; }
+  .dice-toast {
+    position: fixed;
+    left: 50%;
+    top: 4.5rem;
+    z-index: 80;
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: min(26rem, calc(100vw - 2rem));
+    padding: 0.625rem 1rem;
+    border: 2px solid #997b53;
+    border-radius: 0.75rem;
+    background: #2c1810;
+    color: #f5e9d0;
+    text-align: center;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
+    animation: dice-in 0.18s ease-out;
+  }
+  .dice-toast.mine { border-color: #daa520; }
+  .dice-toast.mine :first-child { color: #f0c04a; }
+  @keyframes dice-in { from { opacity: 0; transform: translate(-50%, -0.5rem); } }
+  @media (prefers-reduced-motion: reduce) { .dice-toast { animation: none; } }
+</style>

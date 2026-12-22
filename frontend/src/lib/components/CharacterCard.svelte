@@ -11,7 +11,10 @@
   import CharacterRulesPanel from './CharacterRulesPanel.svelte';
   import ResourcePanel from './ResourcePanel.svelte';
   import ConditionBadge from './ConditionBadge.svelte';
-  import { skillBonus, hasJackOfAllTrades, effectiveSpeed } from '$lib/rules/2024';
+  import { hasJackOfAllTrades, effectiveSpeed } from '$lib/rules/2024';
+  import { hpBarClass } from '$lib/utils/health';
+  import { dice, rollCheck } from '$lib/stores/dice.svelte';
+  import { ABILITY_KEYS, ABILITY_NAMES, ABILITY_SHORT, abilityTotal, initiativeTotal, saveTotal, skillLabel, skillTotal } from '$lib/utils/sheetLabels';
 
   interface Props {
     character: Character;
@@ -27,8 +30,7 @@
   let activeTab = $state<'stats' | 'inventory'>('stats');
   let resourcesOpen = $state(false);
 
-  let hpPercentage = $derived(character.maxHp ? (character.currentHp / character.maxHp) * 100 : 0);
-  let hpColor = $derived(hpPercentage > 50 ? 'success' : hpPercentage > 25 ? 'warning' : 'error');
+  let hpColor = $derived(hpBarClass(character.currentHp, character.maxHp));
   let hasConditions = $derived(Array.isArray(character.conditions) && character.conditions.length > 0);
   let proficiencyBonus = $derived(getProficiencyBonus(character.level));
 
@@ -43,31 +45,12 @@
   });
 
   // Keys para iterar
-  let abilityKeys = $derived(Object.keys(character.abilityScores) as AbilityKey[]);
-  let savingThrowKeys = $derived(Object.keys(character.savingThrows) as AbilityKey[]);
+  const abilityKeys = ABILITY_KEYS;
+  const savingThrowKeys = ABILITY_KEYS;
 
   // Filtrar skills por proficiencia
   let proficientSkills = $derived(character.skills.filter(s => s.proficient || s.expertise));
   let otherSkills = $derived(character.skills.filter(s => !s.proficient && !s.expertise));
-
-  // Labels en español
-  const abilityLabels: Record<AbilityKey, string> = {
-    strength: 'FUE',
-    dexterity: 'DES',
-    constitution: 'CON',
-    intelligence: 'INT',
-    wisdom: 'SAB',
-    charisma: 'CAR'
-  };
-
-  const abilityNames: Record<AbilityKey, string> = {
-    strength: 'Fuerza',
-    dexterity: 'Destreza',
-    constitution: 'Constitución',
-    intelligence: 'Inteligencia',
-    wisdom: 'Sabiduría',
-    charisma: 'Carisma'
-  };
 
   function handleEdit() {
     onEdit?.(character);
@@ -77,44 +60,19 @@
     onDelete?.(character);
   }
 
-  function getSkillBonusForCharacter(skill: Skill): number {
-    return skillBonus(character.abilityScores[skill.ability], skill, proficiencyBonus,
-      hasJackOfAllTrades(character.class, character.level), character.rules.exhaustion);
-  }
+  const getSkillBonusForCharacter = (skill: Skill) => skillTotal(character, skill);
   function passivePerception(value: Character) {
     const perception = value.skills.find(skill => skill.name === 'Perception');
     return 10 + (perception ? getSkillBonusForCharacter(perception) : 0) - (value.conditions.includes('Poisoned') ? 5 : 0);
   }
 
-  function getSavingThrowBonusForCharacter(ability: AbilityKey): number {
-    const abilityMod = abilityModifiers[ability];
-    const isProficient = character.savingThrows[ability];
-    return abilityMod + (isProficient ? proficiencyBonus : 0) - 2 * character.rules.exhaustion;
-  }
+  const getSavingThrowBonusForCharacter = (ability: AbilityKey) => saveTotal(character, ability);
 
-  function getSkillLabel(skillName: string): string {
-    const translations: Record<string, string> = {
-      'Acrobatics': 'Acrobacias',
-      'Animal Handling': 'Trato con Animales',
-      'Arcana': 'Arcano',
-      'Athletics': 'Atletismo',
-      'Deception': 'Engaño',
-      'History': 'Historia',
-      'Insight': 'Perspicacia',
-      'Intimidation': 'Intimidación',
-      'Investigation': 'Investigación',
-      'Medicine': 'Medicina',
-      'Nature': 'Naturaleza',
-      'Perception': 'Percepción',
-      'Performance': 'Interpretación',
-      'Persuasion': 'Persuasión',
-      'Religion': 'Religión',
-      'Sleight of Hand': 'Juego de Manos',
-      'Stealth': 'Sigilo',
-      'Survival': 'Supervivencia'
-    };
-    return translations[skillName] || skillName;
-  }
+  // Solo tira quien maneja el personaje; para el resto la ficha es de lectura.
+  let canRoll = $derived(isOwner && !!dice.campaignId);
+  const rollProps = (label: string, bonus: number) => canRoll
+    ? { type: 'button', onclick: () => rollCheck(label, bonus, { author: character.name }), 'aria-label': `Tirar ${label} (${formatModifier(bonus)})`, 'data-roll': '' }
+    : {};
 </script>
 
 <div class="card-parchment character-sheet w-full max-w-6xl mx-auto">
@@ -208,10 +166,10 @@
             <p class="text-xs font-medieval text-neutral/60 mb-1">CA</p>
             <p class="text-xl font-bold text-neutral">{character.armorClass}</p>
           </div>
-          <div class="bg-gradient-to-br from-warning/20 to-error/20 p-2 rounded-lg border border-warning/30 text-center">
-            <p class="text-xs font-medieval text-neutral/60 mb-1">INIT</p>
-            <p class="text-xl font-bold text-neutral">{formatModifier(character.initiative - 2 * character.rules.exhaustion)}</p>
-          </div>
+          <svelte:element this={canRoll ? 'button' : 'div'} {...rollProps('Iniciativa', initiativeTotal(character))} class="bg-gradient-to-br from-warning/20 to-error/20 p-2 rounded-lg border border-warning/30 text-center">
+            <p class="text-xs font-medieval text-neutral/60 mb-1">INIC</p>
+            <p class="text-xl font-bold text-neutral">{formatModifier(initiativeTotal(character))}</p>
+          </svelte:element>
           <div class="bg-gradient-to-br from-success/20 to-primary/20 p-2 rounded-lg border border-success/30 text-center">
             <p class="text-xs font-medieval text-neutral/60 mb-1">PIES</p>
             <p class="text-xl font-bold text-neutral">{effectiveSpeed(character.speed, character.rules, character.conditions)}'</p>
@@ -228,7 +186,7 @@
             <span class="font-medieval text-neutral/70 text-sm">PUNTOS DE VIDA</span>
             <span class="font-bold text-neutral">{character.currentHp}/{character.maxHp}</span>
           </div>
-          <progress class={"progress w-full h-2.5 sm:h-3 " + `progress-${hpColor}`} value={character.currentHp} max={character.maxHp}></progress>
+          <progress class={`progress w-full h-2.5 sm:h-3 ${hpColor}`} aria-label="Puntos de vida" value={character.currentHp} max={character.maxHp}></progress>
         </div>
 
         <!-- Condiciones -->
@@ -244,13 +202,14 @@
         {/if}
 
         <!-- Ability Scores -->
-        <details class="sheet-section">
+        {#if canRoll}<p class="text-xs text-neutral">🎲 Tocá la iniciativa, una característica, una salvación o una habilidad para tirar.</p>{/if}
+        <details class="sheet-section" open={isOwner}>
           <summary class="font-medieval text-sm text-neutral cursor-pointer">💪 Características</summary>
           <div class="grid grid-cols-3 min-[380px]:grid-cols-6 gap-1.5 sm:gap-3 sheet-abilities">
             {#each abilityKeys as ability}
-              <div class="bg-gradient-to-br from-primary/10 to-accent/10 p-2 rounded-lg border-2 border-primary/30 text-center">
+              <svelte:element this={canRoll ? 'button' : 'div'} {...rollProps(ABILITY_NAMES[ability], abilityTotal(character, ability))} class="bg-gradient-to-br from-primary/10 to-accent/10 p-2 rounded-lg border-2 border-primary/30 text-center">
                 <div class="text-xs font-medieval text-neutral/70 mb-1">
-                  {abilityLabels[ability]}
+                  {ABILITY_SHORT[ability]}
                 </div>
                 <div class="text-3xl font-bold text-neutral mb-1">
                   {formatModifier(abilityModifiers[ability])}
@@ -258,7 +217,7 @@
                 <div class="text-sm text-neutral/60">
                   ({character.abilityScores[ability]})
                 </div>
-              </div>
+              </svelte:element>
             {/each}
           </div>
         </details>
@@ -268,13 +227,13 @@
           <summary class="font-medieval text-sm text-neutral cursor-pointer">🛡️ Tiradas de Salvación</summary>
           <div class="grid grid-cols-2 min-[380px]:grid-cols-3 gap-1.5 sm:gap-2 sheet-saves">
             {#each savingThrowKeys as ability}
-              <div class={"flex items-center gap-2 p-2 rounded-lg border-2 " + (character.savingThrows[ability] ? 'bg-success/20 border-success' : 'bg-neutral/10 border-neutral/30')}>
+              <svelte:element this={canRoll ? 'button' : 'div'} {...rollProps(`Salvación de ${ABILITY_NAMES[ability]}`, getSavingThrowBonusForCharacter(ability))} class={"flex items-center gap-2 p-2 rounded-lg border-2 text-left " + (character.savingThrows[ability] ? 'bg-success/20 border-success' : 'bg-neutral/10 border-neutral/30')}>
                 <div class={"w-4 h-4 rounded-full border-2 " + (character.savingThrows[ability] ? 'bg-success border-success' : 'border-neutral/50')}></div>
                 <div class="flex-1">
-                  <div class="text-sm font-medieval">{abilityLabels[ability]}</div>
+                  <div class="text-sm font-medieval">{ABILITY_SHORT[ability]}</div>
                   <div class="text-xs text-neutral/70">{formatModifier(getSavingThrowBonusForCharacter(ability))}</div>
                 </div>
-              </div>
+              </svelte:element>
             {/each}
           </div>
         </details>
@@ -288,17 +247,17 @@
               <p class="text-xs font-medieval text-neutral/60 mb-2">COMPETENTES</p>
               <div class="grid grid-cols-1 min-[360px]:grid-cols-2 gap-1.5 sm:gap-2 sheet-skills">
                 {#each proficientSkills as skill}
-                  <div class={"flex items-center gap-2 p-2 rounded-lg border-2 " + (skill.expertise ? 'bg-warning/20 border-warning' : 'bg-success/20 border-success')}>
+                  <svelte:element this={canRoll ? 'button' : 'div'} {...rollProps(skillLabel(skill.name), getSkillBonusForCharacter(skill))} class={"flex items-center gap-2 p-2 rounded-lg border-2 text-left " + (skill.expertise ? 'bg-warning/20 border-warning' : 'bg-success/20 border-success')}>
                     <div class={"w-4 h-4 rounded-full border-2 flex items-center justify-center text-xs " + (skill.expertise ? 'bg-warning border-warning' : 'bg-success border-success')}>
                       {#if skill.expertise}★{/if}
                     </div>
                     <div class="flex-1 min-w-0">
-                      <div class="text-sm leading-tight">{getSkillLabel(skill.name)}</div>
+                      <div class="text-sm leading-tight">{skillLabel(skill.name)}</div>
                     </div>
                     <div class="text-sm font-bold text-neutral">
                       {formatModifier(getSkillBonusForCharacter(skill))}
                     </div>
-                  </div>
+                  </svelte:element>
                 {/each}
               </div>
             </div>
@@ -312,15 +271,15 @@
               <div class="collapse-content">
                 <div class="grid grid-cols-1 min-[360px]:grid-cols-2 gap-1.5 sm:gap-2 sheet-skills pt-2">
                   {#each otherSkills as skill}
-                    <div class="flex items-center gap-2 p-2 rounded-lg border-2 bg-neutral/10 border-neutral/30">
+                    <svelte:element this={canRoll ? 'button' : 'div'} {...rollProps(skillLabel(skill.name), getSkillBonusForCharacter(skill))} class="flex items-center gap-2 p-2 rounded-lg border-2 text-left bg-neutral/10 border-neutral/30">
                       <div class="w-4 h-4 rounded-full border-2 border-neutral/50"></div>
                       <div class="flex-1 min-w-0">
-                        <div class="text-sm leading-tight">{getSkillLabel(skill.name)}</div>
+                        <div class="text-sm leading-tight">{skillLabel(skill.name)}</div>
                       </div>
                       <div class="text-sm font-bold text-neutral">
                         {formatModifier(getSkillBonusForCharacter(skill))}
                       </div>
-                    </div>
+                    </svelte:element>
                   {/each}
                 </div>
               </div>
@@ -351,6 +310,9 @@
  .character-sheet { display: flex; flex-direction: column; max-height: min(78dvh, 48rem); }
  .card-body { min-height: 0; padding: .75rem; gap: .625rem; }
  .sheet-content { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; scrollbar-gutter: stable; padding-right: .25rem; }
+ .sheet-content :global([data-roll]) { cursor: pointer; transition: box-shadow .15s; }
+ .sheet-content :global([data-roll]:hover) { box-shadow: 0 0 0 2px #daa520; }
+ .sheet-content :global([data-roll]:focus-visible) { outline: 2px solid #654321; outline-offset: 1px; }
  .sheet-section { border: 1px solid #8b45134d; border-radius: .5rem; padding: .625rem; }
  .sheet-section > summary { min-height: 1.5rem; }
  .sheet-section[open] > summary { margin-bottom: .625rem; }
