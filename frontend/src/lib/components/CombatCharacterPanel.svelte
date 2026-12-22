@@ -1,6 +1,6 @@
 <script lang="ts">
  import type {Character} from '$lib/types';import type {PublicCombatant} from '$lib/rules/tablePlay';import {normalizeBuild} from '$lib/rules/characterBuilder';import {api} from '$lib/api/api';import type {HealthAction} from '$lib/rules/2024';import ResourcePanel from './ResourcePanel.svelte';import ConditionBadge from './ConditionBadge.svelte';import HealthControls from './HealthControls.svelte';import CharacterSpellbook from './CharacterSpellbook.svelte';
- export let character:Character;export let fighter:PublicCombatant|null=null;export let currentId='';let busy=false;let error='';let dice=1;
+ export let character:Character;export let fighter:Pick<PublicCombatant,'id'>|null=null;export let currentId='';let busy=false;let error='';let dice=1;
  $: build=normalizeBuild(character.build);$: preparedBuild={...build,spells:build.spells.filter(s=>s.prepared||s.level===0)};
  async function health(event:CustomEvent<HealthAction>){if(busy)return;busy=true;error='';try{await api.applyCharacterHealth(character.id,event.detail);}catch(cause){error=cause instanceof Error?cause.message:'No se pudo guardar.';}finally{busy=false;}}
  async function rest(kind:'short'|'long'){if(busy)return;if(!confirm(`¿Completar un descanso ${kind==='short'?'corto':'largo'} y recuperar los recursos configurados?`))return;busy=true;error='';try{await api.restCharacter(character.id,kind,kind==='short'?dice:0);}catch(cause){error=cause instanceof Error?cause.message:'No se pudo descansar.';}finally{busy=false;}}

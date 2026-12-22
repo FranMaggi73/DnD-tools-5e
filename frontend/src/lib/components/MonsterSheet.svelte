@@ -48,14 +48,14 @@
     {/each}
   </div>
   <dl class="text-sm space-y-2">
-    <div><dt class="font-bold inline">Salvaciones: </dt><dd class="inline">{saves(monster)}</dd></div>
-    {#if Object.keys(monster.skills || {}).length}<div><dt class="font-bold inline">Habilidades: </dt><dd class="inline">{Object.entries(monster.skills || {}).map(([name,value]) => `${name} ${formatModifier(value)}`).join(' · ')}</dd></div>{/if}
-    {#if monster.damage_vulnerabilities}<div><dt class="font-bold inline">Vulnerabilidades: </dt><dd class="inline">{monster.damage_vulnerabilities}</dd></div>{/if}
-    {#if monster.damage_resistances}<div><dt class="font-bold inline">Resistencias: </dt><dd class="inline">{monster.damage_resistances}</dd></div>{/if}
-    {#if monster.damage_immunities}<div><dt class="font-bold inline">Inmunidades al daño: </dt><dd class="inline">{monster.damage_immunities}</dd></div>{/if}
-    {#if monster.condition_immunities}<div><dt class="font-bold inline">Inmunidades a condiciones: </dt><dd class="inline">{monster.condition_immunities}</dd></div>{/if}
-    <div><dt class="font-bold inline">Sentidos: </dt><dd class="inline">{monster.senses || '—'}</dd></div>
-    <div><dt class="font-bold inline">Idiomas: </dt><dd class="inline">{monster.languages || '—'}</dd></div>
+    <div><dt class="font-bold inline">Salvaciones:</dt> <dd class="inline">{saves(monster)}</dd></div>
+    {#if Object.keys(monster.skills || {}).length}<div><dt class="font-bold inline">Habilidades:</dt> <dd class="inline">{Object.entries(monster.skills || {}).map(([name,value]) => `${name} ${formatModifier(value)}`).join(' · ')}</dd></div>{/if}
+    {#if monster.damage_vulnerabilities}<div><dt class="font-bold inline">Vulnerabilidades:</dt> <dd class="inline">{monster.damage_vulnerabilities}</dd></div>{/if}
+    {#if monster.damage_resistances}<div><dt class="font-bold inline">Resistencias:</dt> <dd class="inline">{monster.damage_resistances}</dd></div>{/if}
+    {#if monster.damage_immunities}<div><dt class="font-bold inline">Inmunidades al daño:</dt> <dd class="inline">{monster.damage_immunities}</dd></div>{/if}
+    {#if monster.condition_immunities}<div><dt class="font-bold inline">Inmunidades a condiciones:</dt> <dd class="inline">{monster.condition_immunities}</dd></div>{/if}
+    <div><dt class="font-bold inline">Sentidos:</dt> <dd class="inline">{monster.senses || '—'}</dd></div>
+    <div><dt class="font-bold inline">Idiomas:</dt> <dd class="inline">{monster.languages || '—'}</dd></div>
   </dl>
   {#each sections as section}
     {#if section.entries?.length}
