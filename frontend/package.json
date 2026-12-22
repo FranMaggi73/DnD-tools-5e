@@ -4,7 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "vite dev",
-    "build": "node scripts/check-component-bindings.mjs && node ../scripts/catalog/check.mjs && vite build",
+    "prepare": "svelte-kit sync",
+    "build": "svelte-kit sync && node scripts/check-component-bindings.mjs && node ../scripts/catalog/check.mjs && vite build",
     "preview": "vite preview",
     "android": "npm run build && npx cap sync && npx cap open android",
     "android:dev": "npm run build && npx cap sync && npx cap open android",
