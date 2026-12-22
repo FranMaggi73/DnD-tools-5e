@@ -9,6 +9,7 @@
   import { isRollMessage, ROLL_PREFIX } from '$lib/rules/dice';
   import { dice, roll, setSharing, setupDice } from '$lib/stores/dice.svelte';
   import type { CampaignMember } from '$lib/types';
+  import Icon from './Icon.svelte';
   interface Props {
     campaignId: string;
   }
@@ -101,9 +102,9 @@
 
 {#if toast}
   {#key toast.id}
-    <button type="button" class="dice-toast" class:mine={toast.mine} onclick={() => (toast = null)} aria-label="Cerrar resultado">
-      <span class="font-medieval font-bold text-lg block">🎲 {toast.title}</span>
-      <span class="text-sm block break-words">{toast.text}</span>
+    <button type="button" class="dice-toast ui-text" class:mine={toast.mine} onclick={() => (toast = null)} aria-label="Cerrar resultado">
+      <span class="font-bold text-xl flex items-center justify-center gap-2"><Icon name="d20" />{toast.title}</span>
+      <span class="block break-words">{toast.text}</span>
       {#if toast.mine && dice.error}<span class="text-xs block mt-1">{dice.error}</span>{/if}
     </button>
   {/key}
@@ -112,18 +113,18 @@
 
 <button
   type="button"
-  class="dice-fab btn btn-dnd btn-circle"
+  class="dice-fab"
   aria-label={dice.open ? 'Cerrar los dados' : 'Abrir los dados'}
   aria-expanded={dice.open}
   aria-controls="dice-tray"
-  onclick={() => (dice.open = !dice.open)}><span class="text-2xl" aria-hidden="true">🎲</span></button
+  onclick={() => (dice.open = !dice.open)}><Icon name="d20" /></button
 >
 
 {#if dice.open}
-  <section id="dice-tray" class="dice-tray" aria-label="Dados">
+  <section id="dice-tray" class="dice-tray ui-text" aria-label="Dados">
     <header class="flex items-center justify-between">
       <h2 class="font-medieval font-bold text-lg">Dados</h2>
-      <button type="button" class="btn btn-ghost btn-sm btn-circle" aria-label="Cerrar" onclick={() => (dice.open = false)}>✕</button>
+      <button type="button" class="btn-icon" aria-label="Cerrar" onclick={() => (dice.open = false)}><Icon name="close" /></button>
     </header>
     <div class="grid grid-cols-3 gap-1" role="group" aria-label="Modo para el d20">
       {#each [['disadvantage', 'Desventaja'], ['normal', 'Normal'], ['advantage', 'Ventaja']] as const as [mode, label]}
@@ -137,17 +138,17 @@
     </div>
     <form class="flex gap-2" onsubmit={submit}>
       <input
-        class="input input-bordered input-sm flex-1 min-w-0 bg-[#2d241c] text-base-content"
+        class="field-ink flex-1 min-w-0"
         aria-label="Fórmula de dados"
         placeholder="Ej: 2d6+3"
         maxlength="60"
         autocomplete="off"
         bind:value={formula}
       />
-      <button class="btn btn-sm btn-dnd" disabled={!formula.trim()}>Tirar</button>
+      <button class="btn-ink" disabled={!formula.trim()}>Tirar</button>
     </form>
-    {#if dice.error}<p role="alert" class="text-error text-sm font-semibold">{dice.error}</p>{/if}
-    <label class="flex items-center gap-2 text-sm cursor-pointer">
+    {#if dice.error}<p role="alert" class="font-bold text-[#96231d]">{dice.error}</p>{/if}
+    <label class="flex items-center gap-2 cursor-pointer">
       <input
         type="checkbox"
         class="checkbox checkbox-sm border-neutral/70 bg-white/30"
@@ -157,13 +158,13 @@
       Mostrar mis tiradas a la mesa
     </label>
     <div class="min-h-0 overflow-y-auto border-t border-primary/30 pt-2">
-      <h3 class="text-xs font-semibold mb-1">Últimas tiradas de la mesa</h3>
+      <h3 class="ui-text font-bold mb-1">Últimas tiradas de la mesa</h3>
       {#each table as entry (entry.id)}
-        <p class="text-sm break-words py-1 border-b border-primary/15">
+        <p class="break-words py-1 border-b border-primary/15">
           <strong>{members.length ? activityAuthor(entry, members) : '…'}</strong> · {entry.message.slice(ROLL_PREFIX.length)}
         </p>
       {:else}
-        <p class="text-sm">Todavía nadie compartió una tirada.</p>
+        <p>Todavía nadie compartió una tirada.</p>
       {/each}
     </div>
   </section>
@@ -175,9 +176,18 @@
     right: 1rem;
     bottom: calc(var(--campaign-nav, 0px) + 1rem);
     z-index: 35;
-    width: 3.25rem;
-    height: 3.25rem;
+    display: grid;
+    place-items: center;
+    width: 3.5rem;
+    height: 3.5rem;
+    border-radius: 50%;
+    background: #8b4513;
+    color: #fff;
+    box-shadow: 0 0 0 1px rgba(236, 220, 182, 0.4), 0 8px 20px rgba(0, 0, 0, 0.5);
   }
+  .dice-fab:hover { background: #733810; }
+  .dice-fab:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+  .dice-fab :global(.icon) { width: 2rem; height: 2rem; }
   .dice-tray {
     position: fixed;
     right: 1rem;
@@ -189,22 +199,20 @@
     width: min(21rem, calc(100vw - 2rem));
     max-height: min(32rem, calc(100dvh - var(--campaign-nav, 0px) - 10rem));
     padding: 0.75rem;
-    border: 2px solid #daa520;
     border-radius: 0.75rem;
-    background: #efdfba;
-    color: #2c1810;
+    background: var(--parchment);
+    color: var(--ink);
     box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
   }
   .choice, .die {
     min-height: 2.5rem;
-    border: 1px solid #8b451380;
+    border: 1px solid var(--rule-strong);
     border-radius: 0.5rem;
-    background: #fff4dc99;
-    font-weight: 600;
+    background: var(--parchment-light);
+    font-weight: 700;
   }
-  .choice { font-size: 0.8125rem; }
   .choice[aria-pressed='true'] { background: #2c1810; color: #f5e9d0; border-color: #2c1810; }
-  .die:hover, .choice:not([aria-pressed='true']):hover { background: #daa52059; }
+  .die:hover, .choice:not([aria-pressed='true']):hover { border-color: var(--ink); }
   .die.main { grid-column: span 2; background: #8b4513; color: #fff; }
   .choice:focus-visible, .die:focus-visible { outline: 2px solid #654321; outline-offset: 1px; }
   .dice-toast {
@@ -216,16 +224,13 @@
     width: max-content;
     max-width: min(26rem, calc(100vw - 2rem));
     padding: 0.625rem 1rem;
-    border: 2px solid #997b53;
     border-radius: 0.75rem;
-    background: #2c1810;
-    color: #f5e9d0;
+    background: var(--parchment-light);
+    color: var(--ink);
     text-align: center;
-    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
+    box-shadow: 0 0 0 1px var(--rule-strong), 0 12px 30px rgba(0, 0, 0, 0.6);
     animation: dice-in 0.18s ease-out;
   }
-  .dice-toast.mine { border-color: #daa520; }
-  .dice-toast.mine :first-child { color: #f0c04a; }
   @keyframes dice-in { from { opacity: 0; transform: translate(-50%, -0.5rem); } }
   @media (prefers-reduced-motion: reduce) { .dice-toast { animation: none; } }
 </style>

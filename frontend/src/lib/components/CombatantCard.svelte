@@ -1,8 +1,10 @@
 <script lang="ts">
+  import { flushSync } from 'svelte';
   import type { Combatant } from '$lib/types';
-  import type { HealthAction } from '$lib/rules/2024';
-  import { hpBarClass } from '$lib/utils/health';
-  import ConditionBadge from './ConditionBadge.svelte';
+  import { conditionLabel, type HealthAction } from '$lib/rules/2024';
+  import FighterRow from './FighterRow.svelte';
+  import Icon from './Icon.svelte';
+  import StatusChip from './StatusChip.svelte';
 
   interface Props {
     combatant: Combatant;
@@ -23,20 +25,45 @@
   let amount = $state<number | null>(null);
   let editingInitiative = $state(false);
   let initiative = $state<number | null>(0);
+  let menuOpen = $state(false);
+  // En el celular, tocar la vida abre el daño y la curación; en escritorio están siempre a la vista.
+  let healthOpen = $state(false);
+  let amountInput = $state<HTMLInputElement>();
+  let menuElement = $state<HTMLDetailsElement>();
+  let menuUp = $state(false);
   let rules = $derived(combatant.rules);
   let isDead = $derived(rules.lifeState === 'dead');
   let validAmount = $derived(Number.isInteger(amount) && amount! > 0 && amount! <= 9999);
   let validInitiative = $derived(Number.isInteger(initiative) && Math.abs(initiative!) <= 100);
+  let hasChips = $derived(
+    combatant.conditions.length > 0 || rules.lifeState !== 'alive' || !!rules.exhaustion || !!rules.concentration ||
+    rules.concentrationSaveDC !== null || rules.heroicInspiration || combatant.hidden || combatant.hideStats || !!combatant.notes
+  );
 
   async function apply(type: 'damage' | 'heal') {
     if (!validAmount || busy) return;
     // Solo se limpia si se guardó: ante un error, el número queda para reintentar.
-    if (await onHealth?.(combatant, { type, amount: amount! })) amount = null;
+    if (await onHealth?.(combatant, { type, amount: amount! })) {
+      amount = null;
+      healthOpen = false;
+    }
   }
-  function openInitiative(event: MouseEvent) {
-    closeMenu(event);
+  function toggleHealth() {
+    // Se dibuja en el acto para que el foco sea parte del toque: así el celular abre el teclado.
+    flushSync(() => (healthOpen = !healthOpen));
+    amountInput?.focus();
+  }
+  function openInitiative() {
     initiative = combatant.initiative;
-    editingInitiative = true;
+    flushSync(() => (editingInitiative = true));
+  }
+  function focusAmount(input: HTMLInputElement) {
+    input.focus();
+    input.select();
+  }
+  // Con pantalla ancha, el menú abre hacia arriba cuando abajo no entra. En el celular sale desde el borde inferior.
+  function placeMenu(event: MouseEvent & { currentTarget: HTMLElement }) {
+    menuUp = event.currentTarget.getBoundingClientRect().bottom + 300 > innerHeight - (innerWidth < 1024 ? 64 : 0);
   }
   function saveInitiative(event: SubmitEvent) {
     event.preventDefault();
@@ -44,101 +71,149 @@
     editingInitiative = false;
     if (initiative !== combatant.initiative) onInitiative?.(combatant, initiative!);
   }
-  function closeMenu(event: MouseEvent) {
-    (event.currentTarget as HTMLElement).closest('details')?.removeAttribute('open');
-  }
-  function selectMenu(event: MouseEvent, action?: (combatant: Combatant) => void) {
-    closeMenu(event);
+  function choose(action?: (combatant: Combatant) => void) {
+    menuOpen = false;
     action?.(combatant);
   }
 </script>
 
-<article
-  id={`combatant-${combatant.id}`}
-  class="card-parchment combatant-card text-neutral p-3 space-y-2 {isCurrentTurn ? 'is-current' : ''} {isDead ? 'is-dead' : ''}"
-  aria-label={combatant.name}
-  aria-current={isCurrentTurn ? 'true' : undefined}
->
-  <header class="flex items-start gap-2">
-    <span class="text-2xl leading-none pt-0.5" aria-hidden="true">{isDead ? '💀' : combatant.isNpc ? '👹' : '🧙‍♂️'}</span>
-    <div class="flex-1 min-w-0">
-      <h3 class="font-medieval text-lg font-bold leading-tight break-words">{combatant.name}</h3>
-      {#if editingInitiative}
-        <form class="flex items-center gap-1 mt-1" onsubmit={saveInitiative}>
-          <!-- svelte-ignore a11y_autofocus -->
-          <input type="number" min="-100" max="100" class="input input-bordered input-sm w-20 bg-[#2d241c] text-base-content" aria-label={`Iniciativa de ${combatant.name}`} bind:value={initiative} autofocus />
-          <button class="btn btn-sm" disabled={!validInitiative}>Guardar</button>
-          <button type="button" class="btn btn-sm btn-ghost" aria-label="Cancelar" onclick={() => (editingInitiative = false)}>✕</button>
-        </form>
-      {:else}
-        <p class="text-sm">Iniciativa <strong>{combatant.initiative}</strong> · CA <strong>{combatant.armorClass}</strong></p>
-      {/if}
-    </div>
-    <details class="dropdown dropdown-end shrink-0">
-      <summary class="btn btn-ghost btn-sm btn-circle list-none" aria-label={`Opciones de ${combatant.name}`}>
-        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" />
-        </svg>
-      </summary>
-      <ul class="dropdown-content z-20 menu p-2 shadow bg-neutral rounded-box w-56 border-2 border-secondary text-sm">
-        <li><button type="button" onclick={openInitiative} class="text-secondary">🎲 Cambiar iniciativa</button></li>
-        <li><button type="button" onclick={(event) => selectMenu(event, onVisibility)} class="text-secondary">👁️ Visibilidad y notas</button></li>
-        <li><button type="button" onclick={(event) => selectMenu(event, onRemove)} class="text-red-300">🗑️ Sacar del combate</button></li>
-      </ul>
-    </details>
-  </header>
+<svelte:window
+  onclick={(event) => { if (menuOpen && !menuElement?.contains(event.target as Node)) menuOpen = false; }}
+  onkeydown={(event) => { if (event.key === 'Escape') menuOpen = false; }}
+/>
 
-  <div>
-    <div class="flex justify-between items-baseline text-sm mb-1">
-      <span>Vida</span>
-      <span><strong class="text-base">{combatant.currentHp}/{combatant.maxHp}</strong>{#if combatant.temporaryHp}<span class="font-semibold text-[#1f4e79]"> +{combatant.temporaryHp} temp.</span>{/if}</span>
-    </div>
-    <progress class="progress {hpBarClass(combatant.currentHp, combatant.maxHp)} w-full h-2.5 block" aria-label={`Vida de ${combatant.name}`} value={combatant.currentHp} max={combatant.maxHp}></progress>
-  </div>
+{#snippet initiativeForm()}
+  <form class="flex items-center gap-1.5 mt-1" onsubmit={saveInitiative}>
+    <input type="number" min="-100" max="100" class="field-ink w-20 text-center" aria-label={`Iniciativa de ${combatant.name}`} bind:value={initiative} {@attach focusAmount} />
+    <button class="btn-ink" disabled={!validInitiative}>Guardar</button>
+    <button type="button" class="btn-icon" aria-label="Cancelar" onclick={() => (editingInitiative = false)}><Icon name="close" /></button>
+  </form>
+{/snippet}
 
-  {#if combatant.conditions.length || rules.lifeState !== 'alive' || rules.exhaustion || rules.concentration || rules.concentrationSaveDC !== null || rules.heroicInspiration || combatant.hidden || combatant.hideStats || combatant.notes}
-    <div class="flex flex-wrap items-center gap-1 text-xs" aria-live="polite">
-      {#if rules.lifeState !== 'alive'}<span class="badge badge-error h-auto py-1">{lifeLabels[rules.lifeState]}</span>{/if}
-      {#each combatant.conditions as condition}<ConditionBadge {condition} />{/each}
-      {#if rules.concentrationSaveDC !== null}<span class="badge badge-warning h-auto py-1">Concentración: salvación CD {rules.concentrationSaveDC}</span>
-      {:else if rules.concentration}<span class="badge badge-outline h-auto py-1" title={`Concentración: ${rules.concentration}`}>🔮 {rules.concentration}</span>{/if}
-      {#if rules.heroicInspiration}<span class="badge badge-outline h-auto py-1" title="Inspiración heroica disponible">✨ Inspiración</span>{/if}
-      {#if rules.exhaustion}<span class="badge badge-warning h-auto py-1">Agotamiento {rules.exhaustion} · d20 −{2 * rules.exhaustion}</span>{/if}
-      {#if combatant.hidden}<span class="badge badge-warning h-auto py-1">Oculto</span>{/if}
-      {#if combatant.hideStats}<span class="badge badge-outline h-auto py-1">Estadísticas reservadas</span>{/if}
-      {#if combatant.notes}<span class="badge badge-outline h-auto py-1" title={combatant.notes}>📝 Notas DM</span>{/if}
-    </div>
-  {/if}
+{#snippet chips()}
+  {#if rules.lifeState !== 'alive'}<StatusChip label={lifeLabels[rules.lifeState]} icon="skull" tone={rules.lifeState === 'stable' ? 'plain' : 'severe'} />{/if}
+  {#if rules.concentrationSaveDC !== null}<StatusChip label={`Salvación de concentración, CD ${rules.concentrationSaveDC}`} icon="focus" tone="severe" />
+  {:else if rules.concentration}<StatusChip label={rules.concentration} icon="focus" title={`Concentración: ${rules.concentration}`} />{/if}
+  {#each combatant.conditions as condition}<StatusChip label={conditionLabel(condition)} />{/each}
+  {#if rules.exhaustion}<StatusChip label={`Agotamiento ${rules.exhaustion}: −${2 * rules.exhaustion} al d20`} />{/if}
+  {#if rules.heroicInspiration}<StatusChip label="Inspiración" icon="spark" title="Inspiración heroica disponible" />{/if}
+  {#if combatant.hidden}<StatusChip label="Oculto al grupo" icon="hidden" />{:else if combatant.hideStats}<StatusChip label="Vida y CA reservadas" icon="hidden" />{/if}
+  {#if combatant.notes}<StatusChip label={combatant.notes.length > 40 ? `${combatant.notes.slice(0, 40)}…` : combatant.notes} icon="quill" title={combatant.notes} />{/if}
+{/snippet}
 
-  {#if !isDead}
-    <div class="flex gap-1.5" role="group" aria-label={`Vida de ${combatant.name}`}>
+{#snippet actions()}
+  <!-- Una sola pieza: la cantidad en el medio y a cada lado lo que se hace con ella. -->
+    <div class="health" role="group" aria-label={`Cambiar la vida de ${combatant.name}`}>
+      <button type="button" class="hurt" disabled={!validAmount || busy} onclick={() => apply('damage')}>Daño</button>
       <input
         type="number"
         inputmode="numeric"
         min="1"
         max="9999"
         placeholder="0"
-        class="input input-bordered input-sm w-16 sm:w-16 px-2 text-center bg-[#2d241c] text-base-content quick-amount"
+        class="quick-amount"
         aria-label={`Cantidad para ${combatant.name}`}
+        bind:this={amountInput}
         bind:value={amount}
         onkeydown={(event) => { if (event.key === 'Enter') apply('damage'); }}
       />
-      <button type="button" class="btn btn-sm btn-error flex-1" disabled={!validAmount || busy} onclick={() => apply('damage')}>Daño</button>
-      <button type="button" class="btn btn-sm btn-success text-white flex-1" disabled={!validAmount || busy} onclick={() => apply('heal')}>Curar</button>
+      <button type="button" class="heal" disabled={!validAmount || busy} onclick={() => apply('heal')}>Curar</button>
     </div>
-  {/if}
+{/snippet}
 
-  <div class="grid grid-cols-3 gap-1.5">
-    <button type="button" class="btn btn-sm btn-outline px-1" aria-label={`Ver ficha de ${combatant.name}`} onclick={() => onViewSheet?.(combatant)}>Ficha</button>
-    <button type="button" class="btn btn-sm btn-outline px-1" aria-label={`Condiciones de ${combatant.name}`} onclick={() => onAddCondition?.(combatant)}>Condición</button>
-    <button type="button" class="btn btn-sm btn-outline px-1" aria-label={`Más opciones de vida de ${combatant.name}`} onclick={() => onUpdateHP?.(combatant)}>Más vida…</button>
+{#snippet menu()}
+  <details class="options" bind:open={menuOpen} bind:this={menuElement}>
+    <summary class="btn-icon" aria-label={`Opciones de ${combatant.name}`} onclick={placeMenu}><Icon name="dots" /></summary>
+    <ul class:up={menuUp}>
+      <li class="options-name" aria-hidden="true">{combatant.name}</li>
+      {#if !isCurrentTurn}
+        <li><button type="button" onclick={() => choose(onViewSheet)}><Icon name="sheet" />Ver ficha</button></li>
+        <li><button type="button" onclick={() => choose(onAddCondition)}><Icon name="spark" />Condiciones</button></li>
+        <li><button type="button" onclick={() => choose(onUpdateHP)}><Icon name="heart" />Vida y estados</button></li>
+      {/if}
+      <li><button type="button" onclick={() => choose(openInitiative)}><Icon name="hourglass" />Cambiar iniciativa</button></li>
+      <li><button type="button" onclick={() => choose(onVisibility)}><Icon name="eye" />Visibilidad y notas</button></li>
+      <li class="danger"><button type="button" onclick={() => choose(onRemove)}><Icon name="trash" />Sacar del combate</button></li>
+    </ul>
+  </details>
+{/snippet}
+
+<!-- En su turno quedan a mano las opciones que en el resto viven en el menú. -->
+{#snippet extra()}
+  <div class="turn-options">
+    <button type="button" class="btn-quiet" aria-label={`Ver ficha de ${combatant.name}`} onclick={() => onViewSheet?.(combatant)}><Icon name="sheet" />Ficha</button>
+    <button type="button" class="btn-quiet" aria-label={`Condiciones de ${combatant.name}`} onclick={() => onAddCondition?.(combatant)}><Icon name="spark" />Condiciones</button>
+    <button type="button" class="btn-quiet" aria-label={`Vida y estados de ${combatant.name}`} onclick={() => onUpdateHP?.(combatant)}><Icon name="heart" />Vida y estados</button>
   </div>
-</article>
+{/snippet}
+
+<FighterRow
+  id={combatant.id}
+  name={combatant.name}
+  hero={!combatant.isNpc}
+  current={isCurrentTurn}
+  initiative={combatant.initiative}
+  armorClass={combatant.armorClass}
+  currentHp={combatant.currentHp}
+  maxHp={combatant.maxHp}
+  temporaryHp={combatant.temporaryHp}
+  down={combatant.currentHp <= 0}
+  dead={isDead}
+  hidden={combatant.hidden}
+  onOpen={() => onViewSheet?.(combatant)}
+  onLife={isDead ? undefined : toggleHealth}
+  lifeOpen={healthOpen}
+  meta={editingInitiative ? initiativeForm : undefined}
+  chips={hasChips ? chips : undefined}
+  extra={isCurrentTurn ? extra : undefined}
+  actions={isDead ? undefined : actions}
+  {menu}
+/>
 
 <style>
-  /* Deja lugar para el encabezado y la barra de turno al desplazarse hasta la tarjeta. */
-  .combatant-card { scroll-margin-top: 11rem; }
-  .is-current { box-shadow: 0 0 0 4px #daa520; }
-  .is-dead { opacity: 0.65; }
-  .quick-amount { flex: 0 0 4rem; width: 4rem; }
+  .health { display: grid; grid-template-columns: 1fr 4rem 1fr; border: 1px solid var(--rule-strong); border-radius: 0.5rem; background: var(--parchment-light); overflow: hidden; }
+  .health:focus-within { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+  .health button { min-height: 2.75rem; padding-inline: 0.75rem; font-weight: 700; transition: background-color 0.15s, color 0.15s; }
+  .health .hurt { color: var(--hurt); }
+  .health .heal { color: var(--heal); }
+  .health .hurt:not(:disabled) { background: var(--hurt); color: #fff; }
+  .health .heal:not(:disabled) { background: var(--heal); color: #fff; }
+  .health button:focus-visible { outline: 2px solid var(--gold); outline-offset: -3px; }
+  .quick-amount { width: 100%; min-width: 0; border-inline: 1px solid var(--rule); background: transparent; color: var(--ink); font-size: 1.125rem; font-weight: 700; text-align: center; outline: none; appearance: textfield; }
+  .quick-amount::placeholder { color: var(--ink-soft); font-weight: 400; }
+  .quick-amount::-webkit-inner-spin-button { appearance: none; margin: 0; }
+  @media (min-width: 768px) { .health button { min-height: 2.5rem; } }
+
+  .turn-options { display: flex; gap: 0.5rem; }
+  @media (max-width: 479px) {
+    .turn-options button { flex: 1 1 auto; padding-inline: 0.5rem; }
+    .turn-options :global(.icon) { display: none; }
+  }
+
+  .options { position: relative; }
+  .options-name { padding: 0.375rem 0.625rem; font-size: 1.25rem; font-weight: 700; }
+  .options summary { list-style: none; cursor: pointer; }
+  .options summary::-webkit-details-marker { display: none; }
+  .options ul {
+    position: fixed;
+    inset: auto 0.75rem calc(var(--campaign-nav, 0px) + 0.75rem);
+    z-index: 46;
+    padding: 0.375rem;
+    border: 1px solid var(--rule-strong);
+    border-radius: 0.625rem;
+    background: var(--parchment-light);
+    box-shadow: 0 12px 28px rgba(44, 24, 16, 0.35);
+  }
+  /* Oscurece el resto y, al tocarlo, cierra el menú: es parte del propio botón. */
+  .options[open] summary::before { content: ''; position: fixed; inset: 0; z-index: 45; background: rgba(0, 0, 0, 0.55); }
+  @media (min-width: 768px) {
+    .options-name { display: none; }
+    .options ul { position: absolute; inset: calc(100% + 0.25rem) 0 auto auto; z-index: 20; width: 15rem; }
+    .options ul.up { inset: auto 0 calc(100% + 0.25rem) auto; }
+    .options[open] summary::before { display: none; }
+  }
+  .options li button { display: flex; align-items: center; gap: 0.625rem; width: 100%; min-height: 2.75rem; padding: 0.375rem 0.625rem; border-radius: 0.375rem; text-align: left; }
+  .options li button:hover { background: rgba(44, 24, 16, 0.09); }
+  .options li button:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+  .options .danger { margin-top: 0.25rem; padding-top: 0.25rem; border-top: 1px solid var(--rule); color: var(--hurt); }
 </style>

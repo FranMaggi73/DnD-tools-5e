@@ -62,28 +62,28 @@
   }
 </script>
 
-<details class="card-parchment p-3 text-neutral">
-  <summary class="cursor-pointer font-medieval font-bold">Plantillas de encuentros ({rows.length})</summary>
-  <div class="space-y-2 mt-3">
-    <p class="text-xs">
+<details>
+  <summary class="cursor-pointer font-bold text-[#ecdcb6]">Plantillas de encuentros ({rows.length})</summary>
+  <div class="parchment-sheet p-4 space-y-3 mt-2">
+    <p>
       Las plantillas guardan las criaturas y la preparación del DM, con su vida completa. Los personajes se agregan desde la
       campaña al iniciar.
     </p>
     {#if error}<p class="text-error text-sm" role="alert">{error}</p>{/if}
-    {#if encounter}<label class="block text-sm"
+    {#if encounter}<label class="block"
         >Guardar las criaturas del encuentro<input
-          class="input input-bordered input-sm w-full"
+          class="field-ink w-full mt-1"
           bind:value={name}
           minlength="3"
           maxlength="100"
           placeholder="Nombre de la plantilla"
         /></label
       ><button
-        class="btn btn-sm"
+        class="btn-ink"
         disabled={busy || name.trim().length < 3 || !combatants.some((c) => c.type === 'creature')}
         onclick={save}>Guardar plantilla</button
       >{/if}
-    <label class="flex gap-2 items-center text-sm"
+    <label class="flex gap-2 items-center"
       ><input
         class="checkbox checkbox-sm border-neutral/70 text-primary bg-white/30 shrink-0"
         type="checkbox"
@@ -91,23 +91,16 @@
       />Tirar iniciativas al iniciar</label
     >
     {#each rows as row}<div class="flex items-center gap-2 border-t border-primary/20 pt-2">
-        <span class="text-sm flex-1">{row.name}</span><button
-          class="btn btn-xs"
+        <span class="flex-1">{row.name}</span><button
+          class="btn-quiet"
           disabled={busy || !!encounter}
           onclick={() => start(row.id)}>Iniciar</button
         ><button
-          class="btn btn-xs btn-outline text-neutral"
+          class="btn-icon"
           disabled={busy}
           aria-label={`Eliminar plantilla ${row.name}`}
           onclick={() => remove(row.id)}>✕</button
         >
-      </div>{/each}{#if !rows.length}<p class="text-sm">Todavía no hay plantillas.</p>{/if}
+      </div>{/each}{#if !rows.length}<p>Todavía no hay plantillas.</p>{/if}
   </div>
 </details>
-
-<style>
-  .input {
-    color: #f7ecd8;
-    background: #2d241c;
-  }
-</style>

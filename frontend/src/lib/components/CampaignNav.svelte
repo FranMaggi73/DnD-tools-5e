@@ -1,5 +1,6 @@
 <script lang="ts">
   import { page } from '$app/stores';
+  import Icon from './Icon.svelte';
   interface Props {
     campaignId: string;
     /** Abajo y fija en el celular; en línea dentro del encabezado en escritorio. */
@@ -8,12 +9,12 @@
 
   let { campaignId, placement }: Props = $props();
   const SECTIONS = [
-    { path: '', label: 'Inicio', icon: '🏠' },
-    { path: '/combat', label: 'Combate', icon: '⚔️' },
-    { path: '/characters', label: 'Personajes', icon: '🧙‍♂️' },
-    { path: '/library', label: 'Biblioteca', icon: '📚' },
-    { path: '/notes', label: 'Notas', icon: '📝' }
-  ];
+    { path: '', label: 'Inicio', icon: 'home' },
+    { path: '/combat', label: 'Combate', icon: 'swords' },
+    { path: '/characters', label: 'Personajes', icon: 'hero' },
+    { path: '/library', label: 'Biblioteca', icon: 'book' },
+    { path: '/notes', label: 'Notas', icon: 'quill' }
+  ] as const;
   let base = $derived(`/campaigns/${campaignId}`);
   let current = $derived($page.url.pathname.replace(/\/$/, ''));
 </script>
@@ -21,14 +22,14 @@
 <nav class={placement} aria-label="Secciones de la campaña">
   {#each SECTIONS as { path, label, icon }}
     <a href={base + path} aria-current={current === base + path ? 'page' : undefined}>
-      <span aria-hidden="true">{icon}</span>{label}
+      <Icon name={icon} />{label}
     </a>
   {/each}
 </nav>
 
 <style>
-  nav { display: flex; font-family: 'Cinzel', serif; }
-  a { color: #daa520; font-weight: 600; text-decoration: none; }
+  nav { display: flex; font-family: 'Alegreya Sans', sans-serif; }
+  a { color: var(--parchment); font-weight: 500; text-decoration: none; }
   a:focus-visible { outline: 2px solid #f5e9d0; outline-offset: -2px; }
 
   .header { gap: 0.25rem; }
@@ -38,10 +39,10 @@
     gap: 0.5rem;
     padding: 0.5rem 0.75rem;
     border-radius: 0.5rem;
-    font-size: 0.875rem;
+    font-size: 1.125rem;
   }
-  .header a:hover { background: rgba(218, 165, 32, 0.15); }
-  .header a[aria-current] { background: #daa520; color: #2c1810; }
+  .header a:hover { background: rgba(236, 220, 182, 0.12); }
+  a[aria-current], .header a[aria-current]:hover { background: var(--gold); color: var(--ink); font-weight: 700; }
 
   .bottom {
     position: fixed;
@@ -49,8 +50,8 @@
     z-index: 30;
     height: calc(3.75rem + env(safe-area-inset-bottom, 0px));
     padding-bottom: env(safe-area-inset-bottom, 0px);
-    background: #2c1810;
-    border-top: 2px solid #daa520;
+    background: var(--leather);
+    border-top: 1px solid rgba(236, 220, 182, 0.25);
   }
   .bottom a {
     flex: 1 1 0;
@@ -60,10 +61,8 @@
     align-items: center;
     justify-content: center;
     gap: 0.125rem;
-    font-size: 0.6875rem;
-    letter-spacing: -0.01em;
+    font-size: 0.8125rem;
   }
-  .bottom a span { font-size: 1.25rem; line-height: 1.2; }
-  .bottom a[aria-current] { background: #daa520; color: #2c1810; }
+  .bottom :global(.icon) { width: 1.5rem; height: 1.5rem; }
   @media (min-width: 1024px) { .bottom { display: none; } }
 </style>

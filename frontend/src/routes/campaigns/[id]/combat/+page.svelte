@@ -14,6 +14,7 @@
   import type { Campaign, Encounter, Combatant, Character } from '$lib/types';
   import CombatantCard from '$lib/components/CombatantCard.svelte';
   import TurnBar from '$lib/components/TurnBar.svelte';
+  import Icon from '$lib/components/Icon.svelte';
   import AddCombatantModal from '$lib/components/AddCombatantModal.svelte';
   import HPModal from '$lib/components/HPModal.svelte';
   import ConditionModal from '$lib/components/ConditionModal.svelte';
@@ -348,7 +349,7 @@
   // El DM también puede tener personaje, pero el aviso de turno es para los jugadores.
   let myTurn = $derived(!isDM && !!myCharacter && !!currentTurnCombatant && currentTurnCombatant.characterId === myCharacter.id);
   $effect(() => {
-    headerTitle.set(myTurn ? '⚔️ ¡Es tu turno!' : 'Combate');
+    headerTitle.set(myTurn ? '¡Es tu turno!' : 'Combate');
   });
 
   // Al cambiar el turno, la tarjeta activa queda a la vista. No se mueve al abrir la pantalla.
@@ -369,7 +370,7 @@
   });
 </script>
 
-<div class="min-h-screen flex flex-col">
+<div class="ui-text min-h-screen flex flex-col">
   {#if error}
     <div class="fixed inset-x-3 top-16 lg:top-24 z-40 mx-auto max-w-xl" role="alert">
       <div class="alert alert-error flex justify-between items-center shadow-xl">
@@ -379,12 +380,7 @@
     </div>
   {/if}
 
-  {#if !loading && (myCharacter || (isDM && !encounter))}<div class="p-3 space-y-3">
-      {#if myCharacter}<button class="btn btn-sm btn-dnd" onclick={() => (showOwnSheet = true)}
-          >📋 Ver mi ficha · {myCharacter.name}</button
-        >{/if}
-      {#if isDM && !encounter}<EncounterTemplates {campaignId} {encounter} {combatants} />{/if}
-    </div>{/if}
+  {#if !loading && isDM && !encounter}<div class="w-full max-w-6xl mx-auto px-3 sm:px-4 pt-3"><EncounterTemplates {campaignId} {encounter} {combatants} /></div>{/if}
   <div class="flex flex-1">
     <div class="flex-1 min-w-0">
       {#if loading}
@@ -393,48 +389,34 @@
         </div>
       {:else if !encounter}
         <div class="flex items-center justify-center h-full p-4">
-          <div class="card-parchment max-w-2xl w-full p-5 sm:p-12 corner-ornament text-center">
-            <div class="text-6xl mb-4">⚔️</div>
-            <h2 class="text-3xl font-medieval text-neutral mb-4">No hay combate activo</h2>
-            <p class="text-neutral/80 font-body mb-6">
+          <div class="parchment-sheet max-w-xl w-full p-6 sm:p-10 text-center">
+            <Icon name="swords" class="mx-auto mb-3 text-5xl" />
+            <h2 class="text-2xl sm:text-3xl font-medieval font-bold mb-3">No hay combate activo</h2>
+            <p class="mb-6">
               {isDM ? 'Iniciá un encuentro y sumá al grupo y a las criaturas.' : 'Cuando el DM inicie un encuentro, va a aparecer acá.'}
             </p>
-
-            {#if isDM}
-              <button onclick={() => (showCreateEncounterModal = true)} class="btn btn-dnd btn-lg">
-                <span class="text-2xl">⚔️</span>
-                Iniciar Encuentro
-              </button>
-            {/if}
+            <div class="flex flex-wrap justify-center gap-3">
+              {#if isDM}<button onclick={() => (showCreateEncounterModal = true)} class="btn-ink">Iniciar encuentro</button>{/if}
+              {#if myCharacter}<button class="btn-quiet" onclick={() => (showOwnSheet = true)}><Icon name="sheet" />Mi ficha</button>{/if}
+            </div>
           </div>
         </div>
       {:else}
-        <div class="p-3 sm:p-4 max-w-5xl mx-auto">
+        <div class="p-3 sm:p-4 max-w-6xl mx-auto">
           <!-- HEADER DEL ENCUENTRO -->
-          <div class="card-parchment mb-3 corner-ornament">
-            <div class="card-body p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <!-- Nombre y badges -->
-              <div class="flex-1 flex flex-col sm:flex-row sm:items-center sm:gap-4 flex-wrap">
-                <h2 class="text-2xl md:text-3xl font-medieval text-neutral mb-2 sm:mb-0">{encounter.name}</h2>
-                <div class="flex flex-wrap gap-2 mt-2 sm:mt-0">
-                  <div class="badge bg-info/30 border-info/50 text-neutral badge-md">👥 {combatantCount} {combatantCount === 1 ? 'combatiente' : 'combatientes'}</div>
-                </div>
-              </div>
-
-              <!-- BOTONES DM -->
+          <div class="encounter-header">
+            <div class="min-w-0 basis-60 grow">
+              <h2>{encounter.name}</h2>
+              <p>{combatantCount} {combatantCount === 1 ? 'combatiente' : 'combatientes'}</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              {#if myCharacter}<button class="btn-quiet" onclick={() => (showOwnSheet = true)}><Icon name="sheet" />Mi ficha</button>{/if}
               {#if isDM}
-                <div class="flex flex-wrap gap-2 mt-1 lg:mt-0 w-full sm:w-auto">
-                  <button
-                    class="btn btn-dnd btn-sm gap-2 flex-1 sm:flex-none"
-                    onclick={() => (showAddCombatantModal = true)}
-                  >
-                    <span class="text-lg">➕</span> Agregar
-                  </button>
-                  <button class="btn btn-outline btn-sm flex-1 sm:flex-none" onclick={endEncounter}> 🏁 Finalizar </button>
-                </div>
+                <button class="btn-quiet" onclick={() => (showAddCombatantModal = true)}><Icon name="plus" />Agregar</button>
+                {#if combatants.length}<button class="btn-icon" title="Volver a la ronda 1" aria-label="Volver a la ronda 1, desde la iniciativa más alta" disabled={processing} onclick={restartTurns}><Icon name="restart" /></button>{/if}
+                <button class="btn-quiet" onclick={endEncounter}><Icon name="flag" />Finalizar</button>
               {/if}
             </div>
-
           </div>
 
           <!-- TURNO ACTUAL: queda fijo arriba mientras se recorren los combatientes. -->
@@ -449,31 +431,28 @@
               canAdvance={!!isDM}
               busy={processing}
               onNext={nextTurn}
-              onRestart={restartTurns}
             />
           {/if}
 
           <!-- COMBATIENTES -->
-          {#if !isDM}<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+          {#if !isDM}<ol class="parchment-sheet" aria-label="Combatientes por orden de iniciativa">
               {#each publicCombatants as fighter (fighter.id)}<PublicCombatCard
                   {fighter}
                   current={fighter.id === encounter.activeCombatantId}
                   canViewSheet={!!myCharacter && fighter.characterId === myCharacter.id}
                   onViewSheet={() => (showOwnSheet = true)}
-                />{/each}{#if !publicCombatants.length}<div class="card-parchment p-4 text-neutral">
+                />{/each}{#if !publicCombatants.length}<li class="p-4">
                   No hay combatientes visibles. El DM puede abrir Combate para actualizar la vista compartida.
-                </div>{/if}
-            </div>
+                </li>{/if}
+            </ol>
           {:else if combatants.length === 0}
-            <div class="card-parchment p-12 text-center">
-              <div class="text-4xl mb-3">🎲</div>
-              <p class="text-xl font-medieval text-neutral mb-2">Sin combatientes</p>
-              <p class="text-neutral/70 font-body">
-                Sumá al grupo y a las criaturas con «Agregar».
-              </p>
+            <div class="parchment-sheet p-8 text-center">
+              <p class="text-xl font-bold">Todavía no hay combatientes</p>
+              <p class="mb-4">Sumá al grupo y a las criaturas.</p>
+              <button class="btn-ink" onclick={() => (showAddCombatantModal = true)}><Icon name="plus" />Agregar</button>
             </div>
           {:else}
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-4">
+            <ol class="parchment-sheet" aria-label="Combatientes por orden de iniciativa">
               {#each combatants as combatant, index (combatant.id)}
                 <CombatantCard
                   {combatant}
@@ -488,16 +467,16 @@
                   onRemove={handleRemoveCombatant}
                 />
               {/each}
-            </div>
+            </ol>
           {/if}
         </div>
       {/if}
     </div>
   </div>
   <!-- Con un combate en curso, las plantillas quedan abajo: arriba va lo que se usa en cada turno. -->
-  {#if !loading && isDM && encounter}<div class="w-full max-w-5xl mx-auto px-3 sm:px-4 pt-3"><EncounterTemplates {campaignId} {encounter} {combatants} /></div>{/if}
-  {#if !loading}<details class="w-full max-w-5xl mx-auto px-3 sm:px-4 py-3" ontoggle={(event) => (activityOpen = event.currentTarget.open)}>
-      <summary class="cursor-pointer font-medieval text-secondary">Bitácora de la campaña</summary
+  {#if !loading && isDM && encounter}<div class="w-full max-w-6xl mx-auto px-3 sm:px-4 pt-3"><EncounterTemplates {campaignId} {encounter} {combatants} /></div>{/if}
+  {#if !loading}<details class="w-full max-w-6xl mx-auto px-3 sm:px-4 py-3" ontoggle={(event) => (activityOpen = event.currentTarget.open)}>
+      <summary class="cursor-pointer font-bold text-[#ecdcb6]">Bitácora de la campaña</summary
       >{#if activityOpen}<ActivityPanel {campaignId} isDM={!!isDM} />{/if}
     </details>{/if}
 </div>
@@ -609,3 +588,8 @@
     onClose={() => (showOwnSheet = false)}
   />
 {/if}
+
+<style>
+  .encounter-header { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem; padding-inline: 0.25rem; color: var(--parchment); }
+  .encounter-header h2 { font-size: clamp(1.375rem, 5vw, 2rem); font-weight: 600; line-height: 1.2; overflow-wrap: break-word; }
+</style>

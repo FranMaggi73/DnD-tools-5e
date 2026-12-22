@@ -111,7 +111,7 @@
         {/if}
 
         <!-- Title - Solo visible en móvil -->
-        <h1 class="lg:hidden truncate min-w-0 text-sm sm:text-lg font-medieval text-secondary hover:text-accent sm:max-w-xs">
+        <h1 class="lg:hidden truncate min-w-0 text-base sm:text-lg font-medieval font-semibold text-[#ecdcb6] sm:max-w-xs">
           {$headerTitle}
         </h1>
       </div>
@@ -134,7 +134,7 @@
           <div class="dropdown dropdown-end">
             <label 
               tabindex="0" 
-              class="btn btn-ghost btn-circle avatar ring-2 ring-secondary ring-offset-2 ring-offset-neutral"
+              class="btn btn-ghost btn-circle avatar"
             >
               <div class="w-8 h-8 sm:w-9 sm:h-9 lg:w-10 lg:h-10 rounded-full">
                 <Avatar src={$userStore?.photoURL} name={$userStore?.displayName} />
