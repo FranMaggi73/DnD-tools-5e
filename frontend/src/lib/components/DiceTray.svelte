@@ -105,7 +105,7 @@
     <button type="button" class="dice-toast ui-text" class:mine={toast.mine} onclick={() => (toast = null)} aria-label="Cerrar resultado">
       <span class="font-bold text-xl flex items-center justify-center gap-2"><Icon name="d20" />{toast.title}</span>
       <span class="block break-words">{toast.text}</span>
-      {#if toast.mine && dice.error}<span class="text-xs block mt-1">{dice.error}</span>{/if}
+      {#if toast.mine && dice.error}<span class="block mt-1">{dice.error}</span>{/if}
     </button>
   {/key}
 {/if}
@@ -123,7 +123,7 @@
 {#if dice.open}
   <section id="dice-tray" class="dice-tray ui-text" aria-label="Dados">
     <header class="flex items-center justify-between">
-      <h2 class="font-medieval font-bold text-lg">Dados</h2>
+      <h2 class="text-lg">Dados</h2>
       <button type="button" class="btn-icon" aria-label="Cerrar" onclick={() => (dice.open = false)}><Icon name="close" /></button>
     </header>
     <div class="grid grid-cols-3 gap-1" role="group" aria-label="Modo para el d20">
@@ -151,16 +151,16 @@
     <label class="flex items-center gap-2 cursor-pointer">
       <input
         type="checkbox"
-        class="checkbox checkbox-sm border-neutral/70 bg-white/30"
+        class="checkbox"
         checked={dice.share}
         onchange={(event) => setSharing(event.currentTarget.checked)}
       />
       Mostrar mis tiradas a la mesa
     </label>
-    <div class="min-h-0 overflow-y-auto border-t border-primary/30 pt-2">
+    <div class="min-h-0 overflow-y-auto border-t border-ink/20 pt-2">
       <h3 class="ui-text font-bold mb-1">Últimas tiradas de la mesa</h3>
       {#each table as entry (entry.id)}
-        <p class="break-words py-1 border-b border-primary/15">
+        <p class="break-words py-1 border-b border-ink/20">
           <strong>{members.length ? activityAuthor(entry, members) : '…'}</strong> · {entry.message.slice(ROLL_PREFIX.length)}
         </p>
       {:else}

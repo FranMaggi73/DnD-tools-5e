@@ -14,6 +14,7 @@
   import type { Campaign, Encounter, Combatant, Character } from '$lib/types';
   import CombatantCard from '$lib/components/CombatantCard.svelte';
   import TurnBar from '$lib/components/TurnBar.svelte';
+  import Dialog from '$lib/components/Dialog.svelte';
   import Icon from '$lib/components/Icon.svelte';
   import AddCombatantModal from '$lib/components/AddCombatantModal.svelte';
   import HPModal from '$lib/components/HPModal.svelte';
@@ -373,9 +374,9 @@
 <div class="ui-text min-h-screen flex flex-col">
   {#if error}
     <div class="fixed inset-x-3 top-16 lg:top-24 z-40 mx-auto max-w-xl" role="alert">
-      <div class="alert alert-error flex justify-between items-center shadow-xl">
+      <div class="notice shadow-xl">
         <span>{error}</span>
-        <button class="btn btn-sm" aria-label="Cerrar aviso" onclick={() => (error = '')}>✕</button>
+        <button class="btn-icon -my-1.5 -mr-2 shrink-0" aria-label="Cerrar aviso" onclick={() => (error = '')}><Icon name="close" /></button>
       </div>
     </div>
   {/if}
@@ -391,7 +392,7 @@
         <div class="flex items-center justify-center h-full p-4">
           <div class="parchment-sheet max-w-xl w-full p-6 sm:p-10 text-center">
             <Icon name="swords" class="mx-auto mb-3 text-5xl" />
-            <h2 class="text-2xl sm:text-3xl font-medieval font-bold mb-3">No hay combate activo</h2>
+            <h1 class="text-2xl sm:text-3xl mb-3">No hay combate activo</h1>
             <p class="mb-6">
               {isDM ? 'Iniciá un encuentro y sumá al grupo y a las criaturas.' : 'Cuando el DM inicie un encuentro, va a aparecer acá.'}
             </p>
@@ -406,7 +407,7 @@
           <!-- HEADER DEL ENCUENTRO -->
           <div class="encounter-header">
             <div class="min-w-0 basis-60 grow">
-              <h2>{encounter.name}</h2>
+              <h1>{encounter.name}</h1>
               <p>{combatantCount} {combatantCount === 1 ? 'combatiente' : 'combatientes'}</p>
             </div>
             <div class="flex flex-wrap gap-2">
@@ -476,8 +477,8 @@
   <!-- Con un combate en curso, las plantillas quedan abajo: arriba va lo que se usa en cada turno. -->
   {#if !loading && isDM && encounter}<div class="w-full max-w-6xl mx-auto px-3 sm:px-4 pt-3"><EncounterTemplates {campaignId} {encounter} {combatants} /></div>{/if}
   {#if !loading}<details class="w-full max-w-6xl mx-auto px-3 sm:px-4 py-3" ontoggle={(event) => (activityOpen = event.currentTarget.open)}>
-      <summary class="cursor-pointer font-bold text-[#ecdcb6]">Bitácora de la campaña</summary
-      >{#if activityOpen}<ActivityPanel {campaignId} isDM={!!isDM} />{/if}
+      <summary class="cursor-pointer py-2.5 font-bold text-[#ecdcb6]">Bitácora de la campaña</summary
+>{#if activityOpen}<ActivityPanel {campaignId} isDM={!!isDM} />{/if}
     </details>{/if}
 </div>
 {#if visibilityCombatant}{#key visibilityCombatant.id}<CombatVisibilityModal
@@ -486,55 +487,16 @@
     />{/key}{/if}
 
 {#if showCreateEncounterModal}
-  <div class="modal modal-open z-50">
-    <div class="modal-box card-parchment border-4 border-secondary">
-      <h3 class="font-bold text-2xl font-medieval text-neutral mb-4 text-center">⚔️ Iniciar Encuentro</h3>
-
-      <div class="form-control">
-        <label class="label">
-          <span class="label-text font-medieval text-neutral text-lg">
-            Nombre del Encuentro <span class="text-error">*</span>
-          </span>
-        </label>
-        <input
-          type="text"
-          bind:value={encounterName}
-          oninput={handleEncounterInput}
-          placeholder="Ej: Emboscada de Orcos"
-          class="input input-bordered bg-[#2d241c] text-base-content
-                 {encounterValidationError && encounterTouched ? 'border-error border-2' : 'border-primary/50'} 
-                 text-lg focus:border-secondary focus:outline-none focus:ring-2 focus:ring-secondary/50"
-        />
-
-        <!-- Mostrar mensaje de error o ayuda -->
-        {#if encounterValidationError && encounterTouched}
-          <label class="label">
-            <span class="label-text-alt text-error">
-              <span class="text-lg">⚠️</span>
-              {encounterValidationError}
-            </span>
-          </label>
-        {:else}
-          <label class="label">
-            <span class="label-text-alt text-neutral/60 italic"> Nombre del encuentro (3-100 caracteres) </span>
-          </label>
-        {/if}
-      </div>
-
-      <div class="modal-action justify-center gap-4">
-        <button
-          onclick={closeEncounterModal}
-          class="btn btn-outline border-2 border-neutral text-neutral hover:bg-neutral hover:text-secondary font-medieval"
-        >
-          Cancelar
-        </button>
-        <button onclick={createEncounter} class="btn btn-dnd" disabled={!isEncounterValid}>
-          <span class="text-xl">⚔️</span>
-          Iniciar Combate
-        </button>
-      </div>
-    </div>
-  </div>
+  <Dialog title="Iniciar encuentro" size="sm" onClose={closeEncounterModal}>
+    <label class="field">Nombre del encuentro
+      <input type="text" data-autofocus bind:value={encounterName} oninput={handleEncounterInput} placeholder="Emboscada en el camino" class="input" aria-invalid={!!encounterValidationError && encounterTouched} onkeydown={(event) => { if (event.key === 'Enter' && isEncounterValid) createEncounter(); }} />
+      {#if encounterValidationError && encounterTouched}<span class="field-error">{encounterValidationError}</span>{:else}<small>Entre 3 y 100 caracteres.</small>{/if}
+    </label>
+    {#snippet footer()}
+      <button type="button" class="btn" onclick={closeEncounterModal}>Cancelar</button>
+      <button type="button" class="btn btn-primary" onclick={createEncounter} disabled={!isEncounterValid}>Iniciar combate</button>
+    {/snippet}
+  </Dialog>
 {/if}
 
 <HPModal
@@ -591,5 +553,5 @@
 
 <style>
   .encounter-header { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem; padding-inline: 0.25rem; color: var(--parchment); }
-  .encounter-header h2 { font-size: clamp(1.375rem, 5vw, 2rem); font-weight: 600; line-height: 1.2; overflow-wrap: break-word; }
+  .encounter-header h1 { font-size: clamp(1.375rem, 5vw, 2rem); font-weight: 600; line-height: 1.2; overflow-wrap: break-word; }
 </style>

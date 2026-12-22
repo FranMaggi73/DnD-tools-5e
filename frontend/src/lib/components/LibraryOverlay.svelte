@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Dialog from './Dialog.svelte';
   import LibraryPanel from './LibraryPanel.svelte';
   interface Props {
     onClose?: () => void;
@@ -7,12 +8,4 @@
   let { onClose }: Props = $props();
 </script>
 
-<div class="modal modal-open z-[90]" role="dialog" aria-modal="true" aria-label="Biblioteca de consulta">
-  <div class="card-parchment w-full max-w-3xl max-h-[92dvh] min-h-0 flex flex-col border-2 border-secondary">
-    <header class="flex gap-2 items-center p-3 border-b border-secondary text-neutral">
-      <h2 class="font-medieval text-lg flex-1">Biblioteca de consulta</h2>
-      <button class="btn btn-sm" onclick={() => onClose?.()}>Volver a la ficha</button>
-    </header>
-    <div class="overflow-y-auto min-h-0 p-3"><LibraryPanel /></div>
-  </div>
-</div>
+<Dialog title="Biblioteca de consulta" size="lg" tall layer={90} closeOnBackdrop {onClose}><LibraryPanel /></Dialog>

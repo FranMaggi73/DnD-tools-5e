@@ -2,6 +2,7 @@
   import { untrack } from 'svelte';
   import { api } from '$lib/api/api';
   import type { Combatant } from '$lib/types';
+  import Dialog from './Dialog.svelte';
   interface Props {
     fighter: Combatant;
     onClose?: () => void;
@@ -29,37 +30,15 @@
   }
 </script>
 
-<div class="modal modal-open z-50" role="dialog" aria-modal="true" aria-label="Preparación privada del combatiente">
-  <div class="card-parchment p-4 border-2 border-secondary w-full max-w-lg max-h-[90dvh] overflow-y-auto text-neutral space-y-3">
-    <h3 class="font-medieval text-xl">{fighter.name} · Preparación del DM</h3>
-    <label class="flex items-center gap-2 text-sm"
-      ><input
-        class="checkbox checkbox-sm border-neutral/70 text-primary bg-white/30 shrink-0"
-        type="checkbox"
-        bind:checked={hidden}
-      />Ocultar al combatiente a los jugadores</label
-    ><label class="flex items-center gap-2 text-sm"
-      ><input
-        class="checkbox checkbox-sm border-neutral/70 text-primary bg-white/30 shrink-0"
-        type="checkbox"
-        bind:checked={hideStats}
-      />Reservar vida exacta y CA</label
-    ><label class="block text-sm"
-      >Notas privadas del DM<textarea class="textarea textarea-bordered w-full" maxlength="4000" bind:value={notes}></textarea></label
-    >{#if error}<p role="alert" class="text-error">{error}</p>{/if}
-    <div class="flex gap-2">
-      <button class="btn btn-sm" disabled={busy} onclick={save}>{busy ? 'Guardando…' : 'Guardar'}</button><button
-        class="btn btn-sm"
-        disabled={busy}
-        onclick={() => onClose?.()}>Cerrar</button
-      >
-    </div>
+<Dialog title={fighter.name} subtitle="Visibilidad y notas. Los jugadores no ven esta ventana." size="sm" {busy} {onClose}>
+  <div class="space-y-4">
+    <label class="flex items-start gap-2.5"><input class="checkbox" type="checkbox" bind:checked={hidden} /><span>Ocultar a los jugadores<span class="block text-ink-soft">No aparece en su lista de combate.</span></span></label>
+    <label class="flex items-start gap-2.5"><input class="checkbox" type="checkbox" bind:checked={hideStats} /><span>Reservar la vida y la CA<span class="block text-ink-soft">Lo ven, pero sin los números.</span></span></label>
+    <label class="field">Notas privadas<textarea class="textarea" rows="4" maxlength="4000" bind:value={notes}></textarea></label>
+    {#if error}<p role="alert" class="notice">{error}</p>{/if}
   </div>
-</div>
-
-<style>
-  .textarea {
-    color: #f7ecd8;
-    background: #2d241c;
-  }
-</style>
+  {#snippet footer()}
+    <button type="button" class="btn" disabled={busy} onclick={() => onClose?.()}>Cancelar</button>
+    <button type="button" class="btn btn-primary" disabled={busy} onclick={save}>{busy ? 'Guardando…' : 'Guardar'}</button>
+  {/snippet}
+</Dialog>

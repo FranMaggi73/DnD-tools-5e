@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from './Icon.svelte';
   import LibraryOverlay from './LibraryOverlay.svelte';
   let libraryOpen = $state(false);
   import { onDestroy } from 'svelte';
@@ -23,6 +24,7 @@
     value = $bindable({ key: '', name: '' }),
     onChoose
   }: Props = $props();
+  const fieldId = $props.id();
   function statusLabel(value = '') {
     return (
       ({ official: 'Oficial', playtest: 'Pruebas', homebrew: 'Homebrew', 'third-party': 'Terceros' } as Record<string, string>)[
@@ -87,59 +89,36 @@
   });
 </script>
 
-<div class="space-y-2 border border-primary/30 rounded-lg p-2">
-  <button type="button" class="link text-xs float-right ml-2" onclick={() => (libraryOpen = true)}>Consultar biblioteca</button>
-  <div class="flex gap-2 items-center">
-    <span class="font-medieval font-bold flex-1">{label}</span><button
-      type="button"
-      class="btn btn-xs"
-      onclick={() => (open = !open)}>{open ? 'Cerrar' : value.key ? 'Cambiar' : 'Buscar'}</button
-    >
+<div class="space-y-2">
+  <p class="font-medium" id={fieldId}>{label}</p>
+  <div class="flex gap-2">
+    {#if value.key}
+      <p class="flex flex-1 min-w-0 items-center rounded-lg bg-ink/10 px-3 font-bold break-words">{value.name}</p>
+      <button type="button" class="btn-icon" aria-label={`Quitar ${label}`} title="Quitar" onclick={() => (value = { key: '', name: '' })}><Icon name="close" /></button>
+    {:else}
+      <input aria-label={`${label} personalizada`} class="input flex-1 min-w-0" bind:value={value.name} maxlength={type === 'class' ? 50 : 100} placeholder={open ? 'O escribí un nombre propio' : 'Buscá o escribí el nombre'} />
+    {/if}
+    <button type="button" class="btn" aria-expanded={open} aria-describedby={fieldId} onclick={() => (open = !open)}>{open ? 'Cerrar' : value.key ? 'Cambiar' : 'Buscar'}</button>
   </div>
-  {#if value.key}<p class="text-sm font-semibold">{value.name}</p>
-    <button
-      type="button"
-      class="link text-xs"
-      onclick={() => {
-        value = { key: '', name: '' };
-      }}>Quitar selección</button
-    >
-  {:else}<input
-      aria-label={`${label} personalizada`}
-      class="input input-bordered input-sm w-full"
-      bind:value={value.name}
-      maxlength={type === 'class' ? 50 : 100}
-      placeholder={open ? 'O escribí un nombre propio' : 'Tocá «Buscar» o escribí un nombre propio'}
-    />{/if}
   {#if open}
-    <input
-      aria-label={`Buscar ${label}`}
-      class="input input-bordered input-sm w-full"
-      bind:value={query}
-      placeholder="Buscar por nombre…"
-    />
-    {#if loading}<p class="text-xs" role="status">Cargando…</p>{/if}
-    {#if !loading && !rows.length && !error}<p class="text-xs">
-        No hay opciones para esta edición y selección. Podés escribir el nombre arriba.
-      </p>{/if}
-    <div class="max-h-56 overflow-y-auto space-y-1">
-      {#each rows as row}<button
-          type="button"
-          disabled={loading}
-          class="w-full text-left border border-primary/20 rounded p-2 hover:bg-primary/10"
-          onclick={() => choose(row.key)}
-          ><span class="block text-sm font-bold">{row.name}</span><span class="text-xs opacity-70"
-            >{row.sourceLabel || row.sourceKey} · {row.edition}{row.published ? ` · ${row.published.slice(0, 4)}` : ''}<br
-            />{statusLabel(row.status)} · {row.contentMode === 'open-text'
-              ? 'Texto abierto'
-              : row.contentMode === 'reference'
-                ? 'Referencia'
-                : 'Datos mecánicos'}</span
-          ></button
-        >{/each}
+    <div class="panel space-y-2">
+      <input type="search" aria-label={`Buscar ${label}`} class="input w-full" bind:value={query} placeholder="Buscar por nombre…" />
+      {#if loading}<p role="status">Cargando…</p>{/if}
+      {#if !loading && !rows.length && !error}<p>No hay opciones con esos filtros. Podés escribir el nombre arriba.</p>{/if}
+      <ul class="max-h-64 overflow-y-auto">
+        {#each rows as row}
+          <li class="border-t border-ink/20 first:border-0">
+            <button type="button" disabled={loading} class="row-button" onclick={() => choose(row.key)}>
+              <strong class="block">{row.name}</strong>
+              <span class="text-ink-soft">{row.sourceLabel || row.sourceKey}, {row.edition}. {statusLabel(row.status)}{row.contentMode === 'open-text' ? '' : row.contentMode === 'reference' ? ', solo referencia' : ', solo datos'}</span>
+            </button>
+          </li>
+        {/each}
+      </ul>
+      <button type="button" class="link" onclick={() => (libraryOpen = true)}>Consultar la biblioteca</button>
     </div>
   {/if}
-  {#if error}<p role="alert" class="text-error text-xs">{error}</p>{/if}
+  {#if error}<p role="alert" class="field-error">{error}</p>{/if}
 </div>
 
 {#if libraryOpen}<LibraryOverlay onClose={() => (libraryOpen = false)} />{/if}

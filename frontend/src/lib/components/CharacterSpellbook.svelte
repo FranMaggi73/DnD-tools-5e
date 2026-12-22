@@ -1,8 +1,9 @@
 <script lang="ts">
   import { onDestroy } from 'svelte';
+  import Icon from './Icon.svelte';
   import { catalogApi } from '$lib/api/catalog';
   import { abilities, tableAtLevel, type CharacterBuild, type CatalogSpell } from '$lib/rules/characterBuilder';
-  import { getAbilityModifier, getProficiencyBonus, type AbilityScores } from '$lib/types';
+  import { formatModifier, getAbilityModifier, getProficiencyBonus, type AbilityScores } from '$lib/types';
   interface Props {
     build: CharacterBuild;
     level?: number;
@@ -119,188 +120,103 @@
   });
 </script>
 
-<section class="space-y-3">
-  <h4 class="font-medieval font-bold text-lg">📖 Libro de hechizos</h4>
-  {#if editable}<label class="block text-sm"
-      >Característica de lanzamiento<select class="select select-bordered select-sm w-full" bind:value={build.castingAbility}
-        ><option value="none">Sin lanzamiento</option>{#each abilities as ability}<option value={ability}
-            >{abilityNames[ability]}</option
-          >{/each}</select
-      ></label
-    >{/if}
-  {#if modifier !== null}<p class="text-sm font-bold">
-      CD de salvación: {8 + getProficiencyBonus(level) + modifier} · Ataque mágico: {getProficiencyBonus(level) + modifier >= 0
-        ? '+'
-        : ''}{getProficiencyBonus(level) + modifier}
-    </p>{/if}
-  <details class="border border-primary/30 rounded p-2">
-    <summary class="cursor-pointer text-sm font-semibold">Espacios de conjuro máximos</summary>
-    {#if editable}<button type="button" class="btn btn-xs my-2" onclick={fillSlots} disabled={!build.class.key}
-        >Aplicar tabla de clase para nivel {level}</button
-      >
-      <p class="text-xs mb-2">
-        Revisá la tabla de la clase. Los espacios de pacto se guardan aparte; los lanzamientos gratuitos se anotan en Rasgos.
-      </p>{/if}
-    <div class="grid grid-cols-3 gap-2">
-      {#each build.slots as count, i}<label class="text-xs"
-          >Nivel {i + 1}{#if editable}<input
-              aria-label={`Espacios nivel ${i + 1}`}
-              type="number"
-              min="0"
-              max="20"
-              class="input input-bordered input-sm w-full"
-              bind:value={build.slots[i]}
-            />{:else}<span class="block font-bold">{count}</span>{/if}</label
-        >{/each}
-    </div>
-    <div class="grid grid-cols-2 gap-2 mt-2">
-      <label class="text-xs"
-        >Espacios de pacto<input
-          disabled={!editable}
-          class="input input-bordered input-sm w-full"
-          type="number"
-          min="0"
-          max="20"
-          bind:value={() => build.pactSlots, (value) => (build.pactSlots = value)}
-        /></label
-      ><label class="text-xs"
-        >Nivel de pacto<input
-          disabled={!editable}
-          class="input input-bordered input-sm w-full"
-          type="number"
-          min="0"
-          max="9"
-          bind:value={() => build.pactLevel, (value) => (build.pactLevel = value)}
-        /></label
-      >
-    </div>
-  </details>
-  {#if editable}
-    <div class="space-y-2 border border-primary/30 p-2 rounded">
-      <input
-        aria-label="Buscar hechizos"
-        class="input input-bordered input-sm w-full"
-        bind:value={query}
-        placeholder="Buscar hechizos por nombre en inglés…"
-      />
-      <div class="flex items-center gap-2">
-        <select aria-label="Nivel de hechizo" class="select select-bordered select-sm flex-1 min-w-0" bind:value={spellLevel}
-          ><option value={-1}>Todos los niveles</option><option value={0}>Trucos</option>{#each Array(9) as _, i}<option
-              value={i + 1}>Nivel {i + 1}</option
-            >{/each}</select
-        ><label class="text-xs flex gap-1 items-center"
-          ><input type="checkbox" class="checkbox checkbox-xs" bind:checked={onlyClass} />Solo mi clase</label
-        >
-      </div>
-      <p class="text-xs">
-        Si el catálogo no tiene lista para tu clase o el hechizo viene de una dote o especie, desmarcá «Solo mi clase».
-      </p>
-      {#if loading}<p class="text-xs" role="status">Cargando…</p>{/if}
-      <div class="max-h-48 overflow-y-auto space-y-1">
-        {#each rows as row}<button
-            type="button"
-            class="w-full text-left border border-primary/20 p-2 rounded text-sm"
-            onclick={() => preview(row.key)}
-            >{row.name}<span class="block text-xs opacity-70"
-              >{row.level === 0 ? 'Truco' : `Nivel ${row.level}`} · {row.school} · {row.sourceLabel ||
-                row.sourceKey}{row.contentMode === 'open-text' ? '' : ' · Datos mecánicos'}</span
-            ></button
-          >{/each}
-      </div>
-      {#if !loading && !rows.length}<p class="text-xs">Sin coincidencias para estos filtros.</p>{/if}
-    </div>
-    <button type="button" class="btn btn-sm btn-outline text-neutral" onclick={() => (custom = !custom)}
-      >Hechizo personalizado</button
-    >
-    {#if custom}<div class="space-y-2">
-        <input
-          aria-label="Nombre del hechizo personalizado"
-          class="input input-bordered input-sm w-full"
-          bind:value={customName}
-          maxlength="100"
-          placeholder="Nombre"
-        /><input
-          aria-label="Nivel del hechizo personalizado"
-          type="number"
-          min="0"
-          max="9"
-          bind:value={customLevel}
-          class="input input-bordered input-sm w-full"
-        /><textarea
-          aria-label="Reglas del hechizo personalizado"
-          class="textarea textarea-bordered w-full"
-          bind:value={customDesc}
-          maxlength="4000"
-          placeholder="Efecto, componentes, alcance y duración"
-></textarea><button type="button" class="btn btn-sm" disabled={!customName.trim()} onclick={addCustom}
-          >Agregar personalizado</button
-        >
-      </div>{/if}
-  {/if}
-  {#if error}<p class="text-error text-sm" role="alert">{error}</p>{/if}
-  {#if detail}<div class="rounded border border-primary/40 p-3 space-y-2">
-      <div class="flex justify-between gap-2">
-        <h5 class="font-bold">{detail.name}</h5>
-        <button aria-label="Cerrar detalle del hechizo" type="button" onclick={() => (detail = null)}>✕</button>
-      </div>
-      <a class="link text-xs" href={`/sources#${detail.catalogSource.key}`} target="_blank" rel="noreferrer"
-        >{detail.catalogSource.name} · {detail.catalogSource.edition}</a
-      >
-      <p class="text-xs">
-        {detail.school} · {detail.castingTime} · {detail.range} · {detail.duration}<br />{detail.components}{detail.concentration
-          ? ' · Concentración'
-          : ''}{detail.ritual ? ' · Ritual' : ''}
-      </p>
-      <p class="text-sm whitespace-pre-wrap break-words">{detail.desc}</p>
-      {#if detail.contentMode}<p class="text-xs">
-          Ficha de datos mecánicos. Consultá en la publicación las reglas completas, el efecto y los componentes materiales.
-        </p>{/if}{#each detail.references || [] as ref}<a
-          class="link text-xs block"
-          href={ref.url}
-          target="_blank"
-          rel="noreferrer">Ver referencia de {ref.provider}{ref.page ? ` · página ${ref.page}` : ''}</a
-        >{/each}{#if detail.higherLevel}<p class="text-sm whitespace-pre-wrap">{detail.higherLevel}</p>{/if}{#if editable}<button
-          type="button"
-          class="btn btn-sm"
-          disabled={build.spells.length >= 200 || build.spells.some((s) => s.key === detail?.slug)}
-          onclick={add}>Agregar al libro</button
-        >{/if}
-    </div>{/if}
-  {#if build.spells.some((s) => s.level > Math.max(build.pactLevel, ...build.slots.map((n, i) => (n ? i + 1 : 0))))}<p
-      class="text-xs"
-    >
-      Hay hechizos en el libro de un nivel superior a tus espacios actuales. Revisá cuáles podés preparar o lanzar y los usos
-      gratuitos de tus rasgos.
-    </p>{/if}
-  <p class="text-xs">
-    {build.spells.length} en el libro · {build.spells.filter((s) => s.prepared && s.level > 0).length} preparados · {build.spells.filter(
-      (s) => s.level === 0,
-    ).length} trucos
-  </p>
-  {#each build.spells as spell, i}<div class="border-t border-primary/20 py-2">
-      <div class="flex gap-2 items-center">
-        <button
-          type="button"
-          class="text-left flex-1 text-sm font-semibold"
-          onclick={() => (spell.key ? preview(spell.key) : undefined)}
-          >{spell.name} · {spell.level === 0 ? 'Truco' : `N${spell.level}`}</button
-        >{#if editable}<label class="flex items-center gap-1 text-xs"
-            ><input type="checkbox" class="checkbox checkbox-xs" bind:checked={spell.prepared} />Preparado</label
-          ><button
-            type="button"
-            aria-label={`Quitar ${spell.name}`}
-            onclick={() => (build.spells = build.spells.filter((_, index) => index !== i))}>✕</button
-          >{:else}<span class="badge badge-sm">{spell.prepared ? 'Preparado' : 'En el libro'}</span>{/if}
-      </div>
-      {#if !spell.key}<p class="whitespace-pre-wrap break-words text-sm">{spell.desc}</p>{/if}
-    </div>{/each}
-</section>
+<section class="space-y-4">
+  <div class="flex flex-wrap items-end gap-x-6 gap-y-3">
+    {#if editable}
+      <label class="field w-full sm:w-64">Característica de lanzamiento<select class="select" bind:value={build.castingAbility}><option value="none">Sin lanzamiento</option>{#each abilities as ability}<option value={ability}>{abilityNames[ability]}</option>{/each}</select></label>
+    {/if}
+    {#if modifier !== null}
+      <p>CD de salvación <strong class="text-xl">{8 + getProficiencyBonus(level) + modifier}</strong></p>
+      <p>Ataque mágico <strong class="text-xl">{formatModifier(getProficiencyBonus(level) + modifier)}</strong></p>
+    {/if}
+  </div>
+  {#if error}<p class="notice" role="alert">{error}</p>{/if}
 
-<style>
-  .input,
-  .select,
-  .textarea {
-    color: #f7ecd8;
-    background-color: #2d241c;
-  }
-</style>
+  <details class="fold">
+    <summary>Espacios de hechizo máximos</summary>
+    {#if editable}
+      <div class="space-y-3">
+        <button type="button" class="btn" onclick={fillSlots} disabled={!build.class.key}>Completar con la tabla de la clase, nivel {level}</button>
+        <div class="grid grid-cols-3 gap-2 sm:grid-cols-5">
+          {#each build.slots as _, i}<label class="field">Nivel {i + 1}<input aria-label={`Espacios nivel ${i + 1}`} type="number" min="0" max="20" class="input text-center" bind:value={build.slots[i]} /></label>{/each}
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <label class="field">Espacios de pacto<input class="input" type="number" min="0" max="20" bind:value={() => build.pactSlots, (value) => (build.pactSlots = value)} /></label>
+          <label class="field">Nivel de pacto<input class="input" type="number" min="0" max="9" bind:value={() => build.pactLevel, (value) => (build.pactLevel = value)} /></label>
+        </div>
+      </div>
+    {:else}
+      {const slots = $derived(build.slots.map((count, i) => ({ count, label: `Nivel ${i + 1}` })).filter((slot) => slot.count))}
+      <div>
+        {#if slots.length}<div class="figures">{#each slots as slot}<div><small>{slot.label}</small><strong>{slot.count}</strong></div>{/each}</div>{/if}
+        {#if build.pactSlots}<p>{build.pactSlots} de pacto, de nivel {build.pactLevel}.</p>{/if}
+        {#if !slots.length && !build.pactSlots}<p class="text-ink-soft">No tiene espacios cargados.</p>{/if}
+      </div>
+    {/if}
+  </details>
+
+  {#if detail}
+    <div class="panel space-y-2 bg-parchment-light">
+      <div class="flex items-start justify-between gap-2">
+        <h4 class="text-lg">{detail.name}</h4>
+        <button class="btn-icon -my-1.5" aria-label="Cerrar detalle del hechizo" type="button" onclick={() => (detail = null)}><Icon name="close" /></button>
+      </div>
+      <p>{detail.school}. {detail.castingTime}, {detail.range}, {detail.duration}. {detail.components}{detail.concentration ? '. Concentración' : ''}{detail.ritual ? '. Ritual' : ''}</p>
+      <p class="whitespace-pre-wrap break-words">{detail.desc}</p>
+      {#if detail.higherLevel}<p class="whitespace-pre-wrap">{detail.higherLevel}</p>{/if}
+      <p class="text-ink-soft"><a class="link" href={`/sources#${detail.catalogSource.key}`} target="_blank" rel="noreferrer">{detail.catalogSource.name}, {detail.catalogSource.edition}</a>{#if detail.contentMode}. Trae solo los datos; el efecto completo está en la publicación.{/if}</p>
+      {#each detail.references || [] as ref}<a class="link block" href={ref.url} target="_blank" rel="noreferrer">Consultar en {ref.provider}{ref.page ? `, página ${ref.page}` : ''}</a>{/each}
+      {#if editable}<button type="button" class="btn btn-primary" disabled={build.spells.length >= 200 || build.spells.some((s) => s.key === detail?.slug)} onclick={add}>{build.spells.some((s) => s.key === detail?.slug) ? 'Ya está en el libro' : 'Agregar al libro'}</button>{/if}
+    </div>
+  {/if}
+
+  <div class="grid gap-x-8 gap-y-5" class:md:grid-cols-2={editable}>
+    {#if editable}
+      <div class="space-y-3">
+        <h4 class="group-title mb-0">Buscar hechizos</h4>
+        <input type="search" aria-label="Buscar hechizos" class="input w-full" bind:value={query} placeholder="Nombre en inglés…" />
+        <div class="flex items-center gap-3">
+          <select aria-label="Nivel de hechizo" class="select flex-1 min-w-0" bind:value={spellLevel}><option value={-1}>Todos los niveles</option><option value={0}>Trucos</option>{#each Array(9) as _, i}<option value={i + 1}>Nivel {i + 1}</option>{/each}</select>
+          <label class="flex items-center gap-2"><input type="checkbox" class="checkbox" bind:checked={onlyClass} />Solo mi clase</label>
+        </div>
+        {#if loading}<p role="status">Cargando…</p>{/if}
+        <ul class="max-h-72 overflow-y-auto">
+          {#each rows as row}
+            <li class="border-t border-ink/20"><button type="button" class="row-button" onclick={() => preview(row.key)}><strong class="block">{row.name}</strong><span class="text-ink-soft">{row.level === 0 ? 'Truco' : `Nivel ${row.level}`}, {row.school}. {row.sourceLabel || row.sourceKey}{row.contentMode === 'open-text' ? '' : ', solo datos'}</span></button></li>
+          {/each}
+        </ul>
+        {#if !loading && !rows.length}<p>Sin coincidencias. Si viene de una dote o de la especie, desmarcá «Solo mi clase».</p>{/if}
+        <details class="fold" bind:open={custom}>
+          <summary>Escribir un hechizo propio</summary>
+          <div class="space-y-3">
+            <div class="grid grid-cols-[minmax(0,1fr)_5rem] gap-3">
+              <label class="field">Nombre<input aria-label="Nombre del hechizo personalizado" class="input" bind:value={customName} maxlength="100" /></label>
+              <label class="field">Nivel<input aria-label="Nivel del hechizo personalizado" type="number" min="0" max="9" bind:value={customLevel} class="input" /></label>
+            </div>
+            <label class="field">Reglas<textarea aria-label="Reglas del hechizo personalizado" class="textarea" rows="3" bind:value={customDesc} maxlength="4000" placeholder="Efecto, componentes, alcance y duración"></textarea></label>
+            <button type="button" class="btn" disabled={!customName.trim()} onclick={addCustom}>Agregar al libro</button>
+          </div>
+        </details>
+      </div>
+    {/if}
+    <div>
+      {#if editable}<h4 class="group-title">En el libro</h4>{/if}
+      <p class="mb-2 text-ink-soft">{build.spells.length} en total, {build.spells.filter((s) => s.prepared && s.level > 0).length} preparados y {build.spells.filter((s) => s.level === 0).length} trucos.</p>
+      {#if build.spells.some((s) => s.level > Math.max(build.pactLevel, ...build.slots.map((n, i) => (n ? i + 1 : 0))))}<p class="mb-2">Hay hechizos de un nivel más alto que tus espacios actuales.</p>{/if}
+      <ul>
+        {#each build.spells as spell, i}
+          <li class="border-t border-ink/20">
+            <div class="flex items-center gap-2">
+              <button type="button" class="row-button flex-1 min-w-0 px-0" disabled={!spell.key} onclick={() => (spell.key ? preview(spell.key) : undefined)}><strong>{spell.name}</strong> <span class="text-ink-soft">{spell.level === 0 ? 'Truco' : `Nivel ${spell.level}`}</span></button>
+              {#if editable}
+                <label class="flex min-h-11 items-center gap-2"><input type="checkbox" class="checkbox" bind:checked={spell.prepared} />Preparado</label>
+                <button type="button" class="btn-icon" aria-label={`Quitar ${spell.name}`} onclick={() => (build.spells = build.spells.filter((_, index) => index !== i))}><Icon name="close" /></button>
+              {:else if spell.prepared && spell.level}<span class="badge">Preparado</span>{/if}
+            </div>
+            {#if !spell.key && spell.desc}<p class="whitespace-pre-wrap break-words pb-2">{spell.desc}</p>{/if}
+          </li>
+        {/each}
+      </ul>
+    </div>
+  </div>
+</section>

@@ -8,8 +8,11 @@
   // Firestore real-time
   import { getFirestore, collection, query, where, onSnapshot } from 'firebase/firestore';
   import { app } from '$lib/firebase';
+  import Dialog from '$lib/components/Dialog.svelte';
+  import Icon, { type IconName } from '$lib/components/Icon.svelte';
+  import Menu from '$lib/components/Menu.svelte';
 
-  headerTitle.set('📝 Notas');
+  headerTitle.set('Notas');
 
   import { 
     validateNoteTitle, 
@@ -45,7 +48,6 @@
   let notes = $state<Note[]>([]);
   let loading = $state(true);
   let error = $state('');
-  let isAddingTag = false; 
 
   // Filtros
   let searchQuery = $state('');
@@ -56,6 +58,8 @@
   let showCreateModal = $state(false);
   let showEditModal = $state(false);
   let editingNote = $state<Note | null>(null);
+  let readingNote = $state<Note | null>(null);
+  let saving = $state(false);
 
   let form = $state({
     title: '',
@@ -72,13 +76,14 @@
   const db = getFirestore(app);
 
   // Categorías disponibles
-  const categories = [
-    { value: 'session', label: '📅 Sesión', icon: '📅' },
-    { value: 'npc', label: '👤 NPC', icon: '👤' },
-    { value: 'location', label: '🗺️ Ubicación', icon: '🗺️' },
-    { value: 'plot', label: '📖 Trama', icon: '📖' },
-    { value: 'other', label: '📝 Otro', icon: '📝' },
+  const categories: { value: string; label: string; icon: IconName }[] = [
+    { value: 'session', label: 'Sesión', icon: 'calendar' },
+    { value: 'npc', label: 'NPC', icon: 'users' },
+    { value: 'location', label: 'Lugar', icon: 'map' },
+    { value: 'plot', label: 'Trama', icon: 'book' },
+    { value: 'other', label: 'Otro', icon: 'quill' },
   ];
+  const categoryOf = (value: string) => categories.find((category) => category.value === value) ?? categories[categories.length - 1];
 
   onMount(async () => {
     await loadCampaign();
@@ -203,6 +208,8 @@
   }
 
   function openEditModal(note: Note) {
+    resetForm();
+    readingNote = null;
     editingNote = note;
     form = {
       title: note.title,
@@ -242,7 +249,7 @@
     
     // Verificar duplicado ANTES de cualquier otra validación
     if (form.tags.includes(trimmedTag)) {
-      tagError = `La etiqueta "${trimmedTag}" ya existe`;
+      tagError = `La etiqueta «${trimmedTag}» ya está`;
       tagInput = '';
       return;
     }
@@ -265,43 +272,41 @@
     tagError = '';
   }
 
-  async function handleCreate() {
-    if (!validateNoteForm()) return;
-    
-    try {
-      await api.createNote(campaignId, form);
-      showCreateModal = false;
-      resetForm();
-    } catch (err: any) {
-      error = err.message;
-    }
+  function closeForm() {
+    showCreateModal = false;
+    showEditModal = false;
+    editingNote = null;
+    error = '';
+    resetForm();
   }
 
-  async function handleUpdate() {
-    if (!editingNote || !validateNoteForm()) return;
-    
+  async function saveNote() {
+    if (saving || !validateNoteForm()) return;
+    // Lo que quedó escrito sin apretar Enter también es una etiqueta.
+    addTag();
+    if (tagError) return;
+
+    saving = true;
+    error = '';
     try {
-      await api.updateNote(editingNote.id, form);
-      showEditModal = false;
-      editingNote = null;
-      resetForm();
+      if (editingNote) await api.updateNote(editingNote.id, form);
+      else await api.createNote(campaignId, form);
+      closeForm();
     } catch (err: any) {
       error = err.message;
+    } finally {
+      saving = false;
     }
   }
 
   async function handleDelete(note: Note) {
-    if (!confirm(`¿Eliminar la nota "${note.title}"?`)) return;
+    if (!confirm(`¿Eliminar la nota «${note.title}»?`)) return;
     
     try {
       await api.deleteNote(note.id);
     } catch (err: any) {
       error = err.message;
     }
-  }
-
-  function getCategoryIcon(category: string): string {
-    return categories.find(c => c.value === category)?.icon || '📝';
   }
 
   function formatDate(dateStr: string): string {
@@ -315,9 +320,7 @@
       return date.toLocaleDateString('es', { 
         day: '2-digit', 
         month: 'short', 
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit'
+        year: 'numeric'
       });
     } catch (err) {
       console.error('Error formateando fecha:', err);
@@ -360,577 +363,111 @@
   );
 </script>
 
-<div class="min-h-screen p-3 md:p-6">
-  <div class="container mx-auto max-w-7xl">
-    
-    <!-- Header -->
-    <div class="mb-6">
-      <div class="relative">
-        <button 
-          onclick={openCreateModal}
-          class="btn btn-dnd hidden sm:block absolute right-0 top-0"
-        >
-          <span class="text-xl">➕</span>
-          Nueva Nota
-        </button>
-        
-        <div class="text-center">
-          <h1 class="text-2xl md:text-4xl font-bold text-secondary title-ornament">
-            📝 Notas
-          </h1>
-          <p class="text-base-content/70 font-body italic mt-2">
-            {isDM ? 'Gestiona tus notas personales y compartidas' : 'Tus notas personales de aventurero'}
-          </p>
-        </div>
-      </div>
-      
-      <div class="flex justify-center mt-4 sm:hidden">
-        <button 
-          onclick={openCreateModal}
-          class="btn btn-dnd"
-        >
-          <span class="text-xl">➕</span>
-          Nueva Nota
-        </button>
-      </div>
-    </div>
+{#snippet noteInfo(note: Note)}
+  <span class="text-ink-soft">{categoryOf(note.category).label}, {formatDate(note.updatedAt)}{note.authorId === $userStore?.uid ? '' : `, de ${note.authorName}`}</span>
+{/snippet}
 
-    {#if error}
-      <div class="alert alert-error mb-6">
-        <span>{error}</span>
-        <button class="btn btn-sm" onclick={() => error = ''}>✕</button>
-      </div>
-    {/if}
-
-    {#if loading}
-      <div class="flex justify-center py-20">
-        <span class="loading loading-spinner loading-lg text-secondary"></span>
-      </div>
-    {:else}
-      
-      <!-- Filtros -->
-      <div class="card-parchment p-4 mb-6">
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-          
-          <div class="form-control">
-            <label class="label">
-              <span class="label-text font-medieval text-neutral">🔍 Buscar</span>
-            </label>
-            <input 
-              type="text" 
-              bind:value={searchQuery}
-              placeholder="Título, contenido o etiquetas..."
-              class="input input-bordered bg-[#2d241c] text-base-content border-primary/50"
-            />
-          </div>
-
-          <div class="form-control">
-            <label class="label">
-              <span class="label-text font-medieval text-neutral">Categoría</span>
-            </label>
-            <select 
-              bind:value={filterCategory}
-              class="select select-bordered bg-[#2d241c] text-base-content border-primary/50"
-            >
-              <option value="all">Todas</option>
-              {#each categories as cat}
-                <option value={cat.value}>{cat.label}</option>
-              {/each}
-            </select>
-          </div>
-
-          <div class="form-control">
-            <label class="label">
-              <span class="label-text font-medieval text-neutral">Tipo</span>
-            </label>
-            <select 
-              bind:value={filterShared}
-              class="select select-bordered bg-[#2d241c] text-base-content border-primary/50"
-            >
-              <option value="all">Todas</option>
-              <option value="personal">Personales</option>
-              <option value="shared">Compartidas</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="mt-3 text-sm text-neutral/60 font-body text-center">
-          Mostrando {filteredNotes.length} de {notes.length} notas
-        </div>
-      </div>
-
-      <!-- Grid de Notas -->
-      {#if filteredNotes.length === 0}
-        <div class="card-parchment p-12 text-center">
-          <div class="text-6xl mb-4">📝</div>
-          <h3 class="text-2xl font-medieval text-neutral mb-2">
-            {notes.length === 0 ? 'Sin notas aún' : 'No se encontraron notas'}
-          </h3>
-          <p class="text-neutral/70 font-body">
-            {notes.length === 0 
-              ? 'Crea tu primera nota para comenzar' 
-              : 'Intenta ajustar los filtros de búsqueda'}
-          </p>
-        </div>
-      {:else}
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {#each filteredNotes as note}
-            <div class="card-parchment corner-ornament hover:shadow-xl transition-all">
-              <div class="card-body p-4">
-                
-                <div class="flex items-start justify-between mb-2">
-                  <div class="flex items-center gap-2 flex-1 min-w-0">
-                    <span class="text-2xl">{getCategoryIcon(note.category)}</span>
-                    <h3 class="font-medieval text-lg text-neutral font-bold truncate">
-                      {note.title}
-                    </h3>
-                  </div>
-                  
-                  <!-- Solo el autor puede cambiarla: es lo mismo que exigen las reglas de Firestore -->
-                  {#if note.authorId === $userStore?.uid}
-                    <div class="dropdown dropdown-end flex-shrink-0">
-                      <label tabindex="0" class="btn btn-ghost btn-xs btn-circle">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" />
-                        </svg>
-                      </label>
-                      <ul tabindex="0" class="dropdown-content z-[1] menu p-2 shadow bg-neutral rounded-box w-40 border-2 border-secondary">
-                        <li><a onclick={() => openEditModal(note)} class="text-secondary">✏️ Editar</a></li>
-                        <li><a onclick={() => handleDelete(note)} class="text-error">🗑️ Eliminar</a></li>
-                      </ul>
-                    </div>
-                  {/if}
-                </div>
-
-                <div class="flex flex-wrap gap-1 mb-3">
-                  {#if note.isShared}
-                    <div class="badge badge-success badge-sm">🌐 Compartida</div>
-                  {:else}
-                    <div class="badge badge-info badge-sm">🔒 Personal</div>
-                  {/if}
-                  
-                  {#if note.authorId !== $userStore?.uid}
-                    <div class="badge badge-warning badge-sm">👑 DM</div>
-                  {/if}
-                </div>
-
-                <div class="text-sm text-neutral/80 font-body mb-3 line-clamp-3">
-                  {note.content || 'Sin contenido'}
-                </div>
-
-                {#if note.tags && note.tags.length > 0}
-                  <div class="flex flex-wrap gap-1 mb-3">
-                    {#each note.tags.slice(0, 3) as tag}
-                      <div class="badge badge-outline badge-xs">{tag}</div>
-                    {/each}
-                    {#if note.tags.length > 3}
-                      <div class="badge badge-outline badge-xs">+{note.tags.length - 3}</div>
-                    {/if}
-                  </div>
-                {/if}
-
-                <div class="text-xs text-neutral/60 font-body">
-                  <div>✍️ {note.authorName}</div>
-                  <div>🕐 {formatDate(note.updatedAt)}</div>
-                </div>
-              </div>
-            </div>
-          {/each}
-        </div>
-      {/if}
-    {/if}
+<div class="mx-auto max-w-5xl p-3 sm:p-6">
+  <div class="page-head">
+    <h1>Notas</h1>
+    <button type="button" onclick={openCreateModal} class="btn-gold"><Icon name="plus" />Nueva nota</button>
   </div>
+  {#if error && !showCreateModal && !showEditModal}<p class="notice mb-4" role="alert">{error}<button type="button" class="btn-icon -my-1.5 -mr-2 shrink-0" aria-label="Cerrar aviso" onclick={() => (error = '')}><Icon name="close" /></button></p>{/if}
+
+  {#if loading}
+    <p class="flex items-center justify-center gap-3 py-20" role="status"><span class="loading loading-spinner loading-md"></span>Cargando notas…</p>
+  {:else if !notes.length}
+    <div class="parchment-sheet mx-auto max-w-xl p-6 text-center sm:p-10">
+      <Icon name="quill" class="mx-auto mb-3 text-5xl" />
+      <h2 class="mb-2 text-2xl">Todavía no hay notas</h2>
+      <p>{isDM ? 'Son privadas hasta que elijas compartirlas con los jugadores.' : 'Las tuyas son privadas. Acá también vas a ver las que comparta el DM.'}</p>
+    </div>
+  {:else}
+    <div class="parchment-sheet">
+      <div class="flex flex-wrap gap-2 p-3 sm:p-4">
+        <input type="search" bind:value={searchQuery} aria-label="Buscar notas" placeholder="Buscar notas…" class="input flex-[2] min-w-48" />
+        <select bind:value={filterCategory} aria-label="Categoría" class="select flex-1 min-w-32"><option value="all">Todas las categorías</option>{#each categories as category}<option value={category.value}>{category.label}</option>{/each}</select>
+        <select bind:value={filterShared} aria-label="Quién las ve" class="select flex-1 min-w-32"><option value="all">Privadas y compartidas</option><option value="personal">Privadas</option><option value="shared">Compartidas</option></select>
+      </div>
+      <ul class="px-1 pb-1 sm:px-2 sm:pb-2">
+        {#each filteredNotes as note (note.id)}
+          <li class="flex items-start gap-1 border-t border-ink/20 py-1">
+            <button type="button" class="row-button flex min-w-0 flex-1 gap-3" onclick={() => (readingNote = note)}>
+              <Icon name={categoryOf(note.category).icon} class="mt-0.5 text-xl" />
+              <span class="min-w-0 flex-1">
+                <strong class="text-lg leading-tight break-words">{note.title}</strong>{#if note.isShared} <span class="badge ml-1 align-text-bottom">Compartida</span>{/if}
+                {#if note.content}<span class="line-clamp-2 break-words">{note.content}</span>{/if}
+                <span class="block">{@render noteInfo(note)}{#if note.tags?.length}<span class="text-ink-soft">. {note.tags.map((tag) => `#${tag}`).join(' ')}</span>{/if}</span>
+              </span>
+            </button>
+            <!-- Solo el autor puede cambiarla: es lo mismo que exigen las reglas de Firestore -->
+            {#if note.authorId === $userStore?.uid}
+              <Menu label={`Opciones de ${note.title}`}>
+                <button type="button" onclick={() => openEditModal(note)}><Icon name="edit" />Editar</button>
+                <button type="button" class="danger" onclick={() => handleDelete(note)}><Icon name="trash" />Eliminar</button>
+              </Menu>
+            {/if}
+          </li>
+        {:else}<li class="border-t border-ink/20 px-3 py-6 text-center">Ninguna nota coincide con esa búsqueda.</li>{/each}
+      </ul>
+    </div>
+  {/if}
 </div>
 
-<!-- Modal Crear Nota -->
-{#if showCreateModal}
-  <div 
-    class="modal modal-open z-50" 
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="create-note-title"
-    onclick={() => { showCreateModal = false; resetForm(); }}
-    onkeydown={(e) => e.key === 'Escape' && (showCreateModal = false, resetForm())}
-  >
-    <div 
-      class="card-parchment border-2 sm:border-4 border-secondary 
-             w-[95vw] sm:w-[90vw] md:w-3/4 lg:w-2/3 xl:w-1/2 max-w-3xl 
-             relative max-h-[92vh] flex flex-col m-2 sm:m-4"
-      onclick={(event) => event.stopPropagation()}
-    >
-      
-      <div class="p-3 sm:p-4 md:p-5 border-b-2 border-secondary flex-shrink-0 bg-gradient-to-b from-[#f4e4c1] to-transparent">
-        <button 
-          class="btn btn-xs sm:btn-sm btn-circle btn-ghost absolute right-2 top-2 hover:bg-error/20" 
-          onclick={() => { showCreateModal = false; resetForm(); }}
-          aria-label="Cerrar modal"
-        >✕</button>
-        
-        <h3 
-          id="create-note-title"
-          class="font-bold text-xl sm:text-2xl md:text-3xl font-medieval text-neutral text-center pr-8"
-        >
-          ✨ Nueva Nota
-        </h3>
-      </div>
-      <div class="flex-1 overflow-y-auto p-3 sm:p-4 md:p-5 space-y-3 sm:space-y-4 custom-scrollbar">
-        
-        <div class="form-control">
-          <label class="label pb-1">
-            <span class="label-text font-medieval text-neutral text-sm sm:text-base md:text-lg">
-              Título <span class="text-error">*</span>
-            </span>
-          </label>
-          <input 
-            type="text" 
-            bind:value={form.title}
-            onblur={() => handleBlur('title')}
-            placeholder="Ej: Encuentro con el dragón rojo"
-            class="input input-sm sm:input-md input-bordered bg-[#2d241c] text-base-content border-primary/50 
-                   focus:border-secondary focus:outline-none focus:ring-2 focus:ring-secondary/50
-                   {validationErrors.title ? 'border-error' : ''}"
-            required
-            autofocus
-          />
-          {#if validationErrors.title}
-            <label class="label">
-              <span class="label-text-alt text-error">{validationErrors.title}</span>
-            </label>
-          {/if}
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
-          <div class="form-control">
-            <label class="label pb-1">
-              <span class="label-text font-medieval text-neutral text-sm sm:text-base">Categoría</span>
-            </label>
-            <select 
-              bind:value={form.category}
-              class="select select-sm sm:select-md select-bordered bg-[#2d241c] text-base-content border-primary/50
-                     focus:border-secondary focus:outline-none focus:ring-2 focus:ring-secondary/50"
-            >
-              {#each categories as cat}
-                <option value={cat.value}>{cat.label}</option>
-              {/each}
-            </select>
-          </div>
-
-          {#if isDM}
-            <div class="form-control justify-center">
-              <label class="label cursor-pointer justify-start gap-2 sm:gap-3 pb-1">
-                <input 
-                  type="checkbox" 
-                  bind:checked={form.isShared}
-                  class="checkbox checkbox-secondary checkbox-sm sm:checkbox-md"
-                />
-                <div class="flex flex-col">
-                  <span class="label-text font-medieval text-neutral text-sm sm:text-base">
-                    🌐 Compartir con jugadores
-                  </span>
-                  <span class="label-text-alt text-neutral/60 italic text-xs">
-                    Los jugadores podrán ver esta nota
-                  </span>
-                </div>
-              </label>
-            </div>
-          {/if}
-        </div>
-
-        <div class="form-control">
-          <label class="label pb-1">
-            <span class="label-text font-medieval text-neutral text-sm sm:text-base md:text-lg">Contenido</span>
-          </label>
-          <textarea 
-            bind:value={form.content}
-            onblur={() => handleBlur('content')}
-            placeholder="Escribe aquí el contenido de tu nota..."
-            class="textarea textarea-sm sm:textarea-md textarea-bordered bg-[#2d241c] text-base-content border-primary/50 
-                   h-32 sm:h-40 md:h-48 resize-none
-                   focus:border-secondary focus:outline-none focus:ring-2 focus:ring-secondary/50
-                   {validationErrors.content ? 'border-error' : ''}"
-          ></textarea>
-          {#if validationErrors.content}
-            <label class="label">
-              <span class="label-text-alt text-error">{validationErrors.content}</span>
-            </label>
-          {:else}
-            <label class="label pt-1">
-              <span class="label-text-alt text-neutral/60 italic text-xs">
-                Puedes usar este espacio para escribir detalles extensos
-              </span>
-            </label>
-          {/if}
-        </div>
-
-        <div class="form-control">
-          <label class="label pb-1">
-            <span class="label-text font-medieval text-neutral text-sm sm:text-base">🏷️ Etiquetas</span>
-          </label>
-          <div class="flex gap-2">
-            <input 
-              type="text" 
-              bind:value={tagInput}
-              onkeydown={(e) => e.key === 'Enter' && (e.preventDefault(), addTag())}
-              placeholder="Presiona Enter para agregar..."
-              class="input input-sm sm:input-md input-bordered bg-[#2d241c] text-base-content border-primary/50 flex-1
-                     focus:border-secondary focus:outline-none focus:ring-2 focus:ring-secondary/50"
-            />
-            <button 
-              type="button"
-              onclick={addTag}
-              class="btn btn-sm sm:btn-md btn-secondary flex-shrink-0"
-              disabled={!tagInput.trim()}
-            >
-              ➕
-            </button>
-          </div>
-          
-          {#if tagError || validationErrors.tags}
-            <label class="label">
-              <span class="label-text-alt text-error">{tagError || validationErrors.tags}</span>
-            </label>
-          {/if}
-          
-          {#if form.tags.length > 0}
-            <div class="flex flex-wrap gap-1.5 sm:gap-2 mt-2 p-2 bg-neutral/10 rounded-lg border border-primary/20">
-              {#each form.tags as tag}
-                <div class="badge badge-md sm:badge-lg gap-1.5 sm:gap-2 bg-secondary/20 border-secondary/40">
-                  <span class="text-xs sm:text-sm">{tag}</span>
-                  <button 
-                    type="button"
-                    onclick={() => removeTag(tag)}
-                    class="btn btn-xs btn-circle btn-ghost hover:bg-error hover:text-white"
-                  >✕</button>
-                </div>
-              {/each}
-            </div>
-          {:else if !validationErrors.tags}
-            <label class="label pt-1">
-              <span class="label-text-alt text-neutral/60 italic text-xs">
-                Agrega etiquetas para organizar mejor tus notas
-              </span>
-            </label>
-          {/if}
-        </div>
-      </div>
-
-      <div class="flex flex-col-reverse sm:flex-row justify-center gap-2 sm:gap-4 p-3 sm:p-4 md:p-5 
-                  border-t-2 border-secondary flex-shrink-0 bg-gradient-to-t from-[#f4e4c1] to-transparent">
-        <button 
-          onclick={() => { showCreateModal = false; resetForm(); }}
-          class="btn btn-sm sm:btn-md btn-outline border-2 border-neutral text-neutral 
-                 hover:bg-neutral hover:text-secondary font-medieval w-full sm:w-auto"
-        >
-          Cancelar
-        </button>
-        <button 
-          onclick={handleCreate}
-          class="btn btn-sm sm:btn-md btn-dnd w-full sm:w-auto"
-          disabled={!isFormValid}
-        >
-          <span class="text-lg sm:text-xl">💾</span>
-          Crear Nota
-        </button>
-      </div>
-    </div>
-  </div>
+{#if readingNote}
+  <Dialog title={readingNote.title} subtitle={readingNote.isShared ? 'Compartida con los jugadores' : 'Privada, solo la ves vos'} closeOnBackdrop onClose={() => (readingNote = null)}>
+    <p class="whitespace-pre-wrap break-words leading-relaxed">{readingNote.content || 'Sin contenido.'}</p>
+    {#if readingNote.tags?.length}<p class="mt-4 text-ink-soft">{readingNote.tags.map((tag) => `#${tag}`).join(' ')}</p>{/if}
+    <p class="mt-4">{@render noteInfo(readingNote)}</p>
+    {#snippet footer()}
+      {#if readingNote?.authorId === $userStore?.uid}<button type="button" class="btn" onclick={() => readingNote && openEditModal(readingNote)}><Icon name="edit" />Editar</button>{/if}
+      <button type="button" class="btn btn-primary" onclick={() => (readingNote = null)}>Cerrar</button>
+    {/snippet}
+  </Dialog>
 {/if}
 
-<!-- Modal Editar Nota -->
-{#if showEditModal && editingNote}
-  <div class="modal modal-open z-50" onclick={() => { showEditModal = false; editingNote = null; resetForm(); }}>
-    <div 
-      class="card-parchment border-2 sm:border-4 border-secondary 
-             w-[95vw] sm:w-[90vw] md:w-3/4 lg:w-2/3 xl:w-1/2 max-w-3xl 
-             relative max-h-[92vh] flex flex-col m-2 sm:m-4"
-      onclick={(event) => event.stopPropagation()}
-    >
-      
-      <div class="p-3 sm:p-4 md:p-5 border-b-2 border-secondary flex-shrink-0 bg-gradient-to-b from-[#f4e4c1] to-transparent">
-        <button 
-          class="btn btn-xs sm:btn-sm btn-circle btn-ghost absolute right-2 top-2 hover:bg-error/20" 
-          onclick={() => { showEditModal = false; editingNote = null; resetForm(); }}
-        >✕</button>
-        
-        <h3 class="font-bold text-xl sm:text-2xl md:text-3xl font-medieval text-neutral text-center pr-8">
-          ✏️ Editar Nota
-        </h3>
+{#if showCreateModal || (showEditModal && editingNote)}
+  <Dialog title={editingNote ? 'Editar nota' : 'Nueva nota'} busy={saving} closeOnEscape={false} onClose={closeForm}>
+    <div class="space-y-4">
+      {#if error}<p class="notice" role="alert">{error}</p>{/if}
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <label class="field">Título
+          <input type="text" data-autofocus bind:value={form.title} onblur={() => handleBlur('title')} placeholder="Encuentro con el dragón rojo" class="input" aria-invalid={!!validationErrors.title} />
+          {#if validationErrors.title}<span class="field-error">{validationErrors.title}</span>{/if}
+        </label>
+        <label class="field">Categoría<select bind:value={form.category} class="select">{#each categories as category}<option value={category.value}>{category.label}</option>{/each}</select></label>
       </div>
-
-      <div class="flex-1 overflow-y-auto p-3 sm:p-4 md:p-5 space-y-3 sm:space-y-4 custom-scrollbar">
-        
-        <div class="form-control">
-          <label class="label pb-1">
-            <span class="label-text font-medieval text-neutral text-sm sm:text-base md:text-lg">
-              Título <span class="text-error">*</span>
-            </span>
-          </label>
-          <input 
-            type="text" 
-            bind:value={form.title}
-            onblur={() => handleBlur('title')}
-            placeholder="Ej: Encuentro con el dragón rojo"
-            class="input input-sm sm:input-md input-bordered bg-[#2d241c] text-base-content border-primary/50 
-                   focus:border-secondary focus:outline-none focus:ring-2 focus:ring-secondary/50
-                   {validationErrors.title ? 'border-error' : ''}"
-            required
-          />
-          {#if validationErrors.title}
-            <label class="label">
-              <span class="label-text-alt text-error">{validationErrors.title}</span>
-            </label>
-          {/if}
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
-          <div class="form-control">
-            <label class="label pb-1">
-              <span class="label-text font-medieval text-neutral text-sm sm:text-base">Categoría</span>
-            </label>
-            <select 
-              bind:value={form.category}
-              class="select select-sm sm:select-md select-bordered bg-[#2d241c] text-base-content border-primary/50
-                     focus:border-secondary focus:outline-none focus:ring-2 focus:ring-secondary/50"
-            >
-              {#each categories as cat}
-                <option value={cat.value}>{cat.label}</option>
-              {/each}
-            </select>
-          </div>
-
-          {#if isDM}
-            <div class="form-control justify-center">
-              <label class="label cursor-pointer justify-start gap-2 sm:gap-3 pb-1">
-                <input 
-                  type="checkbox" 
-                  bind:checked={form.isShared}
-                  class="checkbox checkbox-secondary checkbox-sm sm:checkbox-md"
-                />
-                <div class="flex flex-col">
-                  <span class="label-text font-medieval text-neutral text-sm sm:text-base">
-                    🌐 Compartir con jugadores
-                  </span>
-                  <span class="label-text-alt text-neutral/60 italic text-xs">
-                    Los jugadores podrán ver esta nota
-                  </span>
-                </div>
-              </label>
-            </div>
-          {/if}
-        </div>
-
-        <div class="form-control">
-          <label class="label pb-1">
-            <span class="label-text font-medieval text-neutral text-sm sm:text-base md:text-lg">Contenido</span>
-          </label>
-          <textarea 
-            bind:value={form.content}
-            onblur={() => handleBlur('content')}
-            placeholder="Escribe aquí el contenido de tu nota..."
-            class="textarea textarea-sm sm:textarea-md textarea-bordered bg-[#2d241c] text-base-content border-primary/50 
-                   h-32 sm:h-40 md:h-48 resize-none
-                   focus:border-secondary focus:outline-none focus:ring-2 focus:ring-secondary/50
-                   {validationErrors.content ? 'border-error' : ''}"
-          ></textarea>
-          {#if validationErrors.content}
-            <label class="label">
-              <span class="label-text-alt text-error">{validationErrors.content}</span>
-            </label>
-          {/if}
-        </div>
-
-        <div class="form-control">
-          <label class="label pb-1">
-            <span class="label-text font-medieval text-neutral text-sm sm:text-base">🏷️ Etiquetas</span>
-          </label>
-          <div class="flex gap-2">
-            <input 
-              type="text" 
-              bind:value={tagInput}
-              onkeydown={(e) => e.key === 'Enter' && (e.preventDefault(), addTag())}
-              placeholder="Presiona Enter para agregar..."
-              class="input input-sm sm:input-md input-bordered bg-[#2d241c] text-base-content border-primary/50 flex-1
-                     focus:border-secondary focus:outline-none focus:ring-2 focus:ring-secondary/50"
-            />
-            <button 
-              type="button"
-              onclick={addTag}
-              class="btn btn-sm sm:btn-md btn-secondary flex-shrink-0"
-              disabled={!tagInput.trim()}
-            >
-              ➕
-            </button>
-          </div>
-          
-          {#if tagError || validationErrors.tags}
-            <label class="label">
-              <span class="label-text-alt text-error">{tagError || validationErrors.tags}</span>
-            </label>
-          {/if}
-          
-          {#if form.tags.length > 0}
-            <div class="flex flex-wrap gap-1.5 sm:gap-2 mt-2 p-2 bg-neutral/10 rounded-lg border border-primary/20">
-              {#each form.tags as tag}
-                <div class="badge badge-md sm:badge-lg gap-1.5 sm:gap-2 bg-secondary/20 border-secondary/40">
-                  <span class="text-xs sm:text-sm">{tag}</span>
-                  <button 
-                    type="button"
-                    onclick={() => removeTag(tag)}
-                    class="btn btn-xs btn-circle btn-ghost hover:bg-error hover:text-white"
-                  >✕</button>
-                </div>
-              {/each}
-            </div>
-          {/if}
-        </div>
+      <label class="field">Contenido
+        <textarea bind:value={form.content} onblur={() => handleBlur('content')} rows="10" class="textarea" aria-invalid={!!validationErrors.content}></textarea>
+        {#if validationErrors.content}<span class="field-error">{validationErrors.content}</span>{/if}
+      </label>
+      <div class="field">
+        <span id="note-tags">Etiquetas</span>
+        <span class="flex gap-2">
+          <input type="text" aria-labelledby="note-tags" bind:value={tagInput} onkeydown={(event) => { if (event.key === 'Enter') { event.preventDefault(); addTag(); } }} placeholder="phandalin" class="input flex-1 min-w-0" />
+          <button type="button" onclick={addTag} class="btn" disabled={!tagInput.trim()}>Agregar</button>
+        </span>
+        {#if tagError || validationErrors.tags}<span class="field-error">{tagError || validationErrors.tags}</span>{/if}
+        {#if form.tags.length}
+          <span class="mt-1 flex flex-wrap gap-2">
+            {#each form.tags as tag}<button type="button" class="tag" aria-label={`Quitar la etiqueta ${tag}`} onclick={() => removeTag(tag)}>#{tag}<Icon name="close" /></button>{/each}
+          </span>
+        {/if}
       </div>
-
-      <div class="flex flex-col-reverse sm:flex-row justify-center gap-2 sm:gap-4 p-3 sm:p-4 md:p-5 
-                  border-t-2 border-secondary flex-shrink-0 bg-gradient-to-t from-[#f4e4c1] to-transparent">
-        <button 
-          onclick={() => { showEditModal = false; editingNote = null; resetForm(); }}
-          class="btn btn-sm sm:btn-md btn-outline border-2 border-neutral text-neutral 
-                 hover:bg-neutral hover:text-secondary font-medieval w-full sm:w-auto"
-        >
-          Cancelar
-        </button>
-        <button 
-          onclick={handleUpdate}
-          class="btn btn-sm sm:btn-md btn-dnd w-full sm:w-auto"
-          disabled={!isFormValid}
-        >
-          <span class="text-lg sm:text-xl">💾</span>
-          Guardar Cambios
-        </button>
-      </div>
+      {#if isDM}
+        <label class="flex items-start gap-2.5"><input type="checkbox" bind:checked={form.isShared} class="checkbox mt-0.5" /><span>Compartir con los jugadores<span class="block text-ink-soft">Si no la marcás, solo la ves vos.</span></span></label>
+      {/if}
     </div>
-  </div>
+    {#snippet footer()}
+      <button type="button" onclick={closeForm} class="btn" disabled={saving}>Cancelar</button>
+      <button type="button" onclick={saveNote} class="btn btn-primary" disabled={!isFormValid || saving}>{saving ? 'Guardando…' : editingNote ? 'Guardar cambios' : 'Guardar nota'}</button>
+    {/snippet}
+  </Dialog>
 {/if}
 
 <style>
-  .line-clamp-3 {
-    display: -webkit-box;
-    -webkit-line-clamp: 3;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
-
-  /* Scroll personalizado para los modales */
-  .custom-scrollbar::-webkit-scrollbar {
-    width: 8px;
-  }
-
-  .custom-scrollbar::-webkit-scrollbar-track {
-    background: rgba(139, 69, 19, 0.1);
-    border-radius: 4px;
-  }
-
-  .custom-scrollbar::-webkit-scrollbar-thumb {
-    background: linear-gradient(to bottom, #8B4513, #654321);
-    border-radius: 4px;
-  }
-
-  .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-    background: linear-gradient(to bottom, #A0522D, #8B4513);
-  }
+  .tag { display: inline-flex; align-items: center; gap: 0.375rem; min-height: 2.25rem; padding-inline: 0.75rem; border: 1px solid var(--rule-strong); border-radius: 999px; background: var(--parchment-light); }
+  .tag:hover { border-color: var(--hurt); color: var(--hurt); }
+  .tag:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  @media (max-width: 639px) { .tag { min-height: 2.75rem; } }
 </style>

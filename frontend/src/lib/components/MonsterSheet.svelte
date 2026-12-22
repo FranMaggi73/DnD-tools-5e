@@ -30,69 +30,64 @@
 </script>
 
 {#snippet checks(list: { label: string; short: string; bonus: number }[])}
-  {#each list as { label, short, bonus }, index}{#if index}{' · '}{/if}{#if dice.campaignId}<button type="button" class="check" aria-label={`Tirar ${label} (${formatModifier(bonus)})`} onclick={() => rollCheck(label, bonus, { author, secret })}>🎲 {short} {formatModifier(bonus)}</button>{:else}{short} {formatModifier(bonus)}{/if}{:else}—{/each}
+  {#each list as { label, short, bonus }, index}{#if index}{' '}{/if}{#if dice.campaignId}<button type="button" class="check" aria-label={`Tirar ${label} (${formatModifier(bonus)})`} onclick={() => rollCheck(label, bonus, { author, secret })}>{short} {formatModifier(bonus)}</button>{:else}{short} {formatModifier(bonus)}{#if index < list.length - 1},{/if}{/if}{:else}—{/each}
 {/snippet}
 
-<div class="space-y-4 text-neutral">
+<div class="space-y-4">
   <div>
-    <h3 class="font-medieval text-xl font-bold">{monster.name}</h3>
-    <p class="text-sm text-neutral/70">{monster.size} · {monster.type}{monster.subtype ? ` (${monster.subtype})` : ''} · {monster.alignment}</p>
-    <p class="text-xs text-neutral/60 mt-1">Referencia: {monster.document__title || 'Open5e'} · Desafío {monster.challenge_rating}</p>
-    {#if monster.catalogSource}<a class="link text-xs text-primary" href={`/sources#${monster.catalogSource.key}`}>{monster.catalogSource.edition} · Fuente y licencia</a>{/if}
+    <h3 class="text-xl">{monster.name}</h3>
+    <p>{monster.size} · {monster.type}{monster.subtype ? ` (${monster.subtype})` : ''} · {monster.alignment}</p>
+    <p class="text-ink-soft">Desafío {monster.challenge_rating}. {#if monster.catalogSource}<a class="link" href={`/sources#${monster.catalogSource.key}`}>{monster.document__title || 'Open5e'}, {monster.catalogSource.edition}</a>{:else}{monster.document__title || 'Open5e'}{/if}</p>
   </div>
-  {#if combatant}
-  <div class="grid grid-cols-3 gap-2 text-center">
-    <div class="rounded border border-info/30 bg-info/10 p-2"><p class="text-xs">CA actual</p><p class="font-bold text-lg">{combatant.armorClass}</p></div>
-    <div class="rounded border border-success/30 bg-success/10 p-2"><p class="text-xs">HP actuales</p><p class="font-bold text-lg">{combatant.currentHp}/{combatant.maxHp}</p></div>
-    <div class="rounded border border-primary/30 bg-primary/10 p-2"><p class="text-xs">Iniciativa</p><p class="font-bold text-lg">{combatant.initiative}</p></div>
+  <div class="figures">
+    {#if combatant}
+      <div><small>Vida actual</small><strong>{combatant.currentHp}/{combatant.maxHp}</strong></div>
+      <div><small>CA actual</small><strong>{combatant.armorClass}</strong></div>
+      <div><small>Iniciativa</small><strong>{combatant.initiative}</strong></div>
+      {#if combatant.temporaryHp}<div><small>Vida temporal</small><strong>{combatant.temporaryHp}</strong></div>{/if}
+    {:else}
+      <div><small>Vida</small><strong>{monster.hit_points}</strong>{#if monster.hit_dice}<small>{monster.hit_dice}</small>{/if}</div>
+      <div><small>CA</small><strong>{monster.armor_class}</strong>{#if monster.armor_desc}<small>{monster.armor_desc}</small>{/if}</div>
+    {/if}
   </div>
-  {:else}
-  <div class="grid grid-cols-2 gap-2 text-center">
-    <div class="rounded border border-info/30 bg-info/10 p-2"><p class="text-xs">CA</p><p class="font-bold text-lg">{monster.armor_class}</p>{#if monster.armor_desc}<p class="text-xs">{monster.armor_desc}</p>{/if}</div>
-    <div class="rounded border border-success/30 bg-success/10 p-2"><p class="text-xs">HP</p><p class="font-bold text-lg">{monster.hit_points}</p>{#if monster.hit_dice}<p class="text-xs">{monster.hit_dice}</p>{/if}</div>
-  </div>
-  {/if}
-  <p class="text-sm">Velocidad: {Object.entries(monster.speed || {}).filter(([,value]) => typeof value === 'number').map(([key,value]) => `${speedLabels[key] || key} ${value} pies`).join(' · ') || '—'}</p>
-  <div class="grid grid-cols-3 min-[380px]:grid-cols-6 gap-2">
+  <p><strong>Velocidad:</strong> {Object.entries(monster.speed || {}).filter(([,value]) => typeof value === 'number').map(([key,value]) => `${speedLabels[key] || key} ${value} pies`).join(' · ') || '—'}</p>
+  <div class="abilities">
     {#each ABILITY_KEYS as key}
       {@const bonus = getAbilityModifier(monster[key])}
-      <svelte:element this={dice.campaignId ? 'button' : 'div'} {...(dice.campaignId ? { type: 'button', onclick: () => rollCheck(ABILITY_NAMES[key], bonus, { author, secret }), 'aria-label': `Tirar ${ABILITY_NAMES[key]} (${formatModifier(bonus)})` } : {})} class="ability rounded border border-primary/30 bg-primary/10 p-2 text-center"><p class="text-xs">{ABILITY_SHORT[key]}</p><p class="font-bold text-lg">{formatModifier(bonus)}</p><p class="text-xs">({monster[key]})</p></svelte:element>
+      <svelte:element this={dice.campaignId ? 'button' : 'div'} {...(dice.campaignId ? { type: 'button', onclick: () => rollCheck(ABILITY_NAMES[key], bonus, { author, secret }), 'aria-label': `Tirar ${ABILITY_NAMES[key]} (${formatModifier(bonus)})` } : {})} class="ability"><small>{ABILITY_SHORT[key]}</small><strong>{formatModifier(bonus)}</strong><small>{monster[key]}</small></svelte:element>
     {/each}
   </div>
-  <dl class="text-sm space-y-2">
+  <dl class="space-y-1.5">
     <div><dt class="font-bold inline">Salvaciones:</dt> <dd class="inline">{@render checks(saves)}</dd></div>
     {#if skills.length}<div><dt class="font-bold inline">Habilidades:</dt> <dd class="inline">{@render checks(skills)}</dd></div>{/if}
-    {#if monster.damage_vulnerabilities}<div><dt class="font-bold inline">Vulnerabilidades:</dt> <dd class="inline">{monster.damage_vulnerabilities}</dd></div>{/if}
-    {#if monster.damage_resistances}<div><dt class="font-bold inline">Resistencias:</dt> <dd class="inline">{monster.damage_resistances}</dd></div>{/if}
-    {#if monster.damage_immunities}<div><dt class="font-bold inline">Inmunidades al daño:</dt> <dd class="inline">{monster.damage_immunities}</dd></div>{/if}
-    {#if monster.condition_immunities}<div><dt class="font-bold inline">Inmunidades a condiciones:</dt> <dd class="inline">{monster.condition_immunities}</dd></div>{/if}
+    {#each [['Vulnerabilidades', monster.damage_vulnerabilities], ['Resistencias', monster.damage_resistances], ['Inmunidades al daño', monster.damage_immunities], ['Inmunidades a condiciones', monster.condition_immunities]] as [label, value]}
+      {#if value}<div><dt class="font-bold inline">{label}:</dt> <dd class="inline">{value}</dd></div>{/if}
+    {/each}
     <div><dt class="font-bold inline">Sentidos:</dt> <dd class="inline">{monster.senses || '—'}</dd></div>
     <div><dt class="font-bold inline">Idiomas:</dt> <dd class="inline">{monster.languages || '—'}</dd></div>
   </dl>
   {#each sections as section}
     {#if section.entries?.length}
-      <section class="space-y-2">
-        <h3 class="font-medieval text-lg border-b border-primary/30">{section.label}</h3>
-        {#if section.label === 'Acciones legendarias' && monster.legendary_desc}<p class="text-sm whitespace-pre-line">{monster.legendary_desc}</p>{/if}
+      <section>
+        <h3 class="group-title">{section.label}</h3>
+        {#if section.label === 'Acciones legendarias' && monster.legendary_desc}<p class="mb-2 whitespace-pre-line">{monster.legendary_desc}</p>{/if}
         {#each section.entries as action}
-          <article class="rounded border border-primary/20 bg-primary/5 p-3"><h4 class="font-bold">{action.name}</h4><p class="text-sm whitespace-pre-line mt-1"><RollText text={action.desc} label={action.name} {author} {secret} /></p></article>
+          <article class="border-t border-ink/20 py-2.5"><h4>{action.name}</h4><p class="whitespace-pre-line leading-relaxed"><RollText text={action.desc} label={action.name} {author} {secret} /></p></article>
         {/each}
       </section>
     {/if}
   {/each}
-  {#if monster.spell_list?.length}<p class="text-sm"><strong>Conjuros:</strong> {monster.spell_list.join(', ')}</p>{/if}
-  {#if monster.desc}<p class="text-sm whitespace-pre-line">{monster.desc}</p>{/if}
+  {#if monster.spell_list?.length}<p><strong>Conjuros:</strong> {monster.spell_list.join(', ')}</p>{/if}
+  {#if monster.desc}<p class="whitespace-pre-line">{monster.desc}</p>{/if}
 </div>
 
 <style>
-  .check {
-    padding: 0.05rem 0.35rem;
-    border: 1px solid #8b4513;
-    border-radius: 0.375rem;
-    background: rgba(218, 165, 32, 0.25);
-    font-weight: 700;
-    white-space: nowrap;
-  }
-  .check:hover, button.ability:hover { background: rgba(218, 165, 32, 0.5); }
-  .check:focus-visible, .ability:focus-visible { outline: 2px solid #654321; outline-offset: 1px; }
+  .check { padding: 0.1875rem 0.5rem; margin-block: 0.125rem; border: 1px solid var(--rule-strong); border-radius: 0.5rem; background: var(--parchment-light); font-weight: 700; white-space: nowrap; }
+  .abilities { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.375rem; }
+  .ability { padding: 0.375rem 0.25rem; text-align: center; line-height: 1.2; }
+  button.ability { border: 1px solid var(--rule-strong); border-radius: 0.5rem; background: var(--parchment-light); }
+  .ability strong { display: block; font-size: 1.25rem; }
+  .ability small { color: var(--ink-soft); font-size: 0.9375rem; }
+  .check:hover, button.ability:hover { background: var(--gold); }
+  .check:focus-visible, .ability:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
 </style>

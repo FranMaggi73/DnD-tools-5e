@@ -4,13 +4,6 @@ export const DAMAGE_TYPES = ['acid', 'bludgeoning', 'cold', 'fire', 'force', 'li
 export type DamageType = typeof DAMAGE_TYPES[number];
 export const CONDITION_NAMES = ['Blinded', 'Charmed', 'Deafened', 'Frightened', 'Grappled', 'Incapacitated', 'Invisible', 'Paralyzed', 'Petrified', 'Poisoned', 'Prone', 'Restrained', 'Stunned', 'Unconscious'] as const;
 export type ConditionName = typeof CONDITION_NAMES[number];
-export const CONDITION_ICONS: Record<ConditionName, string> = {
-  Blinded: '🙈', Charmed: '💘', Deafened: '🙉', Frightened: '😨',
-  Grappled: '🤼', Incapacitated: '🚫', Invisible: '👻', Paralyzed: '🧊',
-  Petrified: '🗿', Poisoned: '🤢', Prone: '⬇️', Restrained: '⛓️',
-  Stunned: '💫', Unconscious: '💤'
-};
-export const conditionIcon = (name: string) => CONDITION_ICONS[name as ConditionName] || '❔';
 export const conditionLabel = (name: string) => CONDITION_INFO[name as ConditionName]?.label || name;
 export const CONDITION_INFO: Record<ConditionName, { label: string; description: string }> = {
   Blinded: { label: 'Cegado', description: 'No ve. Falla pruebas que requieren vista; sus ataques tienen desventaja y los ataques contra él, ventaja.' },

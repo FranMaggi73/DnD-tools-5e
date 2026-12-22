@@ -1,6 +1,8 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import CharacterChoicesChecklist from './CharacterChoicesChecklist.svelte';
+  import Dialog from './Dialog.svelte';
+  import Icon from './Icon.svelte';
   import CharacterOriginFields from './CharacterOriginFields.svelte';
   import CharacterBuildDetails from './CharacterBuildDetails.svelte';
   import CharacterSpellbook from './CharacterSpellbook.svelte';
@@ -43,7 +45,8 @@
   $effect(() => {
     if (isOpen && !isEdit && currentStep === 3 && !hpEdited) calculateHp();
   });
-  const totalSteps = 6;
+  const STEPS = ['Origen', 'Características', 'Combate', 'Competencias', 'Rasgos', 'Hechizos'];
+  const totalSteps = STEPS.length;
 
   let touched = $state({
     name: false,
@@ -130,7 +133,7 @@
     }
 
     if (!form.skills[skillIndex].proficient) {
-      console.warn(`⚠️ Cannot toggle expertise: ${skillName} is not proficient`);
+      console.warn(`Cannot toggle expertise: ${skillName} is not proficient`);
       return;
     }
 
@@ -297,403 +300,145 @@
 </script>
 
 {#if isOpen}
-  <div class="modal modal-open z-50">
-    <div
-      class="character-builder card-parchment border-2 sm:border-4 border-secondary w-full sm:w-11/12 max-w-4xl max-h-[90dvh] relative flex flex-col min-h-0 min-w-0 overflow-x-hidden"
-    >
-      <div class="p-3 sm:p-6 border-b-2 border-secondary flex-shrink-0">
-        <button class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2" onclick={handleClose} disabled={busy}>✕</button>
+  <Dialog title={isEdit ? 'Editar personaje' : 'Crear personaje'} size="lg" tall {busy} closeOnEscape={false} onClose={handleClose}>
+    {#snippet top()}
+      <!-- Al editar se puede ir directo a cualquier paso; al crear, se avanza en orden. -->
+      <ol class="steps" aria-label="Pasos">
+        {#each STEPS as step, i}
+          <li><button type="button" aria-current={currentStep === i + 1 ? 'step' : undefined} class:done={currentStep > i + 1} onclick={() => (currentStep = i + 1)} disabled={!isEdit && i + 1 > currentStep}><span>{i + 1}</span><b>{step}</b></button></li>
+        {/each}
+      </ol>
+      <p class="current-step">{STEPS[currentStep - 1]}</p>
+    {/snippet}
 
-        <h3 class="font-bold text-xl sm:text-3xl font-medieval text-neutral text-center mb-3 pr-8">
-          {isEdit ? '✏️ Editar Personaje' : '🧙‍♂️ Crear Personaje'}
-        </h3>
-
-        <div class="grid grid-cols-6 gap-1 mb-2">
-          {#each Array(totalSteps) as _, i}
-            <div class="flex justify-center min-w-0">
-              <button
-                class="step-button btn btn-circle btn-sm {currentStep > i + 1
-                  ? 'btn-success'
-                  : currentStep === i + 1
-                    ? 'btn-secondary'
-                    : 'btn-ghost'}"
-                onclick={() => (currentStep = i + 1)}
-                disabled={i + 1 > currentStep}
-              >
-                {i + 1}
-              </button>
-            </div>
-          {/each}
+    {#if submitError}<p role="alert" class="notice mb-4">{submitError}</p>{/if}
+    {#if currentStep === 1}
+      <div class="space-y-4">
+        <div class="grid grid-cols-[minmax(0,1fr)_6rem] gap-3">
+          <label class="field">Nombre
+            <input type="text" bind:value={form.name} placeholder="Ej: Gandalf el Gris" onblur={() => handleBlur('name')} class="input" aria-invalid={!!errors.name && touched.name} />
+            {#if errors.name && touched.name}<span class="field-error">{errors.name}</span>{/if}
+          </label>
+          <label class="field">Nivel
+            <input type="number" inputmode="numeric" min="1" max="20" bind:value={form.level} onblur={() => handleBlur('level')} class="input" aria-invalid={!!errors.level && touched.level} />
+            {#if errors.level && touched.level}<span class="field-error">{errors.level}</span>{/if}
+          </label>
         </div>
-
-        <div class="text-center text-sm text-neutral/70 font-body">
-          {#if submitError}<p role="alert" class="text-error text-sm mb-3">{submitError}</p>{/if}
-          {#if currentStep === 1}Información Básica
-          {:else if currentStep === 3}Estadísticas de Combate
-          {:else if currentStep === 2}Características
-          {:else if currentStep === 4}Competencias y Salvaciones
-          {:else if currentStep === 5}Rasgos y Dotes
-          {:else if currentStep === 6}Hechizos
+        <CharacterOriginFields bind:form />
+        {#if errors.class}<p class="field-error">{errors.class}</p>{/if}
+        <p class="text-ink-soft">Con el nivel {form.level}, el bono de competencia es +{proficiencyBonus}.</p>
+      </div>
+    {:else if currentStep === 2}
+      <AbilityScoreSetup bind:form />
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-x-5 gap-y-4 mt-4">
+        {#each abilityKeys as ability}
+          {#if form.abilityScores[ability] !== undefined}
+            <label class="field">{abilityNames[ability]}
+              <span class="flex items-center gap-3">
+                <input type="number" inputmode="numeric" bind:value={form.abilityScores[ability]} min="1" max="30" class="input w-20 text-center font-bold" />
+                <strong class="text-2xl" title="Modificador">{formatModifier(getAbilityModifier(form.abilityScores[ability]))}</strong>
+              </span>
+            </label>
           {/if}
+        {/each}
+      </div>
+    {:else if currentStep === 3}
+      <div class="space-y-4">
+        <div class="grid grid-cols-2 gap-3">
+          <label class="field">Vida máxima
+            <input type="number" inputmode="numeric" min="1" max="999" bind:value={form.maxHp} oninput={() => (hpEdited = true)} onblur={() => handleBlur('maxHp')} class="input" aria-invalid={!!errors.maxHp && touched.maxHp} />
+            {#if errors.maxHp && touched.maxHp}<span class="field-error">{errors.maxHp}</span>{/if}
+          </label>
+          <label class="field">Clase de armadura
+            <input type="number" inputmode="numeric" min="1" max="30" bind:value={form.armorClass} onblur={() => handleBlur('armorClass')} class="input" aria-invalid={!!errors.armorClass && touched.armorClass} />
+            {#if errors.armorClass && touched.armorClass}<span class="field-error">{errors.armorClass}</span>{/if}
+          </label>
+          <label class="field">Bono extra de iniciativa
+            <input type="number" bind:value={form.initiativeBonus} min="-5" max="15" class="input" />
+            <small>Con la Destreza, queda en {formatModifier(form.initiative)}.</small>
+          </label>
+          <label class="field">Velocidad en pies
+            <input type="number" inputmode="numeric" min="0" max="120" step="5" bind:value={form.speed} onblur={() => handleBlur('speed')} class="input" />
+            <small>Lo habitual es 30.</small>
+          </label>
         </div>
+        {#if form.build}
+          <div class="border-t border-ink/20 pt-4 space-y-3">
+            <h3 class="group-title">Cómo se calcula la vida</h3>
+            <div class="grid grid-cols-2 gap-3">
+              <label class="field">Dado de golpe<select aria-label="Dado de golpe" class="select" bind:value={form.build.hitDie}>{#each [6, 8, 10, 12] as die}<option value={die}>d{die}</option>{/each}</select></label>
+              <label class="field">Vida extra por nivel<input class="input" type="number" min="0" max="20" bind:value={hpExtraPerLevel} /></label>
+            </div>
+            <p class="text-ink-soft">El primer nivel suma el dado completo y los siguientes, el promedio; siempre más Constitución. {isEdit ? 'Revisá la vida si cambiás la Constitución.' : 'Si escribís otro valor, se respeta el tuyo.'}</p>
+            <button type="button" class="btn" onclick={() => { hpEdited = false; calculateHp(); }}>Volver a calcular</button>
+          </div>
+        {/if}
       </div>
-
-      <div class="flex-1 min-h-0 overflow-y-auto p-3 sm:p-6">
-        {#if currentStep === 1}
-          <div class="space-y-4">
-            <div class="form-control">
-              <label class="label">
-                <span class="label-text font-medieval text-neutral text-lg">
-                  Nombre <span class="text-error">*</span>
-                </span>
-              </label>
-              <input
-                type="text"
-                bind:value={form.name}
-                onblur={() => handleBlur('name')}
-                placeholder="Ej: Gandalf el Gris"
-                class="input input-bordered bg-[#2d241c] text-base-content
-                      {errors.name && touched.name ? 'border-error border-2' : 'border-primary/50'}"
-              />
-              {#if errors.name && touched.name}
-                <label class="label">
-                  <span class="label-text-alt text-error">⚠️ {errors.name}</span>
-                </label>
-              {/if}
-            </div>
-
-            <div class="grid grid-cols-2 gap-4">
-              <div class="form-control">
-                <label class="label">
-                  <span class="label-text font-medieval text-neutral text-lg">
-                    Nivel <span class="text-error">*</span>
-                  </span>
-                </label>
-                <input
-                  type="number"
-                  bind:value={form.level}
-                  onblur={() => handleBlur('level')}
-                  min="1"
-                  max="20"
-                  class="input input-bordered bg-[#2d241c] text-base-content
-                        {errors.level && touched.level ? 'border-error border-2' : 'border-primary/50'}"
-                />
-                {#if errors.level && touched.level}
-                  <label class="label">
-                    <span class="label-text-alt text-error">⚠️ {errors.level}</span>
-                  </label>
-                {/if}
-              </div>
-            </div>
-
-            <CharacterOriginFields bind:form />
-            {#if errors.class}<p class="text-error text-sm">{errors.class}</p>{/if}
-            <div class="bg-info/10 p-4 rounded-lg border border-info/30">
-              <p class="text-sm font-medieval text-neutral mb-1">
-                Bonus de Competencia: +{proficiencyBonus}
-              </p>
-              <p class="text-xs text-neutral/70">Calculado automáticamente según tu nivel</p>
-            </div>
-          </div>
-        {/if}
-
-        {#if currentStep === 3}
-          <div class="space-y-4">
-            {#if form.build}<div class="border border-primary/30 rounded p-2 space-y-2">
-                <label class="block text-sm"
-                  >Dado de golpe<select
-                    aria-label="Dado de golpe"
-                    class="select select-bordered select-sm w-full"
-                    bind:value={form.build.hitDie}
-                    >{#each [6, 8, 10, 12] as die}<option value={die}>d{die}</option>{/each}</select
-                  ></label
-                ><label class="block text-sm"
-                  >Vida adicional por nivel (especie, dote u otro rasgo)<input
-                    class="input input-bordered input-sm w-full"
-                    type="number"
-                    min="0"
-                    max="20"
-                    bind:value={hpExtraPerLevel}
-                  /></label
-                ><button
-                  type="button"
-                  class="btn btn-sm"
-                  onclick={() => { hpEdited = false; calculateHp(); }}>Calcular vida con promedio</button
-                >
-                <p class="text-xs">
-                  Primer nivel: dado máximo + CON. Niveles siguientes: promedio + CON, mínimo 1 por nivel.
-                  {isEdit ? 'Revisá la vida tras cambiar CON.' : 'Se calcula sola; si escribís otro valor, se respeta el tuyo.'}
-                </p>
-              </div>{/if}
-            <div class="grid grid-cols-2 gap-4">
-              <div class="form-control">
-                <label class="label">
-                  <span class="label-text font-medieval text-neutral text-lg">
-                    Vida máxima <span class="text-error">*</span>
-                  </span>
-                </label>
-                <input
-                  type="number"
-                  bind:value={form.maxHp}
-                  oninput={() => (hpEdited = true)}
-                  onblur={() => handleBlur('maxHp')}
-                  min="1"
-                  max="999"
-                  class="input input-bordered bg-[#2d241c] text-base-content
-                         {errors.maxHp && touched.maxHp ? 'border-error border-2' : 'border-primary/50'}"
-                />
-                {#if errors.maxHp && touched.maxHp}
-                  <label class="label">
-                    <span class="label-text-alt text-error">⚠️ {errors.maxHp}</span>
-                  </label>
-                {/if}
-              </div>
-
-              <div class="form-control">
-                <label class="label">
-                  <span class="label-text font-medieval text-neutral text-lg">
-                    Clase de Armadura <span class="text-error">*</span>
-                  </span>
-                </label>
-                <input
-                  type="number"
-                  bind:value={form.armorClass}
-                  onblur={() => handleBlur('armorClass')}
-                  min="1"
-                  max="30"
-                  class="input input-bordered bg-[#2d241c] text-base-content
-                         {errors.armorClass && touched.armorClass ? 'border-error border-2' : 'border-primary/50'}"
-                />
-                {#if errors.armorClass && touched.armorClass}
-                  <label class="label">
-                    <span class="label-text-alt text-error">⚠️ {errors.armorClass}</span>
-                  </label>
-                {/if}
-              </div>
-            </div>
-
-            <div class="grid grid-cols-2 gap-4">
-              <div class="form-control">
-                <label class="label">
-                  <span class="label-text font-medieval text-neutral text-lg"> Bono adicional de iniciativa </span>
-                </label>
-                <input
-                  type="number"
-                  bind:value={form.initiativeBonus}
-                  min="-5"
-                  max="15"
-                  class="input input-bordered bg-[#2d241c] text-base-content border-primary/50"
-                />
-                <label class="label">
-                  <span class="label-text-alt text-neutral/60 italic text-xs">
-                    Destreza + bono adicional = {formatModifier(form.initiative)} de iniciativa
-                  </span>
-                </label>
-              </div>
-
-              <div class="form-control">
-                <label class="label">
-                  <span class="label-text font-medieval text-neutral text-lg">
-                    Velocidad (pies) <span class="text-error">*</span>
-                  </span>
-                </label>
-                <input
-                  type="number"
-                  bind:value={form.speed}
-                  onblur={() => handleBlur('speed')}
-                  min="0"
-                  max="120"
-                  step="5"
-                  class="input input-bordered bg-[#2d241c] text-base-content border-primary/50"
-                />
-                <label class="label">
-                  <span class="label-text-alt text-neutral/60 italic text-xs">
-                    Velocidad de movimiento (típicamente 30 pies)
-                  </span>
-                </label>
-              </div>
-            </div>
-          </div>
-        {/if}
-
-        {#if currentStep === 2}
-          <AbilityScoreSetup bind:form />
-          <div class="space-y-4">
-            <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
-              {#each abilityKeys as ability}
-                {#if form.abilityScores[ability] !== undefined}
-                  <div class="bg-gradient-to-br from-primary/10 to-accent/10 p-4 rounded-lg border-2 border-primary/30">
-                    <label class="label pb-2">
-                      <span class="label-text font-medieval text-neutral font-bold">
-                        {abilityNames[ability]}
-                      </span>
-                      <span class="badge badge-secondary">{abilityLabels[ability]}</span>
-                    </label>
-
-                    <div class="flex items-center gap-2">
-                      <input
-                        type="number"
-                        bind:value={form.abilityScores[ability]}
-                        min="1"
-                        max="30"
-                        class="input input-bordered bg-[#2d241c] text-base-content border-primary/50 w-20 text-center text-lg font-bold"
-                      />
-                      <div class="flex-1 text-center">
-                        <div class="text-2xl font-bold text-neutral">
-                          {formatModifier(getAbilityModifier(form.abilityScores[ability]))}
-                        </div>
-                        <div class="text-xs text-neutral/60">modificador</div>
-                      </div>
-                    </div>
-                  </div>
-                {/if}
-              {/each}
-            </div>
-          </div>
-        {/if}
-
-        {#if currentStep === 4}
-          <CharacterTrainingFields bind:form />
-          <div class="space-y-6">
-            <div>
-              <h4 class="font-medieval text-xl text-neutral mb-3 flex items-center gap-2">
-                🛡️ Tiradas de Salvación (competencia, sin pericia)
-              </h4>
-              <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
-                {#each savingThrowKeys as ability}
-                  <label
-                    class="flex items-center gap-2 p-3 rounded-lg border-2 cursor-pointer transition-all
-                          {form.savingThrows[ability] ? 'bg-success/20 border-success' : 'bg-neutral/10 border-neutral/30'}"
-                  >
-                    <input
-                      type="checkbox"
-                      checked={form.savingThrows[ability]}
-                      onchange={() => toggleSavingThrow(ability)}
-                      class="checkbox checkbox-sm checkbox-success"
-                    />
-
-                    <div class="flex-1">
-                      <div class="font-medieval text-sm">{abilityNames[ability]}</div>
-                      <div class="text-xs text-neutral/70">
-                        {formatModifier(getSaveBonus(ability))}
-                      </div>
-                    </div>
-                  </label>
-                {/each}
-              </div>
-            </div>
-            <div class="divider text-neutral/50">⚔️</div>
-            <div>
-              <h4 class="font-medieval text-xl text-neutral mb-3 flex items-center gap-2">🎯 Habilidades · ★ Pericia</h4>
-              <div class="space-y-2 max-h-96 overflow-y-auto pr-2">
-                {#each DND_SKILLS as skillDef}
-                  {#if skillMap[skillDef.name]}
-                    <div
-                      class="flex items-center gap-2 p-3 rounded-lg border-2 transition-all
-                                {skillMap[skillDef.name].expertise
-                        ? 'bg-warning/20 border-warning'
-                        : skillMap[skillDef.name].proficient
-                          ? 'bg-success/20 border-success'
-                          : 'bg-neutral/10 border-neutral/30'}"
-                    >
-                      <label class="flex items-center gap-2 cursor-pointer flex-1">
-                        <input
-                          type="checkbox"
-                          checked={skillMap[skillDef.name].proficient || false}
-                          onchange={() => toggleSkillProficiency(skillDef.name)}
-                          class="checkbox checkbox-sm checkbox-success"
-                        />
-                        <div class="flex-1">
-                          <div class="font-medieval text-sm">{skillDef.label}</div>
-                          <div class="text-xs text-neutral/70">
-                            {abilityNames[skillDef.ability]} • {formatModifier(getSkillBonus(skillMap[skillDef.name]))}
-                          </div>
-                        </div>
-                      </label>
-
-                      {#if skillMap[skillDef.name].proficient}
-                        <button
-                          onclick={() => toggleSkillExpertise(skillDef.name)}
-                          class="btn btn-xs {skillMap[skillDef.name].expertise ? 'btn-warning' : 'btn-ghost'}"
-                          title="Pericia: duplica el bono de competencia de esta habilidad"
-                        >
-                          ★
-                        </button>
-                      {/if}
-                    </div>
-                  {/if}
-                {/each}
-              </div>
-            </div>
-          </div>
-        {/if}
-        {#if currentStep === 5}<div class="mb-3"><CharacterChoicesChecklist bind:form /></div>
-          <CharacterBuildDetails bind:form />{/if}
-        {#if currentStep === 6 && form.build}<div class="text-sm border border-primary/30 rounded p-2 mb-3">
-            <strong>{form.name}</strong> · {form.class}
-            {form.level}<br />{[form.build.species.name, form.build.subclass.name, form.build.background.name]
-              .filter(Boolean)
-              .join(' · ')}<br />Vida {form.maxHp} · CA {form.armorClass} · Competencia +{proficiencyBonus}
-          </div>
-          <CharacterSpellbook bind:build={form.build} level={form.level} abilityScores={form.abilityScores} />{/if}
-      </div>
-      <div class="p-3 sm:p-6 border-t-2 border-secondary flex-shrink-0">
-        <div class="grid grid-cols-2 gap-2 sm:gap-4">
-          <button
-            onclick={prevStep}
-            class="btn btn-outline border-2 border-neutral text-neutral hover:bg-neutral hover:text-secondary font-medieval"
-            disabled={currentStep === 1 || busy}
-          >
-            ← Anterior
-          </button>
-
-          {#if currentStep < totalSteps}
-            <button onclick={nextStep} class="btn btn-dnd" disabled={!isStepValid || busy} type="button"> Siguiente → </button>
-          {:else}
-            <button onclick={handleSubmit} class="btn btn-dnd" disabled={!isStepValid || busy} type="button">
-              <span class="text-xl">{isEdit ? '💾' : '✨'}</span>
-              {busy ? 'Guardando…' : isEdit ? 'Guardar Cambios' : 'Crear Personaje'}
-            </button>
+    {:else if currentStep === 4}
+      <CharacterTrainingFields bind:form />
+      <h3 class="group-title mt-5">Salvaciones</h3>
+      <ul class="pick">
+        {#each savingThrowKeys as ability}
+          <li><label><input type="checkbox" checked={form.savingThrows[ability]} onchange={() => toggleSavingThrow(ability)} class="checkbox" /><span class="flex-1">{abilityNames[ability]}</span><strong>{formatModifier(getSaveBonus(ability))}</strong></label></li>
+        {/each}
+      </ul>
+      <h3 class="group-title mt-5">Habilidades</h3>
+      <p class="mb-1 text-ink-soft">Marcá las competencias. En las marcadas aparece «Pericia», que duplica el bono.</p>
+      <ul class="pick">
+        {#each DND_SKILLS as skillDef}
+          {#if skillMap[skillDef.name]}
+            {@const skill = skillMap[skillDef.name]}
+            <li>
+              <label><input type="checkbox" checked={skill.proficient || false} onchange={() => toggleSkillProficiency(skillDef.name)} class="checkbox" /><span class="flex-1">{skillDef.label}</span></label>
+              {#if skill.proficient}<button type="button" class="expertise" aria-pressed={!!skill.expertise} aria-label={`Pericia en ${skillDef.label}`} onclick={() => toggleSkillExpertise(skillDef.name)}>Pericia</button>{/if}
+              <strong>{formatModifier(getSkillBonus(skill))}</strong>
+            </li>
           {/if}
-        </div>
-      </div>
-    </div>
-  </div>
+        {/each}
+      </ul>
+    {:else if currentStep === 5}
+      <CharacterChoicesChecklist bind:form />
+      <CharacterBuildDetails bind:form />
+    {:else if form.build}
+      <p class="mb-4"><strong>{form.name}</strong>, {form.class} de nivel {form.level}{#if form.build.species.name}, {form.build.species.name}{/if}. Vida {form.maxHp}, CA {form.armorClass}.</p>
+      <CharacterSpellbook bind:build={form.build} level={form.level} abilityScores={form.abilityScores} />
+    {/if}
+
+    {#snippet footer()}
+      <button type="button" onclick={prevStep} class="btn" disabled={currentStep === 1 || busy}><Icon name="left" />Anterior</button>
+      {#if currentStep < totalSteps}
+        <button type="button" onclick={nextStep} class="btn {isEdit ? '' : 'btn-primary'}" disabled={!isStepValid || busy}>Siguiente<Icon name="right" /></button>
+      {/if}
+      {#if isEdit || currentStep === totalSteps}
+        <button type="button" onclick={handleSubmit} class="btn btn-primary" disabled={!isStepValid || busy}>{busy ? 'Guardando…' : isEdit ? 'Guardar cambios' : 'Crear personaje'}</button>
+      {/if}
+    {/snippet}
+  </Dialog>
 {/if}
 
 <style>
-  .step-button {
-    min-width: 0;
-    width: 100%;
-    max-width: 2.75rem;
-    padding-inline: 0;
+  .steps { display: flex; gap: 0.25rem; }
+  .steps li { flex: 1 1 0; }
+  .steps button { display: flex; align-items: center; justify-content: center; gap: 0.5rem; width: 100%; min-height: 2.75rem; border-radius: 0.5rem; line-height: 1.1; }
+  .steps span { display: grid; flex-shrink: 0; place-items: center; width: 1.875rem; height: 1.875rem; border: 1.5px solid var(--ink-soft); border-radius: 50%; font-weight: 700; }
+  .steps b { display: none; font-weight: 500; }
+  .steps .done span { border-color: var(--ink); background: var(--ink); color: #fff; }
+  .steps [aria-current] span { border-color: var(--gold); background: var(--gold); color: var(--ink); }
+  .steps [aria-current] b { font-weight: 700; }
+  .steps button:hover:enabled { background: rgba(44, 24, 16, 0.08); }
+  .steps button:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+  .steps button:disabled { cursor: not-allowed; }
+  .current-step { margin-top: 0.25rem; font-weight: 700; text-align: center; }
+  @media (min-width: 768px) {
+    .steps b { display: inline; }
+    .current-step { display: none; }
   }
-  .step-button:disabled {
-    color: #66594a;
-    background: #d4c39d;
-    opacity: 1;
-  }
-  .character-builder :global(.input),
-  .character-builder :global(.select),
-  .character-builder :global(.textarea) {
-    color: #f7ecd8;
-    background-color: #2d241c;
-  }
-  .overflow-y-auto::-webkit-scrollbar {
-    width: 8px;
-  }
-
-  .overflow-y-auto::-webkit-scrollbar-track {
-    background: rgba(139, 69, 19, 0.1);
-    border-radius: 4px;
-  }
-
-  .overflow-y-auto::-webkit-scrollbar-thumb {
-    background: linear-gradient(to bottom, #8b4513, #654321);
-    border-radius: 4px;
-  }
-
-  .overflow-y-auto::-webkit-scrollbar-thumb:hover {
-    background: linear-gradient(to bottom, #a0522d, #8b4513);
-  }
+  .pick { columns: 1; column-gap: 2rem; }
+  .pick li { display: flex; align-items: center; gap: 0.625rem; min-height: 2.75rem; border-bottom: 1px solid var(--rule); break-inside: avoid; }
+  .pick label { display: flex; flex: 1; align-items: center; gap: 0.625rem; min-height: 2.75rem; cursor: pointer; }
+  .pick strong { min-width: 2rem; text-align: right; }
+  .expertise { min-height: 2.5rem; padding-inline: 0.75rem; border: 1px solid var(--rule-strong); border-radius: 999px; }
+  .expertise[aria-pressed='true'] { border-color: var(--ink); background: var(--ink); color: #fff; }
+  .expertise:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  @media (min-width: 640px) { .pick { columns: 2; } }
 </style>

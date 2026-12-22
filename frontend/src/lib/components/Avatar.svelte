@@ -16,5 +16,5 @@
 {#if src && failed !== src}
   <img {src} alt={name || 'Usuario'} referrerpolicy="no-referrer" class="object-cover w-full h-full {className}" onerror={() => (failed = src || '')} />
 {:else}
-  <span class="flex items-center justify-center w-full h-full bg-primary text-white font-medieval font-bold {className}" role="img" aria-label={name || 'Usuario'}>{initials}</span>
+  <span class="flex items-center justify-center w-full h-full bg-primary text-white font-bold {className}" role="img" aria-label={name || 'Usuario'}>{initials}</span>
 {/if}

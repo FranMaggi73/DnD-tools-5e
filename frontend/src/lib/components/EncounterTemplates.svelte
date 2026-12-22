@@ -3,6 +3,7 @@
   import { db } from '$lib/firebase';
   import { fromDoc } from '$lib/api/firestore';
   import { api } from '$lib/api/api';
+  import Icon from './Icon.svelte';
   import type { Combatant, Encounter } from '$lib/types';
   interface Props {
     campaignId: string;
@@ -62,45 +63,28 @@
   }
 </script>
 
-<details>
-  <summary class="cursor-pointer font-bold text-[#ecdcb6]">Plantillas de encuentros ({rows.length})</summary>
-  <div class="parchment-sheet p-4 space-y-3 mt-2">
-    <p>
-      Las plantillas guardan las criaturas y la preparación del DM, con su vida completa. Los personajes se agregan desde la
-      campaña al iniciar.
-    </p>
-    {#if error}<p class="text-error text-sm" role="alert">{error}</p>{/if}
-    {#if encounter}<label class="block"
-        >Guardar las criaturas del encuentro<input
-          class="field-ink w-full mt-1"
-          bind:value={name}
-          minlength="3"
-          maxlength="100"
-          placeholder="Nombre de la plantilla"
-        /></label
-      ><button
-        class="btn-ink"
-        disabled={busy || name.trim().length < 3 || !combatants.some((c) => c.type === 'creature')}
-        onclick={save}>Guardar plantilla</button
-      >{/if}
-    <label class="flex gap-2 items-center"
-      ><input
-        class="checkbox checkbox-sm border-neutral/70 text-primary bg-white/30 shrink-0"
-        type="checkbox"
-        bind:checked={roll}
-      />Tirar iniciativas al iniciar</label
-    >
-    {#each rows as row}<div class="flex items-center gap-2 border-t border-primary/20 pt-2">
-        <span class="flex-1">{row.name}</span><button
-          class="btn-quiet"
-          disabled={busy || !!encounter}
-          onclick={() => start(row.id)}>Iniciar</button
-        ><button
-          class="btn-icon"
-          disabled={busy}
-          aria-label={`Eliminar plantilla ${row.name}`}
-          onclick={() => remove(row.id)}>✕</button
-        >
-      </div>{/each}{#if !rows.length}<p>Todavía no hay plantillas.</p>{/if}
+<details class="text-[#ecdcb6]">
+  <summary class="flex min-h-11 cursor-pointer items-center gap-2 px-1 font-bold">Plantillas de encuentros ({rows.length})</summary>
+  <div class="parchment-sheet mt-1 space-y-4 p-4">
+    <p>Guardan las criaturas con su vida completa y cómo las preparaste. Los personajes se agregan al iniciar.</p>
+    {#if error}<p class="notice" role="alert">{error}</p>{/if}
+    {#if encounter}
+      <div class="flex flex-wrap items-end gap-2">
+        <label class="field min-w-48 flex-1">Guardar las criaturas de este encuentro<input class="input" bind:value={name} minlength="3" maxlength="100" placeholder="Nombre de la plantilla" /></label>
+        <button type="button" class="btn btn-primary" disabled={busy || name.trim().length < 3 || !combatants.some((c) => c.type === 'creature')} onclick={save}>Guardar plantilla</button>
+      </div>
+    {/if}
+    {#if rows.length}
+      <label class="flex items-center gap-2.5"><input class="checkbox" type="checkbox" bind:checked={roll} />Tirar las iniciativas al iniciar</label>
+      <ul>
+        {#each rows as row}
+          <li class="flex items-center gap-2 border-t border-ink/20 py-1.5">
+            <strong class="min-w-0 flex-1 break-words">{row.name}</strong>
+            <button type="button" class="btn-quiet" disabled={busy || !!encounter} onclick={() => start(row.id)}>Iniciar</button>
+            <button type="button" class="btn-icon" disabled={busy} aria-label={`Eliminar plantilla ${row.name}`} onclick={() => remove(row.id)}><Icon name="trash" /></button>
+          </li>
+        {/each}
+      </ul>
+    {:else}<p class="text-ink-soft">Todavía no guardaste ninguna.</p>{/if}
   </div>
 </details>

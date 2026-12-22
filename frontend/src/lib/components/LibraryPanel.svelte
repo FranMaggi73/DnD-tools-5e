@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from './Icon.svelte';
   import LibrarySubfilters from './LibrarySubfilters.svelte';
   import { onMount } from 'svelte';
   import { catalogApi, type CatalogManifest } from '$lib/api/catalog';
@@ -75,117 +76,64 @@
   }
 </script>
 
-<div class="space-y-3 text-neutral">
-  <nav class="flex gap-1" aria-label="Biblioteca personal">
-    {#each [['search', 'Buscar'], ['favorites', 'Favoritos'], ['recent', 'Recientes']] as [id, label]}<button
-        class="btn btn-sm flex-1 {tab === id ? 'btn-dnd' : ''}"
-        onclick={() => (tab = id)}>{label}</button
-      >{/each}
-  </nav>
-  {#if error}<p role="alert" class="text-error text-sm">{error}</p>{/if}
-  {#if selected}<div class="border-2 border-secondary rounded p-3 space-y-2">
-      <button class="btn btn-sm" onclick={() => (selected = null)}>← Volver a los resultados</button><CatalogRecordView
-        kind={selected.kind}
-        entryKey={selected.key}
-      />
-    </div>
-  {:else if tab === 'search'}
-    <form class="space-y-2" onsubmit={(event) => {
-        event.preventDefault();
-        search();
-      }}>
-      <label class="block text-sm"
-        >Categoría<select
-          class="select select-bordered select-sm w-full"
-          bind:value={kind}
-          onchange={() => {
-            type = '';
-            filters = {};
-            rows = [];
-          }}
-          ><option value="options">Personajes: clases, especies y dotes</option><option value="spells">Hechizos</option><option
-            value="items">Objetos</option
-          ><option value="monsters">Monstruos</option></select
-        ></label
-      ><input
-        aria-label="Buscar en biblioteca"
-        class="input input-bordered input-sm w-full"
-        bind:value={query}
-        maxlength="100"
-        placeholder="Nombre o palabra clave…"
-      />
-      <div class="grid grid-cols-2 gap-2">
-        <select aria-label="Edición" class="select select-bordered select-sm w-full" bind:value={edition}
-          ><option value="2024">Reglas 2024</option><option value="2014">Reglas 2014</option><option value="all"
-            >Todas / A5E</option
-          ></select
-        ><select aria-label="Contenido" class="select select-bordered select-sm w-full" bind:value={scope}
-          ><option value="official">Oficial</option><option value="third-party">Terceros</option><option value="playtest"
-            >Pruebas</option
-          ><option value="homebrew">Homebrew</option><option value="all">Todos</option></select
-        >
-      </div>
-      <select aria-label="Publicación" class="select select-bordered select-sm w-full" bind:value={source}
-        ><option value="">Todos los libros</option
-        >{#each Object.values(manifest?.sourceLabels || {}).sort((a, b) => a.name.localeCompare(b.name)) as book}<option
-            value={book.key}>{book.name}</option
-          >{/each}</select
-      >
-      {#if kind === 'options'}<select
-          aria-label="Tipo de opción"
-          class="select select-bordered select-sm w-full"
-          bind:value={type}
-          ><option value="">Todos los tipos</option
-          >{#each [['class', 'Clases'], ['subclass', 'Subclases'], ['species', 'Especies'], ['subspecies', 'Variantes'], ['background', 'Trasfondos'], ['feat', 'Dotes']] as [id, label]}<option
-              value={id}>{label}</option
-            >{/each}</select
-        >{/if}
-      {#if kind === 'items'}<label class="block text-sm"
-          >Tipo de objeto<select
-            class="select select-bordered select-sm w-full"
-            bind:value={type}
-            onchange={() => (filters = {})}
-            ><option value="">Todos los objetos</option><option value="weapon">Armas</option><option value="armor"
-              >Armaduras y escudos</option
-            ><option value="consumable">Consumibles</option><option value="other">Otros objetos</option></select
-          ></label
-        >{/if}
-      <LibrarySubfilters {kind} {type} bind:filters />
-      <button class="btn btn-sm w-full" disabled={busy}>{busy ? 'Buscando…' : 'Buscar'}</button>
-    </form>
-    <p class="text-xs">Hasta 60 resultados. Afiná el nombre o los filtros para encontrar una ficha.</p>
-    {#each rows as row}<div class="flex gap-2 border-t border-primary/20 pt-2">
-        <button class="flex-1 text-left min-w-0" onclick={() => (selected = { kind, key: row.key, name: row.name })}
-          ><strong class="block text-sm">{row.name}</strong><span class="text-xs">{row.sourceLabel} · {row.edition}</span></button
-        ><button
-          class="btn btn-xs"
-          disabled={saving}
-          aria-label={`Favorito ${row.name}`}
-          aria-pressed={prefs.favorites.some((f) => f.kind === kind && f.key === row.key)}
-          onclick={() => favorite({ kind, key: row.key, name: row.name })}
-          >{prefs.favorites.some((f) => f.kind === kind && f.key === row.key) ? '★' : '☆'}</button
-        >
-      </div>{/each}{#if !busy && !rows.length}<p class="text-sm">Sin coincidencias.</p>{/if}
-  {:else if tab === 'favorites'}{#each prefs.favorites as row}<div class="flex gap-2 border-t border-primary/20 py-2">
-        <button class="flex-1 text-left text-sm" onclick={() => (selected = row)}
-          >{row.name}<span class="block text-xs opacity-70">{kindLabels[row.kind]}</span></button
-        ><button class="btn btn-xs" disabled={saving} aria-label={`Quitar favorito ${row.name}`} onclick={() => favorite(row)}
-          >★</button
-        >
-      </div>{/each}{#if !prefs.favorites.length}<p class="text-sm">Guardá fichas con la estrella para encontrarlas acá.</p>{/if}
-  {:else}{#each prefs.recent as row}<button
-        class="block w-full text-left border-t border-primary/20 py-2"
-        onclick={() => repeat(row)}
-        ><span class="text-sm font-semibold">{row.query || 'Explorar catálogo'}</span><span class="block text-xs"
-          >{kindLabels[row.kind]} · {row.edition} · {row.scope}</span
-        ></button
-      >{/each}{#if !prefs.recent.length}<p class="text-sm">Las búsquedas que hagas aparecerán acá.</p>{/if}{/if}
-</div>
+{#snippet star(row: Favorite)}
+  {const saved = prefs.favorites.some((f) => f.kind === row.kind && f.key === row.key)}
+  <button type="button" class="btn-icon" disabled={saving} aria-label={`${saved ? 'Quitar de' : 'Guardar en'} favoritos: ${row.name}`} aria-pressed={saved} onclick={() => favorite(row)}><Icon name="star" class={saved ? 'text-xl fill-current' : 'text-xl'} /></button>
+{/snippet}
 
-<style>
-  .input,
-  .select {
-    color: #f7ecd8;
-    background: #2d241c;
-  }
-</style>
+<div class="space-y-4">
+  <div class="segmented" role="tablist" aria-label="Biblioteca personal">
+    {#each [['search', 'Buscar'], ['favorites', 'Favoritos'], ['recent', 'Recientes']] as [id, label]}<button type="button" role="tab" aria-selected={tab === id} onclick={() => { tab = id; selected = null; }}>{label}</button>{/each}
+  </div>
+  {#if error}<p role="alert" class="notice">{error}</p>{/if}
+  {#if selected}
+    <div class="flex items-center justify-between gap-2">
+      <button type="button" class="btn" onclick={() => (selected = null)}><Icon name="left" />Volver a la lista</button>
+      {@render star(selected)}
+    </div>
+    <CatalogRecordView kind={selected.kind} entryKey={selected.key} />
+  {:else if tab === 'search'}
+    <form class="space-y-3" onsubmit={(event) => { event.preventDefault(); search(); }}>
+      <div class="flex flex-wrap gap-2">
+        <select aria-label="Categoría" class="select flex-1 min-w-40" bind:value={kind} onchange={() => { type = ''; filters = {}; rows = []; }}><option value="options">Clases, especies y dotes</option><option value="spells">Hechizos</option><option value="items">Objetos</option><option value="monsters">Monstruos</option></select>
+        <input type="search" aria-label="Buscar en biblioteca" class="input flex-[2] min-w-40" bind:value={query} maxlength="100" placeholder="Nombre o palabra clave…" />
+        <button class="btn btn-primary" disabled={busy}><Icon name="search" />{busy ? 'Buscando…' : 'Buscar'}</button>
+      </div>
+      <details class="fold">
+        <summary>Edición y publicación</summary>
+        <div class="grid gap-3 grid-cols-2 sm:grid-cols-4">
+          <label class="field">Reglas<select class="select" bind:value={edition}><option value="2024">D&D 2024</option><option value="2014">D&D 2014</option><option value="all">Todas y A5E</option></select></label>
+          <label class="field">Contenido<select class="select" bind:value={scope}><option value="official">Oficial</option><option value="third-party">Terceros</option><option value="playtest">Pruebas</option><option value="homebrew">Homebrew</option><option value="all">Todo</option></select></label>
+          <label class="field col-span-2">Publicación<select class="select" bind:value={source}><option value="">Todos los libros</option>{#each Object.values(manifest?.sourceLabels || {}).sort((a, b) => a.name.localeCompare(b.name)) as book}<option value={book.key}>{book.name}</option>{/each}</select></label>
+          {#if kind === 'options'}<label class="field col-span-2">Tipo<select aria-label="Tipo de opción" class="select" bind:value={type}><option value="">Todos los tipos</option>{#each [['class', 'Clases'], ['subclass', 'Subclases'], ['species', 'Especies'], ['subspecies', 'Variantes'], ['background', 'Trasfondos'], ['feat', 'Dotes']] as [id, label]}<option value={id}>{label}</option>{/each}</select></label>{/if}
+          {#if kind === 'items'}<label class="field col-span-2">Tipo<select aria-label="Tipo de objeto" class="select" bind:value={type} onchange={() => (filters = {})}><option value="">Todos los objetos</option><option value="weapon">Armas</option><option value="armor">Armaduras y escudos</option><option value="consumable">Consumibles</option><option value="other">Otros objetos</option></select></label>{/if}
+        </div>
+      </details>
+      <LibrarySubfilters {kind} {type} bind:filters />
+    </form>
+    <ul>
+      {#each rows as row}
+        <li class="flex items-center gap-1 border-t border-ink/20">
+          <button type="button" class="row-button flex-1 min-w-0" onclick={() => (selected = { kind, key: row.key, name: row.name })}><strong class="block">{row.name}</strong><span class="text-ink-soft">{row.sourceLabel}, {row.edition}</span></button>
+          {@render star({ kind, key: row.key, name: row.name })}
+        </li>
+      {/each}
+    </ul>
+    {#if !busy && !rows.length}<p>Sin coincidencias.</p>{:else if rows.length >= 60}<p class="text-ink-soft">Se muestran los primeros 60. Afiná el nombre o los filtros para ver otros.</p>{/if}
+  {:else if tab === 'favorites'}
+    <ul>
+      {#each prefs.favorites as row}
+        <li class="flex items-center gap-1 border-t border-ink/20 first:border-0">
+          <button type="button" class="row-button flex-1 min-w-0" onclick={() => (selected = row)}><strong class="block">{row.name}</strong><span class="text-ink-soft">{kindLabels[row.kind]}</span></button>
+          {@render star(row)}
+        </li>
+      {/each}
+    </ul>
+    {#if !prefs.favorites.length}<p>Guardá fichas con la estrella para encontrarlas acá.</p>{/if}
+  {:else}
+    <ul>
+      {#each prefs.recent as row}<li class="border-t border-ink/20 first:border-0"><button type="button" class="row-button" onclick={() => repeat(row)}><strong class="block">{row.query || 'Todo el catálogo'}</strong><span class="text-ink-soft">{kindLabels[row.kind]}, {row.edition === 'all' ? 'todas las ediciones' : `reglas ${row.edition}`}</span></button></li>{/each}
+    </ul>
+    {#if !prefs.recent.length}<p>Las búsquedas que hagas van a aparecer acá.</p>{/if}
+  {/if}
+</div>

@@ -4,4 +4,4 @@ import { writable } from 'svelte/store';
 export const pendingInvitations = writable(0);
 export const invitationsOpen = writable(false);
 
-export const headerTitle = writable<string>('🎲 Grimorio de Aventuras');
+export const headerTitle = writable<string>('Grimorio de Aventuras');

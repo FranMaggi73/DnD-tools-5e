@@ -12,6 +12,8 @@
   import CampaignNav from '$lib/components/CampaignNav.svelte';
   import DiceTray from '$lib/components/DiceTray.svelte';
   import Avatar from '$lib/components/Avatar.svelte';
+  import Icon from '$lib/components/Icon.svelte';
+  import Menu from '$lib/components/Menu.svelte';
   import '../app.css';
   interface Props {
     children?: import('svelte').Snippet;
@@ -31,9 +33,7 @@
   let navigationCampaignId = $derived(isCampaign ? campaignId : isSourcesPage ? $page.url.searchParams.get('campaign') || lastCampaignId : '');
   let isLoginPage = $derived($page.url.pathname === '/login');
   let isRootPage = $derived($page.url.pathname === '/');
-  // Los títulos de cada pantalla llevan íconos; en la pestaña alcanza con el texto.
-  let pageTitle = $derived($headerTitle.replace(/^[^\p{L}¡¿]+/u, ''));
-  let documentTitle = $derived(!pageTitle || pageTitle === 'Grimorio de Aventuras' ? 'Grimorio de Aventuras' : `${pageTitle} · Grimorio de Aventuras`);
+  let documentTitle = $derived(!$headerTitle || $headerTitle === 'Grimorio de Aventuras' ? 'Grimorio de Aventuras' : `${$headerTitle} · Grimorio de Aventuras`);
 
   onMount(() => onAuthStateChanged(auth, async (user) => {
     loadingStore.set(true);
@@ -60,16 +60,13 @@
 
 <div class="min-h-screen relative safe-top safe-bottom {navigationCampaignId ? 'with-campaign-nav' : ''}" data-theme="dnd">
   {#if authError}
-    <div class="max-w-lg mx-auto p-8" role="alert">
-      <p>{authError}</p>
-      <button class="btn btn-dnd mt-4" onclick={() => location.reload()}>Reintentar</button>
+    <div class="mx-auto max-w-lg p-4 pt-16" role="alert">
+      <div class="parchment-sheet space-y-4 p-6"><h1 class="text-2xl">No se pudo entrar</h1><p>{authError}</p><button type="button" class="btn-ink" onclick={() => location.reload()}>Reintentar</button></div>
     </div>
   {:else if $loadingStore}
-    <!-- Loading Screen -->
-    <div class="flex flex-col items-center justify-center h-screen gap-4 px-4">
-      <div class="text-4xl sm:text-5xl md:text-6xl">🎲</div>
-      <span class="loading loading-spinner loading-md sm:loading-lg text-secondary"></span>
-      <p class="font-medieval text-secondary text-sm sm:text-base text-center">Cargando grimorio...</p>
+    <div class="flex h-dvh flex-col items-center justify-center gap-4 text-[#ecdcb6]" role="status">
+      <Icon name="d20" class="text-6xl text-[#daa520] motion-safe:animate-pulse" />
+      <p>Abriendo el grimorio…</p>
     </div>
   {:else}
     <!-- La consulta de fuentes conserva la navegación de la campaña. -->
@@ -77,89 +74,32 @@
       <Sidebar campaignId={navigationCampaignId} bind:isOpen={sidebarOpen} />
     {/if}
 
-    <!-- Header -->
-    <div 
-      class="navbar-medieval sticky top-0 z-30 w-full flex items-center justify-between 
-             px-3 sm:px-4 lg:px-6 h-14 sm:h-16 lg:h-20
-             safe-left safe-right py-0" 
-    >
-      <!-- LEFT SECTION -->
-      <div class="flex items-center gap-2 flex-1 min-w-0">
-        <!-- Hamburguesa de la campaña y su consulta de fuentes. -->
+    <header class="navbar-medieval sticky top-0 z-30 flex h-14 w-full items-center justify-between gap-2 px-2 text-[#ecdcb6] safe-left safe-right sm:h-16 sm:px-4 lg:px-6">
+      <div class="flex min-w-0 flex-1 items-center gap-1">
         {#if navigationCampaignId}
-          <button
-            class="btn btn-ghost btn-sm btn-circle flex-shrink-0"
-            onclick={toggleSidebar}
-            aria-label="Abrir menú"
-            aria-expanded={sidebarOpen}
-          >
-            <svg 
-              xmlns="http://www.w3.org/2000/svg" 
-              class="h-5 w-5 sm:h-6 sm:w-6" 
-              fill="none" 
-              viewBox="0 0 24 24" 
-              stroke="currentColor"
-            >
-              <path 
-                stroke-linecap="round" 
-                stroke-linejoin="round" 
-                stroke-width="2" 
-                d="M4 6h16M4 12h16M4 18h16" 
-              />
-            </svg>
-          </button>
-        {/if}
-
-        <!-- Title - Solo visible en móvil -->
-        <h1 class="lg:hidden truncate min-w-0 text-base sm:text-lg font-medieval font-semibold text-[#ecdcb6] sm:max-w-xs">
-          {$headerTitle}
-        </h1>
-      </div>
-
-      <!-- CENTER SECTION - Title centrado en desktop -->
-      <div class="hidden lg:flex justify-center {navigationCampaignId ? '' : 'flex-1'}">
-        {#if navigationCampaignId}
-          <CampaignNav campaignId={navigationCampaignId} placement="header" />
+          <button type="button" class="btn-icon shrink-0" onclick={toggleSidebar} aria-label="Abrir menú" aria-expanded={sidebarOpen}><Icon name="menu" class="text-xl" /></button>
+          <p class="truncate text-lg font-bold lg:hidden">{$headerTitle}</p>
         {:else}
-          <h1 class="text-xl font-medieval font-bold text-secondary max-w-md">{$headerTitle}</h1>
+          <a href={$userStore ? '/dashboard' : '/login'} class="brand"><Icon name="d20" class="text-2xl text-[#daa520]" /><span class="truncate">Grimorio de Aventuras</span></a>
         {/if}
       </div>
-
-      <!-- RIGHT SECTION -->
-      <div class="flex items-center gap-2 sm:gap-3 md:gap-4 shrink-0 lg:flex-1 justify-end">
-        <!-- Invitaciones + Avatar (solo si hay usuario y no es login) -->
+      {#if navigationCampaignId}<div class="hidden justify-center lg:flex"><CampaignNav campaignId={navigationCampaignId} placement="header" /></div>{/if}
+      <div class="flex shrink-0 items-center justify-end gap-1 lg:flex-1">
         {#if $userStore && !isLoginPage && !isRootPage}
           <InvitationsButton onInvitationResponded={handleInvitationResponded} />
-          
-          <div class="dropdown dropdown-end">
-            <label 
-              tabindex="0" 
-              class="btn btn-ghost btn-circle avatar"
-            >
-              <div class="w-8 h-8 sm:w-9 sm:h-9 lg:w-10 lg:h-10 rounded-full">
-                <Avatar src={$userStore?.photoURL} name={$userStore?.displayName} />
-              </div>
-            </label>
-            <ul 
-              tabindex="0" 
-              class="mt-3 z-[50] p-2 shadow-xl menu menu-sm dropdown-content bg-neutral rounded-box w-48 sm:w-52 border-2 border-secondary"
-            >
-              <li>
-                <a 
-                  onclick={handleLogout} 
-                  class="text-base-content hover:text-secondary font-medieval text-sm sm:text-base"
-                >
-                  🚪 Cerrar Sesión
-                </a>
-              </li>
-            </ul>
-          </div>
+          <Menu label="Tu cuenta">
+            {#snippet trigger()}<span class="block h-9 w-9 overflow-hidden rounded-full"><Avatar src={$userStore?.photoURL} name={$userStore?.displayName} /></span>{/snippet}
+            <p class="px-3 pb-1 pt-1.5 leading-tight"><strong class="block">{$userStore.displayName}</strong><span class="break-all">{$userStore.email}</span></p>
+            <a href="/dashboard"><Icon name="book" />Mis campañas</a>
+            <a href="/sources"><Icon name="sheet" />Fuentes y licencias</a>
+            <button type="button" onclick={handleLogout}><Icon name="exit" />Cerrar sesión</button>
+          </Menu>
         {/if}
       </div>
-    </div>
+    </header>
 
     <!-- Main Content -->
-    <div class="campaign-content relative min-h-[calc(100vh-3.5rem)] sm:min-h-[calc(100vh-4rem)] lg:min-h-[calc(100vh-5rem)]">
+    <div class="campaign-content relative min-h-[calc(100dvh-3.5rem)] sm:min-h-[calc(100dvh-4rem)]">
       {@render children?.()}
     </div>
     {#if navigationCampaignId}
@@ -172,11 +112,8 @@
 </div>
 
 <style>
-  /* Asegurar que el header no se rompa en móvil */
-  .navbar-medieval {
-    display: flex;
-    flex-wrap: nowrap;
-  }
+  .brand { display: flex; align-items: center; gap: 0.625rem; min-width: 0; min-height: 2.75rem; padding-inline: 0.5rem; border-radius: 0.5rem; font-family: Cinzel, serif; font-size: 1.125rem; font-weight: 600; }
+  .brand:focus-visible { outline: 2px solid currentColor; }
 
   /* Prevenir scroll horizontal. «clip» no crea un contenedor de scroll, así el encabezado fijo sigue funcionando. */
   :global(body) {
@@ -189,23 +126,5 @@
   .with-campaign-nav .campaign-content { padding-bottom: calc(var(--campaign-nav) + 5rem); }
   @media (min-width: 1024px) {
     .with-campaign-nav { --campaign-nav: 0px; }
-  }
-
-  /* Mejorar el tap target en móvil */
-  .btn-circle {
-    min-width: 2.5rem;
-    min-height: 2.5rem;
-  }
-
-  @media (min-width: 640px) {
-    .btn-circle {
-      min-width: 2.75rem;
-      min-height: 2.75rem;
-    }
-  }
-
-  /* Asegurar que los dropdowns estén sobre el sidebar */
-  .dropdown-content {
-    z-index: 60 !important;
   }
 </style>

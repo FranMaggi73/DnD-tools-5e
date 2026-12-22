@@ -47,20 +47,16 @@
   };
 </script>
 
-<section class="card-parchment p-3 space-y-2 text-neutral">
-  <h3 class="font-medieval font-bold">Bitácora</h3>
-  <p class="text-xs">Últimos 100 movimientos registrados. Las entradas privadas solo las ve el DM.</p>
-  {#if error}<p role="alert" class="text-error text-sm">{error}</p>{/if}{#if !rows.length}<p class="text-sm">
-      Todavía no hay movimientos registrados.
-    </p>{/if}
+<section class="parchment-sheet p-4">
+  <h3 class="group-title">Bitácora</h3>
+  {#if error}<p role="alert" class="notice">{error}</p>{/if}
+  {#if !rows.length}<p>Todavía no hay movimientos.</p>{/if}
   <div class="max-h-96 overflow-y-auto">
-    {#each rows as row}<article class="border-t border-primary/20 py-2">
-        <p class="text-sm break-words">{row.message}</p>
-        <p class="text-xs opacity-70">
-          {members ? activityAuthor(row, members) : '…'} · {date(row.createdAt)}{row.visibility === 'dm'
-            ? ' · Privado del DM'
-            : ''}
-        </p>
-      </article>{/each}
+    {#each rows as row}
+      <article class="border-t border-ink/20 py-2">
+        <p class="break-words">{row.message}</p>
+        <p class="text-ink-soft">{members ? activityAuthor(row, members) : '…'}, {date(row.createdAt)}{row.visibility === 'dm' ? '. Solo la ve el DM' : ''}</p>
+      </article>
+    {/each}
   </div>
 </section>

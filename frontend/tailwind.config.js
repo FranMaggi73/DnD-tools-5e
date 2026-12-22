@@ -5,11 +5,24 @@ export default {
     extend: {
       fontFamily: {
         'medieval': ['"Cinzel"', 'serif'],
-        'body': ['"Crimson Text"', 'serif'],
+        'body': ['"Alegreya Sans"', 'sans-serif'],
       },
-      backgroundImage: {
-        'parchment': "url('data:image/svg+xml,%3Csvg width=\"400\" height=\"400\" xmlns=\"http://www.w3.org/2000/svg\"%3E%3Cfilter id=\"noise\"%3E%3CfeTurbulence type=\"fractalNoise\" baseFrequency=\"0.9\" numOctaves=\"4\" /%3E%3CfeColorMatrix type=\"saturate\" values=\"0\" /%3E%3C/filter%3E%3Crect width=\"400\" height=\"400\" filter=\"url(%23noise)\" opacity=\"0.05\" /%3E%3C/svg%3E')",
-        'leather': "url('data:image/svg+xml,%3Csvg width=\"400\" height=\"400\" xmlns=\"http://www.w3.org/2000/svg\"%3E%3Cfilter id=\"noise\"%3E%3CfeTurbulence type=\"fractalNoise\" baseFrequency=\"0.5\" numOctaves=\"3\" /%3E%3CfeColorMatrix type=\"saturate\" values=\"0\" /%3E%3C/filter%3E%3Crect width=\"400\" height=\"400\" filter=\"url(%23noise)\" opacity=\"0.1\" /%3E%3C/svg%3E')",
+      // Alegreya Sans dibuja la minúscula más chica que otras: la escala arranca un punto arriba.
+      fontSize: {
+        xs: ['0.9375rem', '1.3rem'],
+        sm: ['1rem', '1.4rem'],
+        base: ['1.0625rem', '1.5rem'],
+        lg: ['1.1875rem', '1.6rem'],
+      },
+      colors: {
+        'ink': '#2c1810',
+        'ink-soft': '#5b4431',
+        'parchment': '#ecdcb6',
+        'parchment-light': '#f8efd8',
+        'hurt': '#96231d',
+        'heal': '#2f6b2f',
+        'hero': '#1f4e5f',
+        'foe': '#6b2320',
       },
     },
   },

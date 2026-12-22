@@ -4,9 +4,7 @@
   headerTitle.set('Biblioteca');
 </script>
 
-<main class="p-3 sm:p-6 max-w-4xl mx-auto">
-  <div class="card-parchment p-3 sm:p-5">
-    <h1 class="font-medieval text-2xl text-neutral mb-3">Biblioteca</h1>
-    <LibraryPanel />
-  </div>
+<main class="mx-auto max-w-4xl p-3 sm:p-6">
+  <div class="page-head"><h1>Biblioteca</h1></div>
+  <div class="parchment-sheet p-3 sm:p-5"><LibraryPanel /></div>
 </main>

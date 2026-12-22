@@ -55,7 +55,7 @@
       this={onLife ? 'button' : 'p'}
       class="hp"
       {...onLife ? { type: 'button', onclick: onLife, 'aria-expanded': lifeOpen, 'aria-label': `${lifeText}. Cambiar la vida de ${name}` } : {}}
-    >{#if !onLife}<span class="sr-only">{lifeText}</span>{/if}<span aria-hidden="true"><strong>{currentHp}</strong>/{maxHp}{#if temporaryHp}<span class="temp">+{temporaryHp}</span>{/if}</span></svelte:element>
+>{#if !onLife}<span class="sr-only">{lifeText}</span>{/if}<span aria-hidden="true"><strong>{currentHp}</strong>/{maxHp}{#if temporaryHp}<span class="temp">+{temporaryHp}</span>{/if}</span></svelte:element>
     <div class="bar {hpLevel(currentHp!, maxHp!)}" aria-hidden="true">
       <span style:width={`${maxHp ? Math.min(100, Math.max(0, (currentHp! / maxHp) * 100)) : 0}%`}></span>
     </div>

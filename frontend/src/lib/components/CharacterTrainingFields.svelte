@@ -65,22 +65,12 @@
   });
 </script>
 
-{#if form.build}<div class="space-y-2 mb-4">
-    <h4 class="font-medieval font-bold">Entrenamiento e idiomas</h4>
-    {#if classAdvice}<p class="text-sm">Habilidades de clase: {classAdvice}</p>{/if}
-    <button type="button" class="btn btn-sm" disabled={!form.build.background.key} onclick={background}
-      >Añadir competencias fijas del trasfondo</button
-    >
-    {#if error}<p role="alert" class="text-error text-xs">{error}</p>{/if}
-    {#each training as [key, label]}<label class="block text-sm"
-        >{label}<input
-          aria-label={label}
-          class="input input-bordered input-sm w-full"
-          maxlength="2000"
-          bind:value={form.build[key]}
-        /></label
-      >{/each}
-    <p class="text-xs">
-      Marcá abajo las competencias y pericias obtenidas por clase, trasfondo y rasgos. Las elecciones no se suman dos veces.
-    </p>
-  </div>{/if}
+{#if form.build}
+  <h3 class="group-title">Entrenamiento e idiomas</h3>
+  {#if classAdvice}<p class="mb-3">Habilidades de clase: {classAdvice}</p>{/if}
+  <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+    {#each training as [key, label]}<label class="field">{label}<input aria-label={label} class="input" maxlength="2000" bind:value={form.build[key]} /></label>{/each}
+  </div>
+  {#if form.build.background.key}<button type="button" class="btn mt-3" onclick={background}>Sumar las competencias del trasfondo</button>{/if}
+  {#if error}<p role="alert" class="field-error mt-2">{error}</p>{/if}
+{/if}

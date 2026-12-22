@@ -230,7 +230,7 @@ export function validateItemValue(value: number): ValidationResult {
   if (value > 500000) {
     return { 
       valid: true, 
-      error: '⚠️ Valor muy alto - Verifica que sea correcto' 
+      error: 'Es un valor muy alto. Revisá que sea correcto.' 
     };
   }
   
@@ -265,7 +265,7 @@ export function validateCurrency(currency: number): ValidationResult {
   if (currency > 100000) {
     return { 
       valid: true, 
-      error: '⚠️ Cantidad muy alta - Verifica que sea correcta' 
+      error: 'Es una cantidad muy alta. Revisá que sea correcta.' 
     };
   }
   

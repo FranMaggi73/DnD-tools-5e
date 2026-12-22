@@ -7,6 +7,8 @@
   import type { Invitation } from '$lib/types';
   import { invitationsOpen, pendingInvitations } from '$lib/stores/uiStore';
   import Avatar from './Avatar.svelte';
+  import Dialog from './Dialog.svelte';
+  import Icon from './Icon.svelte';
 
   interface Props {
     onInvitationResponded?: () => void;
@@ -41,18 +43,22 @@
     }
   }
 
+  function closeJoin() {
+    showJoinModal = false;
+    joinCode = '';
+    joinError = '';
+  }
+
   async function handleJoinWithCode() {
-    if (!joinCode.trim()) return;
+    if (joining || !joinCode.trim()) return;
     
     try {
       joining = true;
       joinError = '';
-      const result = await api.invitationLinks.join(joinCode.trim());
-      showJoinModal = false;
-      joinCode = '';
-      alert(result.message);
-      onInvitationResponded();
-      window.location.reload();
+      // Sirve pegar el código solo o el enlace entero.
+      const code = joinCode.match(/[a-f0-9]{48}/i)?.[0].toLowerCase() ?? joinCode.trim();
+      const result = await api.invitationLinks.join(code);
+      window.location.href = `/campaigns/${result.campaign.id}`;
     } catch (err: any) {
       joinError = err.message || 'Error al unirse a la campaña';
     } finally {
@@ -88,185 +94,47 @@
 
 <svelte:window onkeydown={(event) => { if (event.key === 'Escape') invitationsOpen.set(false); }} />
 
-<!-- Lo abre solo el estado: `dropdown-open` evita depender del foco. -->
-<div class="invitations dropdown dropdown-end {$invitationsOpen ? 'dropdown-open' : ''}">
-  <button
-    type="button"
-    class="btn btn-ghost btn-circle indicator"
-    aria-label={invitations.length ? `Invitaciones: ${invitations.length} sin responder` : 'Invitaciones'}
-    aria-expanded={$invitationsOpen}
-    onclick={() => ($invitationsOpen = !$invitationsOpen)}
-  >
-    <svg 
-      xmlns="http://www.w3.org/2000/svg" 
-      class="h-5 w-5 sm:h-6 sm:w-6" 
-      fill="none" 
-      viewBox="0 0 24 24" 
-      stroke="currentColor"
-    >
-      <path 
-        stroke-linecap="round" 
-        stroke-linejoin="round" 
-        stroke-width="2" 
-        d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" 
-      />
-    </svg>
-    {#if invitations.length > 0}
-      <span class="badge badge-sm badge-secondary indicator-item">{invitations.length}</span>
-    {/if}
+<div class="invitations">
+  <button type="button" class="btn-icon relative" aria-label={invitations.length ? `Invitaciones: ${invitations.length} sin responder` : 'Invitaciones'} aria-expanded={$invitationsOpen} onclick={() => ($invitationsOpen = !$invitationsOpen)}>
+    <Icon name="mail" class="text-xl" />
+    {#if invitations.length}<span class="count" aria-hidden="true">{invitations.length}</span>{/if}
   </button>
-
-  <!-- Contenido del dropdown - Solo se muestra cuando está abierto -->
   {#if $invitationsOpen}
-    <div
-      class="mt-3 z-[60] card card-compact dropdown-content w-96 max-w-[73vw] sm:max-w-sm md:max-w-md shadow-2xl bg-neutral border-2 border-secondary"
-    >
-      <div class="card-body">
-        <h3 class="card-title text-xl font-medieval text-secondary">
-          📜 Invitaciones
-          {#if invitations.length > 0}
-            <span class="badge badge-ornate">{invitations.length}</span>
-          {/if}
-        </h3>
-
-        <div class="divider my-1 opacity-30">⚔️</div>
-
-        <!-- Botón para unirse con código -->
-        <button 
-          onclick={() => showJoinModal = true}
-          class="btn btn-sm btn-primary w-full gap-2"
-        >
-          <span>🔗</span>
-          Unirme con Código
-        </button>
-
-        <div class="divider my-1 opacity-30">⚔️</div>
-
-        {#if invitations.length === 0}
-          <div class="text-center py-6">
-            <div class="text-4xl mb-2 opacity-50">📭</div>
-            <p class="text-base-content/70 font-body italic">No hay invitaciones pendientes</p>
+    <div class="popover list">
+      {#each invitations as invitation (invitation.id)}
+        <div class="flex gap-3 border-b border-ink/20 px-2 py-3">
+          <span class="h-11 w-11 shrink-0 overflow-hidden rounded-full"><Avatar src={invitation.fromPhoto} name={invitation.fromName} /></span>
+          <div class="min-w-0 flex-1">
+            <p class="leading-snug break-words">{invitation.fromName} te invita a <strong>{invitation.campaignName}</strong></p>
+            <div class="mt-2 flex flex-wrap gap-2">
+              <button type="button" class="btn-ink" onclick={() => respond(invitation.id, 'accept')} disabled={loading}>Unirme</button>
+              <button type="button" class="btn-quiet" onclick={() => respond(invitation.id, 'reject')} disabled={loading}>Rechazar</button>
+            </div>
           </div>
-        {:else}
-          <div class="space-y-3 max-h-96 overflow-y-auto pr-2">
-            {#each invitations as invitation}
-              <div class="bg-gradient-to-br from-[#f4e4c1] to-[#e8d4a8] rounded-lg p-4 border-2 border-primary/30 shadow-md">
-                <div class="flex items-start gap-3">
-                  <div class="avatar">
-                    <div class="w-12 rounded-full ring-2 ring-secondary ring-offset-2 ring-offset-[#f4e4c1]">
-                      <Avatar src={invitation.fromPhoto} name={invitation.fromName} />
-                    </div>
-                  </div>
-                  <div class="flex-1 min-w-0">
-                    <p class="font-bold text-sm text-neutral font-body">{invitation.fromName}</p>
-                    <p class="text-xs text-neutral/60 font-body italic">te invita a la campaña</p>
-                    <p class="font-semibold text-primary font-medieval mt-1">{invitation.campaignName}</p>
-                    
-                    <div class="flex gap-2 mt-3">
-                      <button 
-                        class="btn btn-success btn-xs text-white font-medieval"
-                        onclick={() => respond(invitation.id, 'accept')}
-                        disabled={loading}
-                      >
-                        ⚔️ Unirme
-                      </button>
-                      <button 
-                        class="btn btn-error btn-xs text-white font-medieval"
-                        onclick={() => respond(invitation.id, 'reject')}
-                        disabled={loading}
-                      >
-                        ✕ Declinar
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            {/each}
-          </div>
-        {/if}
-      </div>
+        </div>
+      {:else}<p class="px-3 py-3">No tenés invitaciones pendientes.</p>{/each}
+      <button type="button" onclick={() => { showJoinModal = true; $invitationsOpen = false; }}><Icon name="link" />Unirme con un código</button>
     </div>
   {/if}
 </div>
 
-<!-- Modal para unirse con código -->
 {#if showJoinModal}
-  <div class="modal modal-open z-[70]" onclick={() => { showJoinModal = false; joinCode = ''; joinError = ''; }}>
-    <div class="card-parchment border-4 border-secondary w-11/12 max-w-md relative p-6" onclick={(event) => event.stopPropagation()}>
-      <button 
-        class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2" 
-        onclick={() => { showJoinModal = false; joinCode = ''; joinError = ''; }}
-      >✕</button>
-      
-      <h3 class="font-bold text-2xl font-medieval text-neutral mb-4 text-center">
-        🔗 Unirse con Código
-      </h3>
-
-      {#if joinError}
-        <div class="alert alert-error mb-4 text-sm">
-          <span>{joinError}</span>
-        </div>
-      {/if}
-
-      <div class="form-control">
-        <label class="label">
-          <span class="label-text font-medieval text-neutral">Código de Invitación</span>
-        </label>
-        <input 
-          type="text" 
-          bind:value={joinCode}
-          placeholder="Ej: ABC123XY"
-          class="input input-bordered bg-[#2d241c] text-base-content border-primary/50 uppercase"
-          maxlength="10"
-        />
-        <label class="label">
-          <span class="label-text-alt text-neutral/60 italic text-xs">
-            Ingresa el código que te compartió el DM
-          </span>
-        </label>
-      </div>
-
-      <div class="modal-action justify-center gap-4">
-        <button 
-          onclick={() => { showJoinModal = false; joinCode = ''; joinError = ''; }}
-          class="btn btn-outline border-2 border-neutral text-neutral hover:bg-neutral hover:text-secondary font-medieval"
-        >
-          Cancelar
-        </button>
-        <button 
-          onclick={handleJoinWithCode}
-          class="btn btn-dnd"
-          disabled={!joinCode.trim() || joining}
-        >
-          {#if joining}
-            <span class="loading loading-spinner loading-sm"></span>
-          {:else}
-            <span class="text-xl">🚪</span>
-          {/if}
-          Unirme
-        </button>
-      </div>
-    </div>
-  </div>
+  <Dialog title="Unirme con un código" size="sm" layer={70} busy={joining} onClose={closeJoin}>
+    {#if joinError}<p class="notice mb-3" role="alert">{joinError}</p>{/if}
+    <label class="field">Código o enlace de invitación
+      <input type="text" data-autofocus autocomplete="off" autocapitalize="none" spellcheck="false" bind:value={joinCode} onkeydown={(event) => { if (event.key === 'Enter') handleJoinWithCode(); }} class="input" />
+      <small>Pegá lo que te pasó quien dirige la campaña.</small>
+    </label>
+    {#snippet footer()}
+      <button type="button" onclick={closeJoin} class="btn" disabled={joining}>Cancelar</button>
+      <button type="button" onclick={handleJoinWithCode} class="btn btn-primary" disabled={!joinCode.trim() || joining}>{joining ? 'Uniéndote…' : 'Unirme'}</button>
+    {/snippet}
+  </Dialog>
 {/if}
 
 <style>
-  /* Scroll personalizado para las invitaciones */
-  .space-y-3::-webkit-scrollbar {
-    width: 8px;
-  }
-
-  .space-y-3::-webkit-scrollbar-track {
-    background: rgba(139, 69, 19, 0.1);
-    border-radius: 4px;
-  }
-
-  .space-y-3::-webkit-scrollbar-thumb {
-    background: linear-gradient(to bottom, #8B4513, #654321);
-    border-radius: 4px;
-  }
-
-  .space-y-3::-webkit-scrollbar-thumb:hover {
-    background: linear-gradient(to bottom, #A0522D, #8B4513);
-  }
+  .invitations { position: relative; }
+  .count { position: absolute; top: 0.125rem; right: 0; display: grid; place-items: center; min-width: 1.25rem; height: 1.25rem; padding-inline: 0.25rem; border-radius: 999px; background: var(--gold); color: var(--ink); font-size: 0.875rem; font-weight: 800; line-height: 1; }
+  .list { position: absolute; top: calc(100% + 0.25rem); right: 0; z-index: 60; width: 22rem; max-height: 70dvh; overflow-y: auto; }
+  @media (max-width: 639px) { .list { position: fixed; inset: 3.75rem 0.5rem auto; width: auto; } }
 </style>

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { page } from '$app/stores';
-  import { goto } from '$app/navigation';
+  import Icon from './Icon.svelte';
 
   interface Props {
     campaignId: string;
@@ -9,85 +9,57 @@
 
   let { campaignId, isOpen = $bindable(false) }: Props = $props();
 
-  // refs para cada botón
-  let btnRefs = $state<Array<HTMLButtonElement | undefined>>([]);
-
-  let currentPath = $derived($page.url.pathname);
-  let isCombatPage = $derived(currentPath === `/campaigns/${campaignId}/combat`);
-  let isCharactersPage = $derived(currentPath === `/campaigns/${campaignId}/characters`);
-  let isNotesPage = $derived(currentPath === `/campaigns/${campaignId}/notes`);
-  let isCampaignPage = $derived(currentPath === `/campaigns/${campaignId}`);
-
-  function closeSidebar() {
-    isOpen = false;
-  }
-
-  function onKeydown(e: KeyboardEvent) {
-    if (e.key === 'Escape') closeSidebar();
-  }
-
-  function navigateTo(path: string) {
-    goto(path);
-    closeSidebar();
-  }
+  let base = $derived(`/campaigns/${campaignId}`);
+  let current = $derived($page.url.pathname.replace(/\/$/, ''));
+  const SECTIONS = [
+    { path: '', label: 'Inicio', icon: 'home' },
+    { path: '/combat', label: 'Combate', icon: 'swords' },
+    { path: '/characters', label: 'Personajes', icon: 'hero' },
+    { path: '/library', label: 'Biblioteca', icon: 'book' },
+    { path: '/notes', label: 'Notas', icon: 'quill' }
+  ] as const;
+  const close = () => (isOpen = false);
 </script>
 
-<svelte:window onkeydown={onKeydown} />
+<svelte:window onkeydown={(event) => { if (event.key === 'Escape') close(); }} />
 
-{#if isOpen}
-  <div class="fixed inset-0 bg-black/40 z-40" onclick={closeSidebar} aria-hidden="true"></div>
-{/if}
+{#if isOpen}<div class="fixed inset-0 z-40 bg-black/60" onclick={close} aria-hidden="true"></div>{/if}
 
-<div
-  class={`fixed top-0 left-0 h-full z-50 transform transition-transform duration-300 ease-in-out
-          ${isOpen ? 'translate-x-0' : '-translate-x-full'} w-72`}
-  role="navigation"
-  aria-label="Sidebar navegación"
-  aria-hidden={!isOpen}
->
-  <div class="bg-neutral border-r-4 border-secondary h-full flex flex-col p-4 shadow-xl">
-    <div class="flex items-center">
-      <button
-        class="btn btn-ghost btn-square ml-2"
-        onclick={closeSidebar} 
-        aria-label="Cerrar menú"
-        aria-controls="sidebar"
-          >
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" >
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                    d="M4 6h16M4 12h16M4 18h16"></path>
-            </svg>
-      </button>
-    </div>
-    <div class="space-y-2 flex-1 flex flex-col">
-      <button
-        onclick={() => navigateTo('/dashboard')}
-        class="btn font-medieval transition-all duration-200 flex items-center gap-3 justify-start px-3 py-2
-                btn-ghost text-secondary hover:text-accent"
-      >
-        <span class="text-2xl">📜</span>
-        <span class="ml-2">Volver al Grimorio</span>
-      </button>
-      {#each [
-        { path: `/campaigns/${campaignId}`, label: 'Inicio', icon: '🏠', active: isCampaignPage },
-        { path: `/campaigns/${campaignId}/combat`, label: 'Combate', icon: '⚔️', active: isCombatPage },
-        { path: `/campaigns/${campaignId}/characters`, label: 'Personajes', icon: '🧙‍♂️', active: isCharactersPage },
-        { path: `/campaigns/${campaignId}/library`, label: 'Biblioteca', icon: '📚', active: currentPath===`/campaigns/${campaignId}/library` },
-        { path: `/campaigns/${campaignId}/notes`, label: 'Notas', icon: '📝', active: isNotesPage },
-      ] as item, i}
-        <button
-          bind:this={btnRefs[i]}
-          onclick={() => navigateTo(item.path)}
-          class={`btn font-medieval transition-all duration-200 flex items-center gap-3 justify-start px-3 py-2
-                  ${item.active ? 'btn-dnd' : 'btn-ghost text-secondary hover:text-accent'}`}
-          title={item.label}
-          aria-current={item.active ? 'page' : undefined}
-        >
-          <span class="text-xl">{item.icon}</span>
-          <span class="ml-2">{item.label}</span>
-        </button>
-      {/each}
-      <button onclick={() => navigateTo(`/sources?campaign=${encodeURIComponent(campaignId)}`)} class="btn text-secondary font-medieval text-sm justify-start {currentPath==='/sources'?'btn-dnd':'btn-ghost'}" aria-current={currentPath==='/sources'?'page':undefined}>📚 Fuentes y licencias</button>
-    </div>
-  </div>
-</div>
+<!-- Cerrado queda «inert»: no se llega con el teclado a enlaces que no se ven. -->
+<nav class:open={isOpen} inert={!isOpen} aria-label="Menú">
+  <button type="button" class="btn-icon" onclick={close} aria-label="Cerrar menú"><Icon name="close" /></button>
+  <a href="/dashboard" onclick={close}><Icon name="left" />Mis campañas</a>
+  <hr />
+  {#each SECTIONS as { path, label, icon }}
+    <a href={base + path} aria-current={current === base + path ? 'page' : undefined} onclick={close}><Icon name={icon} />{label}</a>
+  {/each}
+  <hr />
+  <a href={`/sources?campaign=${encodeURIComponent(campaignId)}`} aria-current={current === '/sources' ? 'page' : undefined} onclick={close}><Icon name="sheet" />Fuentes y licencias</a>
+</nav>
+
+<style>
+  nav {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    width: min(18rem, 85vw);
+    padding: calc(0.375rem + env(safe-area-inset-top, 0px)) 0.5rem 1rem;
+    background: var(--leather);
+    color: var(--parchment);
+    box-shadow: 0 0 40px rgba(0, 0, 0, 0.5);
+    overflow-y: auto;
+    transform: translateX(-105%);
+    visibility: hidden;
+    transition: transform 0.2s, visibility 0.2s;
+  }
+  .open { transform: none; visibility: visible; }
+  a { display: flex; align-items: center; gap: 0.75rem; min-height: 2.75rem; padding: 0.375rem 0.75rem; border-radius: 0.5rem; font-size: 1.125rem; font-weight: 500; }
+  a:hover { background: rgba(236, 220, 182, 0.12); }
+  a:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+  a[aria-current] { background: var(--gold); color: var(--ink); font-weight: 700; }
+  hr { margin: 0.5rem 0.75rem; border-color: rgba(236, 220, 182, 0.25); }
+  @media (prefers-reduced-motion: reduce) { nav { transition: none; } }
+</style>

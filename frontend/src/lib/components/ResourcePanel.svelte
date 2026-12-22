@@ -5,6 +5,7 @@
   import { api } from '$lib/api/api';
   import { catalogApi } from '$lib/api/catalog';
   import type { Character } from '$lib/types';
+  import Icon from './Icon.svelte';
   import { normalizeBuild } from '$lib/rules/characterBuilder';
   import { resourcePools, resourceSuggestions, type ResourcePool } from '$lib/rules/tablePlay';
   interface Props {
@@ -74,90 +75,52 @@
   });
 </script>
 
-<section class="space-y-2 text-neutral">
-  <div class="flex items-center gap-2">
-    <h3 class="font-medieval font-bold flex-1">Recursos</h3>
-    <button class="btn btn-xs" disabled={loading} onclick={() => fresh()}>+ Recurso</button>
+<section>
+  <div class="flex items-center justify-between gap-2">
+    <h3 class="group-title mb-0">Recursos</h3>
+    <button type="button" class="btn btn-xs" disabled={loading} onclick={() => fresh()}><Icon name="plus" />Agregar</button>
   </div>
-  {#if error}<p role="alert" class="text-error text-sm">{error}</p>{/if}
-  {#if loading}<p class="text-sm" role="status">Cargando recursos…</p>{:else if !pools.length}<p class="text-sm">
-      Todavía no tenés recursos configurados.
-    </p>{/if}
-  {#each pools as pool}<div class="border border-primary/30 rounded p-2">
-      <div class="flex items-center gap-2">
-        <span class="text-sm font-semibold flex-1 min-w-0 break-words">{pool.name}</span><button
-          class="btn btn-xs"
-          aria-label={`Restar ${pool.name}`}
-          disabled={busy || pool.current === 0}
-          onclick={() => mutate({ kind: 'adjust', id: pool.id, delta: -1 })}>−</button
-        ><strong class="text-sm whitespace-nowrap">{pool.current}/{pool.max}</strong><button
-          class="btn btn-xs"
-          aria-label={`Sumar ${pool.name}`}
-          disabled={busy || pool.current >= pool.max}
-          onclick={() => mutate({ kind: 'adjust', id: pool.id, delta: 1 })}>+</button
-        >
+  {#if error}<p role="alert" class="notice mt-2">{error}</p>{/if}
+  {#if loading}<p class="text-ink-soft" role="status">Cargando recursos…</p>{:else if !pools.length}<p class="mt-1 pb-2 text-ink-soft">Contadores para lo que se gasta y se recupera: espacios de conjuro, usos de un rasgo, flechas.</p>{/if}
+  <ul class="mt-1">
+    {#each pools as pool}
+      <li class="flex items-center gap-1 border-t border-ink/20 py-1.5">
+        <button type="button" class="row-button min-w-0 flex-1 px-0" title="Configurar" onclick={() => (editing = { ...pool })}>
+          <strong class="block break-words leading-tight">{pool.name}</strong>
+          <span class="text-ink-soft">{pool.recovery === 'short' ? 'Vuelve en un descanso corto o largo' : pool.recovery === 'long' ? 'Vuelve en un descanso largo' : 'Se recupera a mano'}</span>
+        </button>
+        <button type="button" class="btn-icon" aria-label={`Restar ${pool.name}`} disabled={busy || pool.current === 0} onclick={() => mutate({ kind: 'adjust', id: pool.id, delta: -1 })}><Icon name="minus" /></button>
+        <span class="min-w-12 text-center whitespace-nowrap"><strong class="text-xl">{pool.current}</strong> de {pool.max}</span>
+        <button type="button" class="btn-icon" aria-label={`Sumar ${pool.name}`} disabled={busy || pool.current >= pool.max} onclick={() => mutate({ kind: 'adjust', id: pool.id, delta: 1 })}><Icon name="plus" /></button>
+      </li>
+    {/each}
+  </ul>
+  {#if editing}
+    <div class="panel my-2 space-y-3 bg-parchment-light">
+      <label class="field">Nombre<input class="input" bind:value={editing.name} maxlength="100" /></label>
+      <div class="grid grid-cols-2 gap-3">
+        <label class="field">Máximo<input class="input" type="number" min="0" max="9999" bind:value={editing.max} /></label>
+        <label class="field">Se recupera<select class="select" bind:value={editing.recovery}><option value="manual">A mano</option><option value="short">Descanso corto o largo</option><option value="long">Descanso largo</option></select></label>
       </div>
-      <div class="flex justify-between text-xs mt-1">
-        <span
-          >Recupera: {pool.recovery === 'short'
-            ? 'descanso corto o largo'
-            : pool.recovery === 'long'
-              ? 'descanso largo'
-              : 'manual'}</span
-        ><button class="link" onclick={() => (editing = { ...pool })}>Configurar</button>
-      </div>
-    </div>{/each}
-  <details class="border border-primary/20 p-2 rounded">
-    <summary class="cursor-pointer text-sm" onclick={presets}>Sugerencias de la ficha</summary>
-    <p class="text-xs my-2">
-      Revisá el máximo y la recuperación antes de añadir cada contador. Los valores existentes se conservan.
-    </p>
-    {#each suggestions as pool}<button class="btn btn-xs m-1" onclick={() => fresh(pool)}>{pool.name} ({pool.max})</button
-      >{/each}{#if !suggestions.length}<p class="text-xs">
-        Podés crear recursos personalizados o configurar los espacios máximos en la ficha.
-      </p>{/if}
-  </details>
-  {#if editing}<div class="border-2 border-secondary rounded p-3 space-y-2">
-      <label class="block text-sm"
-        >Nombre<input class="input input-bordered input-sm w-full" bind:value={editing.name} maxlength="100" /></label
-      ><label class="block text-sm"
-        >Máximo<input
-          class="input input-bordered input-sm w-full"
-          type="number"
-          min="0"
-          max="9999"
-          bind:value={editing.max}
-        /></label
-      ><label class="block text-sm"
-        >Recuperación<select class="select select-bordered select-sm w-full" bind:value={editing.recovery}
-          ><option value="manual">Manual</option><option value="short">Descanso corto o largo</option><option value="long"
-            >Descanso largo</option
-          ></select
-        ></label
-      >
       <div class="flex flex-wrap gap-2">
-        <button
-          class="btn btn-sm"
-          disabled={busy || !editing.name.trim()}
-          onclick={() => {
-            if (editing) mutate({ kind: 'save', pool: { ...editing, current: Math.min(editing.current, editing.max) } });
-          }}>Guardar recurso</button
-        ><button class="btn btn-sm" disabled={busy} onclick={() => (editing = null)}>Cancelar</button
-        >{#if pools.some((p) => p.id === editing?.id)}<button
-            class="btn btn-sm btn-error"
-            disabled={busy}
-            onclick={() => {
-              if (editing && confirm('¿Quitar este contador?')) mutate({ kind: 'remove', id: editing.id });
-            }}>Quitar</button
-          >{/if}
+        <button type="button" class="btn btn-primary" disabled={busy || !editing.name.trim()} onclick={() => {
+          if (editing) mutate({ kind: 'save', pool: { ...editing, current: Math.min(editing.current, editing.max) } });
+        }}>Guardar</button>
+        <button type="button" class="btn" disabled={busy} onclick={() => (editing = null)}>Cancelar</button>
+        {#if pools.some((p) => p.id === editing?.id)}<button type="button" class="btn-quiet text-hurt" disabled={busy} onclick={() => {
+          if (editing && confirm('¿Quitar este contador?')) mutate({ kind: 'remove', id: editing.id });
+        }}>Quitar</button>{/if}
       </div>
-    </div>{/if}
+    </div>
+  {/if}
+  <details class="fold">
+    <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+    <summary onclick={presets}>Sugerencias según la ficha</summary>
+    <div class="space-y-2">
+      {#if suggestions.length}
+        <p class="text-ink-soft">Revisá el máximo y cómo se recupera antes de guardar cada uno.</p>
+        <div class="flex flex-wrap gap-2">{#each suggestions as pool}<button type="button" class="btn btn-xs" onclick={() => fresh(pool)}><Icon name="plus" />{pool.name} ({pool.max})</button>{/each}</div>
+      {:else}<p class="text-ink-soft">No hay sugerencias. Podés crear contadores propios o cargar los espacios de conjuro en la ficha.</p>{/if}
+    </div>
+  </details>
 </section>
-
-<style>
-  .input,
-  .select {
-    color: #f7ecd8;
-    background: #2d241c;
-  }
-</style>

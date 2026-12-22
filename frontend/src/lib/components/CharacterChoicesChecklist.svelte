@@ -48,24 +48,17 @@
   let pending = $derived(tasks.filter((t) => !t.done).length);
 </script>
 
-<details class="border border-primary/30 rounded p-3 text-neutral">
-  <summary class="cursor-pointer font-medieval font-semibold">Revisión de personaje · {pending} pendiente(s)</summary>
-  <p class="text-xs my-2">
-    Guía de creación y subida de nivel. Las confirmaciones manuales indican que revisaste la elección; no prueban que todas las
-    combinaciones sean legales. Podés guardar una ficha en preparación.
-  </p>
-  {#if loading}<p class="text-xs">Consultando rasgos del nivel…</p>{/if}{#if error}<p class="text-error text-sm">
-      {error} <button class="link" type="button" onclick={() => load(keys)}>Reintentar</button>
-    </p>{/if}{#each tasks as task}<div class="border-t border-primary/20 py-2">
-      <label class="flex items-start gap-2"
-        ><input
-          class="checkbox checkbox-sm border-neutral/70 text-primary bg-white/30 shrink-0 mt-1"
-          type="checkbox"
-          checked={task.done}
-          disabled={readonly || !task.manual}
-          onchange={() => toggle(task.id)}
-        /><span class="text-sm"><strong>{task.label}</strong><span class="block text-xs opacity-75">{task.detail}</span></span
-        ></label
-      >
-    </div>{/each}
+<details class="fold">
+  <summary>Revisión del personaje{pending ? `: ${pending} ${pending === 1 ? 'cosa pendiente' : 'cosas pendientes'}` : ': todo listo'}</summary>
+  <div>
+    <p class="mb-2 text-ink-soft">Una guía para no olvidarse nada al crear o subir de nivel. No impide guardar.</p>
+    {#if loading}<p role="status">Consultando los rasgos del nivel…</p>{/if}
+    {#if error}<p class="notice my-2">{error} <button class="btn-quiet" type="button" onclick={() => load(keys)}>Reintentar</button></p>{/if}
+    {#each tasks as task}
+      <label class="flex items-start gap-2.5 border-t border-ink/20 py-2.5">
+        <input class="checkbox mt-0.5" type="checkbox" checked={task.done} disabled={readonly || !task.manual} onchange={() => toggle(task.id)} />
+        <span><strong>{task.label}</strong><span class="block text-ink-soft">{task.detail}</span></span>
+      </label>
+    {/each}
+  </div>
 </details>

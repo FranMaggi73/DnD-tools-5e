@@ -72,49 +72,22 @@
   }
 </script>
 
-<details class="border border-primary/30 p-2 rounded mb-3">
-  <summary class="cursor-pointer font-semibold">Asignar características y aumentos</summary>
-  <select
-    aria-label="Método de características"
-    class="select select-bordered select-sm w-full my-2"
-    bind:value={method}
-    onchange={setMethod}
-    ><option value="standard">Matriz estándar</option><option value="pointbuy">Compra por puntos (27)</option><option
-      value="manual">Manual / tiradas</option
-    ></select
-  >
-  <p class="text-xs mb-2">
-    Ingresá la base y el aumento por separado. «Aplicar» reemplaza las puntuaciones finales. En 2024 los aumentos vienen del
-    trasfondo.
-  </p>
-  {#if method === 'pointbuy'}<p class="text-sm font-bold">Gastados: {cost ?? 'inválido'} / 27</p>{/if}
-  <div class="grid grid-cols-3 gap-2">
-    {#each abilities as key, i}<div>
-        <label class="text-xs"
-          >{labels[i]} base<input
-            aria-label={`${labels[i]} base`}
-            type="number"
-            class="input input-bordered input-sm w-full"
-            bind:value={base[key]}
-            min={method === 'pointbuy' ? 8 : 1}
-            max={method === 'pointbuy' ? 15 : 30}
-          /></label
-        ><label class="text-xs"
-          >Aumento<input
-            aria-label={`${labels[i]} aumento`}
-            type="number"
-            class="input input-bordered input-sm w-full"
-            bind:value={bonus[key]}
-            min="0"
-            max="2"
-          /></label
-        >
-      </div>{/each}
+<details class="fold">
+  <summary>Repartir puntos y aumentos</summary>
+  <div class="space-y-3">
+    <label class="field">Método<select aria-label="Método de características" class="select" bind:value={method} onchange={setMethod}><option value="standard">Matriz estándar</option><option value="pointbuy">Compra por puntos (27)</option><option value="manual">Manual o con dados</option></select></label>
+    <p class="text-ink-soft">Cargá la base y el aumento por separado. «Aplicar» reemplaza los valores de abajo. En 2024 los aumentos vienen del trasfondo.</p>
+    {#if method === 'pointbuy'}<p class="font-bold">Gastaste {cost ?? 'un valor inválido'} de 27 puntos</p>{/if}
+    <div class="grid grid-cols-1 gap-x-8 gap-y-2 sm:grid-cols-2">
+      {#each abilities as key, i}
+        <div class="grid grid-cols-[minmax(0,1fr)_4.5rem_4.5rem] items-end gap-2">
+          <span class="self-center font-medium">{labels[i]}</span>
+          <label class="field text-ink-soft">Base<input aria-label={`${labels[i]} base`} type="number" class="input px-1 text-center" bind:value={base[key]} min={method === 'pointbuy' ? 8 : 1} max={method === 'pointbuy' ? 15 : 30} /></label>
+          <label class="field text-ink-soft">Aumento<input aria-label={`${labels[i]} aumento`} type="number" class="input px-1 text-center" bind:value={bonus[key]} min="0" max="2" /></label>
+        </div>
+      {/each}
+    </div>
+    {#if error}<p role="alert" class="field-error">{error}</p>{/if}
+    <button type="button" class="btn" onclick={apply}>Aplicar</button>
   </div>
-  <button type="button" class="btn btn-sm mt-2" onclick={apply}>Aplicar puntuaciones</button>{#if error}<p
-      role="alert"
-      class="text-error text-sm mt-2"
-    >
-      {error}
-    </p>{/if}
 </details>

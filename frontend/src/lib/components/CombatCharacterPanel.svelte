@@ -5,7 +5,9 @@
   import { api } from '$lib/api/api';
   import type { HealthAction } from '$lib/rules/2024';
   import ResourcePanel from './ResourcePanel.svelte';
-  import ConditionBadge from './ConditionBadge.svelte';
+  import Icon from './Icon.svelte';
+  import LifeBar from './LifeBar.svelte';
+  import StateChips from './StateChips.svelte';
   import HealthControls from './HealthControls.svelte';
   import CharacterSpellbook from './CharacterSpellbook.svelte';
   import CharacterRolls from './CharacterRolls.svelte';
@@ -49,82 +51,48 @@
   }
 </script>
 
-<section class="space-y-3 text-neutral">
-  <div class="flex flex-wrap items-center gap-2">
-    <p class="text-sm flex-1">{character.class} · nivel {character.level}</p>
-    {#if fighter?.id === currentId}<span class="badge badge-success">¡Es tu turno!</span>{:else if fighter}<span
-        class="badge badge-outline">En combate</span
-      >{/if}
+<section class="space-y-4">
+  {#if fighter?.id === currentId}<p class="flex items-center gap-2 rounded-lg bg-[#daa520] px-3 py-2 font-bold text-ink"><Icon name="swords" />¡Es tu turno!</p>{/if}
+  <div class="figures">
+    <div class="col-span-2">
+      <small>Vida</small><strong>{character.currentHp} de {character.maxHp}{#if character.temporaryHp}<span class="text-hero"> +{character.temporaryHp}</span>{/if}</strong>
+      <LifeBar current={character.currentHp} max={character.maxHp} />
+    </div>
+    <div><small>CA</small><strong>{character.armorClass}</strong></div>
   </div>
-  <div class="grid grid-cols-3 gap-2 text-center">
-    <div class="border border-primary/30 rounded p-2">
-      <span class="text-xs block">Vida</span><strong>{character.currentHp}/{character.maxHp}</strong>
-    </div>
-    <div class="border border-primary/30 rounded p-2">
-      <span class="text-xs block">Temporales</span><strong>{character.temporaryHp}</strong>
-    </div>
-    <div class="border border-primary/30 rounded p-2">
-      <span class="text-xs block">CA</span><strong>{character.armorClass}</strong>
-    </div>
-  </div>
-  <div class="flex flex-wrap gap-1 min-h-7">
-    {#each character.conditions as condition}<ConditionBadge {condition} />{/each}{#if !character.conditions.length}<span
-        class="text-sm">Sin condiciones</span
-      >{/if}{#if character.rules.concentration}<span class="badge badge-info" title={character.rules.concentration}
-        >🔮 {character.rules.concentration}</span
-      >{/if}{#if character.rules.heroicInspiration}<span class="badge badge-warning">✨ Inspiración</span
-      >{/if}{#if character.rules.exhaustion}<span class="badge badge-error">Agotamiento {character.rules.exhaustion}</span>{/if}
-  </div>
-  {#if error}<p role="alert" class="text-error text-sm">{error}</p>{/if}
-  {#if !fighter}<details>
-      <summary class="cursor-pointer font-semibold text-sm">Vida y estados</summary><HealthControls
-        target={character}
-        {busy}
-        onHealth={health}
-      />
-    </details>{:else}<p class="text-xs">La vida y los estados siguen el combate que gestiona el DM.</p>{/if}
-  {#if diceTray.campaignId}<details class="border-t border-primary/20 pt-2" open>
-      <summary class="cursor-pointer font-semibold mb-2">🎲 Tirar</summary><CharacterRolls {character} />
-    </details>{/if}
-  <ResourcePanel {character} />
-  <details class="rest-controls border-t border-primary/20 pt-2">
-    <summary class="cursor-pointer font-semibold">Descansos</summary>
-    <p class="text-xs my-2">
-      Fuera del combate. Se recuperan vida/dados según las reglas y los contadores configurados para ese descanso.
-    </p>
-    <label class="text-sm"
-      >Dados a gastar en descanso corto<input
-        type="number"
-        class="input input-bordered input-sm w-full"
-        min="0"
-        max="20"
-        bind:value={dice}
-      /></label
-    >
-    <div class="flex gap-2 mt-2">
-      <button class="btn btn-sm flex-1" disabled={busy || !!fighter} onclick={() => rest('short')}>Descanso corto</button><button
-        class="btn btn-sm flex-1"
-        disabled={busy || !!fighter}
-        onclick={() => rest('long')}>Descanso largo</button
-      >
-    </div>
-  </details>
-  <details class="border-t border-primary/20 pt-2">
-    <summary class="cursor-pointer font-semibold">Hechizos preparados y trucos ({preparedBuild.spells.length})</summary
-    ><CharacterSpellbook build={preparedBuild} level={character.level} abilityScores={character.abilityScores} editable={false} />
-  </details>
-</section>
+  <StateChips conditions={character.conditions} rules={character.rules} empty="Sin condiciones" />
+  {#if error}<p role="alert" class="notice">{error}</p>{/if}
+  {#if !fighter}
+    <details class="fold">
+      <summary>Vida y estados</summary>
+      <HealthControls target={character} {busy} onHealth={health} />
+    </details>
+  {:else}<p class="text-ink-soft">Durante el combate, la vida y los estados los maneja el DM.</p>{/if}
 
-<style>
-  .rest-controls .input {
-    color: #f7ecd8;
-    background-color: #2d241c;
-    caret-color: #f7ecd8;
-  }
-  .rest-controls .btn:disabled {
-    color: #594c39;
-    background-color: #d8c9aa;
-    border-color: #9e8a69;
-    opacity: 1;
-  }
-</style>
+  <div class="grid grid-cols-1 gap-x-8 gap-y-4 md:grid-cols-2">
+    {#if diceTray.campaignId}
+      <div>
+        <h3 class="group-title">Tirar</h3>
+        <CharacterRolls {character} />
+      </div>
+    {/if}
+    <div>
+      <ResourcePanel {character} />
+      <details class="fold">
+        <summary>Hechizos preparados y trucos ({preparedBuild.spells.length})</summary>
+        <CharacterSpellbook build={preparedBuild} level={character.level} abilityScores={character.abilityScores} editable={false} />
+      </details>
+      <details class="fold">
+        <summary>Descansos</summary>
+        <div class="space-y-3">
+          <p class="text-ink-soft">Fuera del combate. Recupera la vida, los dados de golpe y los recursos que correspondan a cada descanso.</p>
+          <label class="field">Dados a gastar en un descanso corto<input type="number" class="input" min="0" max="20" bind:value={dice} /></label>
+          <div class="flex gap-2">
+            <button type="button" class="btn flex-1" disabled={busy || !!fighter} onclick={() => rest('short')}>Descanso corto</button>
+            <button type="button" class="btn flex-1" disabled={busy || !!fighter} onclick={() => rest('long')}>Descanso largo</button>
+          </div>
+        </div>
+      </details>
+    </div>
+  </div>
+</section>

@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=Crimson+Text:ital,wght@0,400;0,600;0,700;1,400&family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;0,800;1,400&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;0,800;1,400&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -25,74 +25,45 @@
   }
 
   body {
-    @apply bg-base-100 text-base-content font-body;
+    @apply bg-base-100 text-base-content font-body text-base;
+    font-variant-numeric: lining-nums;
     background-image: 
       linear-gradient(rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0.3)),
       url('data:image/svg+xml,%3Csvg width="400" height="400" xmlns="http://www.w3.org/2000/svg"%3E%3Cfilter id="noise"%3E%3CfeTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="4" /%3E%3CfeColorMatrix type="saturate" values="0" /%3E%3C/filter%3E%3Crect width="400" height="400" filter="url(%23noise)" opacity="0.05" /%3E%3C/svg%3E');
     background-attachment: fixed;
   }
 
-  h1, h2, h3, h4, h5, h6 {
-    @apply font-medieval;
-  }
+  /* Cinzel solo tiene mayúsculas: queda para los títulos grandes. El resto usa la letra de lectura. */
+  h1, h2 { @apply font-medieval; font-weight: 600; }
+  h3, h4, h5, h6 { font-weight: 700; }
+  /* Los controles no heredan la forma de los números: sin esto, «0» se confunde con una «o». */
+  button, input, select, textarea { font-variant-numeric: inherit; }
 }
 
 @layer components {
-  /* Estilo de pergamino para tarjetas */
-  .card-parchment {
-    @apply bg-gradient-to-br from-[#f4e4c1] to-[#e8d4a8] text-neutral shadow-2xl;
-    background-image: 
-      linear-gradient(rgba(244, 228, 193, 0.95), rgba(232, 212, 168, 0.95)),
-      url('data:image/svg+xml,%3Csvg width="200" height="200" xmlns="http://www.w3.org/2000/svg"%3E%3Cfilter id="noise"%3E%3CfeTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="4" /%3E%3CfeColorMatrix type="saturate" values="0" /%3E%3C/filter%3E%3Crect width="200" height="200" filter="url(%23noise)" opacity="0.1" /%3E%3C/svg%3E');
-    border: 2px solid #8B4513;
-    position: relative;
-  }
-
-  .card-parchment::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border: 1px solid rgba(139, 69, 19, 0.3);
-    pointer-events: none;
-    margin: 4px;
-  }
-
-  /* En un modal el pergamino es opaco: si no, se lee la página de atrás. */
-  .modal .card-parchment, .modal-box.card-parchment {
-    background-color: #efdfba;
-  }
-
-  /* Sobre pergamino, los controles sin color propio usan tinta oscura.
-     :where() no suma especificidad, así las clases de cada pantalla siguen mandando. */
-  .card-parchment :where(.btn-outline, .btn-ghost) { color: #2c1810; }
-  .card-parchment :where(.btn-outline) { border-color: rgba(44, 24, 16, 0.6); }
-  .card-parchment .btn-outline:hover { color: #f5e9d0; background-color: #2c1810; border-color: #2c1810; }
-  .card-parchment .btn:disabled {
-    color: #6b5b45;
-    background: #d8c9aa;
-    border-color: #b9a67f;
-    text-shadow: none;
-    opacity: 1;
-  }
-  .card-parchment .tabs-boxed .tab:not(.tab-active) { color: #2c1810; }
-
-  /* Texto de uso: se lee mejor que Cinzel, que solo tiene mayúsculas y queda para los títulos. */
-  .ui-text {
-    font-family: 'Alegreya Sans', sans-serif;
-    font-size: 1.0625rem;
-    line-height: 1.4;
-    font-variant-numeric: lining-nums;
-  }
-  /* Los controles no heredan la forma de los números: sin esto, «0» se confunde con una «o». */
-  .ui-text :is(button, input, select) { font-variant-numeric: inherit; }
-
-  /* Una sola hoja de pergamino, sin marcos adentro. */
+  /* Una sola hoja de pergamino, sin marcos adentro.
+     Los colores de DaisyUI se redefinen acá: campos, casillas y botones pasan a tinta sobre claro. */
   .parchment-sheet {
+    --b1: 95.31% 0.0318 89.14;
+    --b2: 86.77% 0.0612 88.4;
+    --b3: 80.74% 0.069 87.46;
+    --bc: 23.4% 0.0357 42.46;
+    --su: 47.27% 0.1111 143.57;
+    --suc: 100% 0 0;
+    --er: 44.49% 0.152 28.14;
+    --erc: 100% 0 0;
+    --wa: 49.21% 0.1095 66.01;
+    --wac: 100% 0 0;
+    --in: 39.93% 0.058 224.95;
+    --inc: 100% 0 0;
     background: var(--parchment);
     color: var(--ink);
     border-radius: 0.75rem;
     box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
   }
+
+  /* Texto de uso: se lee mejor que Cinzel. */
+  .ui-text { @apply font-body text-base; }
 
   .btn-ink, .btn-quiet, .btn-gold {
     display: inline-flex;
@@ -138,163 +109,208 @@
   .field-ink::placeholder { color: var(--ink-soft); }
   .field-ink:focus { outline: 2px solid var(--ink); outline-offset: 0; }
 
-  /* Botones estilo D&D */
-  .btn-dnd {
-    @apply bg-gradient-to-br from-primary to-accent text-white font-medieval 
-           border-2 border-secondary shadow-lg hover:shadow-xl 
-           hover:scale-105 transition-all duration-200;
-    text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.5);
-  }
-  /* Deshabilitado, el texto tiene que seguir leyéndose sobre fondos oscuros. */
-  .btn-dnd:disabled {
-    color: #f5e9d0;
-    opacity: 0.6;
+  .navbar-medieval {
+    @apply bg-neutral shadow-xl;
+    border-bottom: 1px solid rgba(236, 220, 182, 0.25);
   }
 
-/* Navbar medieval - fondo sólido */
-.navbar-medieval {
-  @apply bg-neutral shadow-xl;
-  border-bottom: 1px solid rgba(236, 220, 182, 0.25);
-  background-image: none; /* Quitamos el SVG de ruido y el gradiente */
-}
-
-
-  /* Títulos decorativos */
-  .title-ornament {
-    @apply relative inline-block;
+  /* Encabezado de cada pantalla: título a la izquierda y la acción principal a la derecha. */
+  .page-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+    padding-inline: 0.25rem;
+    color: var(--parchment);
   }
+  .page-head :is(h1, h2) { font-size: clamp(1.375rem, 5vw, 2rem); line-height: 1.2; overflow-wrap: anywhere; }
 
-  .title-ornament::before,
-  .title-ornament::after {
-    content: '⚔';
-    @apply absolute text-secondary opacity-60;
-    font-size: 0.8em;
-    top: 50%;
-    transform: translateY(-50%);
-  }
+  /* Recuadro simple, para separar un grupo sin sumar color. */
+  .panel { padding: 0.75rem; border: 1px solid var(--rule); border-radius: 0.5rem; }
 
-  .title-ornament::before {
-    left: -1.5em;
-  }
+  /* Datos sueltos en renglón: el rótulo chico arriba y el valor grande abajo. */
+  .figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr)); gap: 0.75rem 1rem; }
+  .figures > * { min-width: 0; }
+  .figures small { display: block; color: var(--ink-soft); font-size: 0.9375rem; line-height: 1.2; }
+  .figures strong { font-size: 1.375rem; line-height: 1.2; overflow-wrap: anywhere; }
 
-  .title-ornament::after {
-    right: -1.5em;
-    transform: translateY(-50%) scaleX(-1);
-  }
+  /* Rótulo de un grupo dentro de una hoja. */
+  .group-title { margin-bottom: 0.375rem; font-size: 1.1875rem; font-weight: 700; line-height: 1.25; }
 
-  /* Efecto de hover en tarjetas */
-  .card-hover {
-    @apply transition-all duration-300;
-  }
-
-  .card-hover:hover {
-    transform: translateY(-4px) rotate(0.5deg);
-    box-shadow: 0 20px 40px rgba(139, 69, 19, 0.3);
-  }
-
-  /* Input medieval */
-  .input-medieval {
-    @apply bg-[#2d241c] border-2 border-primary/50 text-base-content 
-           focus:border-secondary focus:outline-none focus:ring-2 focus:ring-secondary/50;
-  }
-
-  /* Badge decorativo */
-  .badge-ornate {
-    @apply bg-gradient-to-r from-secondary to-accent text-neutral font-medieval 
-           font-semibold border border-secondary shadow-md;
-  }
-
-  /* Scroll personalizado */
-  ::-webkit-scrollbar {
-    width: 12px;
-  }
-
-  ::-webkit-scrollbar-track {
-    background: #2d241c;
-    border-left: 2px solid #8B4513;
-  }
-
-  ::-webkit-scrollbar-thumb {
-    background: linear-gradient(to bottom, #8B4513, #654321);
-    border-radius: 6px;
-    border: 2px solid #2d241c;
-  }
-
-  ::-webkit-scrollbar-thumb:hover {
-    background: linear-gradient(to bottom, #A0522D, #8B4513);
-  }
-
-  /* Decoración de esquinas */
-  .corner-ornament {
-    position: relative;
-  }
-
-  .corner-ornament::before,
-  .corner-ornament::after {
-    content: '';
-    position: absolute;
-    width: 20px;
-    height: 20px;
-    border: 2px solid #DAA520;
-  }
-
-  .corner-ornament::before {
-    top: -2px;
-    left: -2px;
-    border-right: none;
-    border-bottom: none;
-  }
-
-  .corner-ornament::after {
-    bottom: -2px;
-    right: -2px;
-    border-left: none;
-    border-top: none;
-  }
-}
-
-@layer utilities {
-  .text-shadow {
-    text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.7);
-  }
-
-  .text-glow {
-    text-shadow: 0 0 10px rgba(218, 165, 32, 0.8);
-  }
-}
-
-/* Mobile density: reduce decoration and spacing, preserve touch targets. */
-@media (max-width: 639px) {
-  .btn {
+  /* Sección que se pliega. */
+  .fold { border-top: 1px solid var(--rule); }
+  .fold > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
     min-height: 2.75rem;
-    height: auto;
-    padding-block: 0.5rem;
-    font-size: 0.8125rem;
-    line-height: 1.15;
+    padding-block: 0.375rem;
+    font-weight: 700;
+    list-style: none;
+    cursor: pointer;
+  }
+  .fold > summary::-webkit-details-marker { display: none; }
+  .fold > summary::after {
+    content: '';
+    flex-shrink: 0;
+    width: 0.5rem;
+    height: 0.5rem;
+    margin: 0 0.375rem 0.25rem;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+    transition: transform 0.15s;
+  }
+  .fold[open] > summary::after { margin-bottom: -0.25rem; transform: rotate(-135deg); }
+  .fold > summary:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; border-radius: 0.25rem; }
+  .fold[open] > :last-child { padding-bottom: 0.75rem; }
+
+  /* Fila de una lista que se toca entera. */
+  .row-button {
+    display: block;
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.625rem;
+    border-radius: 0.5rem;
+    text-align: left;
+    transition: background-color 0.15s;
+  }
+  .row-button:hover { background: rgba(44, 24, 16, 0.08); }
+  .row-button:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+
+  /* Aviso de error: claro, para leerse igual sobre cuero que sobre pergamino. */
+  .notice {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.625rem 0.875rem;
+    border: 1px solid var(--hurt);
+    border-radius: 0.5rem;
+    background: #fbe9e0;
+    color: #7c1b16;
+    font-weight: 500;
+    overflow-wrap: anywhere;
   }
 
-  .btn-circle, .btn-square { min-width: 2.75rem; width: 2.75rem; height: 2.75rem; padding: 0; }
-  .form-control { min-width: 0; }
-  .input, .select { width: 100%; min-width: 0; min-height: 2.75rem; height: 2.75rem; font-size: 1rem; }
-  .select[multiple] { height: auto; }
-  .textarea { font-size: 1rem; }
-  .label { padding-block: 0.375rem; }
-  .tab { min-height: 2.75rem; height: auto; }
-  .badge { height: auto; min-height: 1.25rem; white-space: normal; overflow-wrap: anywhere; }
-  .card-body { gap: 0.625rem; }
-  .modal { padding: 0.5rem; }
-  .modal-box { width: 100%; max-height: calc(100dvh - 1rem); padding: 1rem; }
-  .modal > .card-parchment { max-height: calc(100dvh - 1rem); overflow-y: auto; }
-  .title-ornament::before, .title-ornament::after { display: none; }
-  .character-sheet .sheet-summary > div { padding: 0.5rem 0.125rem; }
-  .character-sheet .sheet-summary .text-2xl { font-size: 1.25rem; line-height: 1.5rem; }
-  .character-sheet .sheet-abilities > div { padding: 0.5rem 0.125rem; border-width: 1px; }
-  .character-sheet .sheet-abilities .text-3xl { font-size: 1.25rem; line-height: 1.5rem; }
-  .character-sheet .sheet-skills > div, .character-sheet .sheet-saves > div {
-    border-width: 1px; padding: 0.5rem 0.375rem; gap: 0.375rem;
+  /* Menú que se despliega. */
+  .popover {
+    min-width: 12rem;
+    padding: 0.375rem;
+    border: 1px solid var(--rule-strong);
+    border-radius: 0.625rem;
+    background: var(--parchment-light);
+    color: var(--ink);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.4);
   }
-  .character-sheet .sheet-skills .w-4, .character-sheet .sheet-saves .w-4 { flex-shrink: 0; }
-  .character-sheet .collapse-title { min-height: 2.75rem; padding: 0.75rem 2.5rem 0.75rem 0.75rem; }
-  .character-sheet .collapse-content { padding-inline: 0.5rem; }
-  .inventory-summary .text-3xl { font-size: 1.5rem; }
+  .popover :is(button, a):not([class*='btn-']) {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0.375rem 0.75rem;
+    border-radius: 0.375rem;
+    text-align: left;
+  }
+  .popover :is(button, a):not([class*='btn-']):hover { background: rgba(44, 24, 16, 0.1); }
+  .popover .danger { color: var(--hurt); }
+
+  /* Dos opciones o más, una sola activa. */
+  .segmented { display: flex; gap: 0.25rem; padding: 0.25rem; border: 1px solid var(--rule-strong); border-radius: 0.625rem; }
+  .segmented > button {
+    display: inline-flex;
+    flex: 1 1 0;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.5rem;
+    padding: 0.25rem 0.75rem;
+    border-radius: 0.375rem;
+    font-weight: 500;
+  }
+  .segmented > button:hover { background: rgba(44, 24, 16, 0.08); }
+  .segmented > :is([aria-selected='true'], [aria-pressed='true']) { background: #8b4513; color: #fff; font-weight: 700; }
+  .segmented > button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+
+  /* Barra de desplazamiento discreta, igual en la página y dentro de las hojas. */
+  html { scrollbar-width: thin; scrollbar-color: #7a5a3c transparent; }
+
+}
+
+/* Fuera de las capas, para quedar después de DaisyUI: un solo tipo de botón, campo y etiqueta en toda la app. */
+.btn {
+  --rounded-btn: 0.5rem;
+  gap: 0.5rem;
+  border-width: 1px;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.15;
+  text-transform: none;
+}
+.btn:not(.btn-circle, .btn-square) { height: auto; min-height: 2.75rem; padding-block: 0.375rem; }
+.btn-sm:not(.btn-circle, .btn-square) { min-height: 2.5rem; padding-inline: 0.875rem; }
+.btn-xs:not(.btn-circle, .btn-square) { min-height: 2.25rem; padding-inline: 0.75rem; font-size: 0.9375rem; }
+@media (max-width: 1023px) { .btn-xs:not(.btn-circle, .btn-square) { min-height: 2.75rem; } }
+.parchment-sheet .btn:not(.btn-primary, .btn-secondary, .btn-error, .btn-success, .btn-ghost) {
+  border-color: var(--rule-strong);
+  background: transparent;
+  color: var(--ink);
+  font-weight: 500;
+}
+.parchment-sheet .btn:not(.btn-primary, .btn-secondary, .btn-error, .btn-success, :disabled):hover { border-color: var(--ink); background: rgba(44, 24, 16, 0.1); }
+.btn-primary { border-color: transparent; background: #8b4513; color: #fff; }
+.btn-primary:hover { border-color: transparent; background: #733810; }
+.btn-error { border-color: transparent; background: var(--hurt); color: #fff; }
+.btn-error:hover { border-color: transparent; background: #7a1a15; }
+.btn-success { border-color: transparent; background: var(--heal); color: #fff; }
+.btn-success:hover { border-color: transparent; background: #255525; }
+.parchment-sheet .btn:is(:disabled, [disabled]) { border-color: transparent; background: rgba(44, 24, 16, 0.12); color: var(--ink-soft); opacity: 1; }
+
+.parchment-sheet :is(.input, .select, .textarea) {
+  border: 1px solid var(--rule-strong);
+  border-radius: 0.5rem;
+  background-color: var(--parchment-light);
+  color: var(--ink);
+  font-size: 1.0625rem;
+  color-scheme: light;
+}
+.parchment-sheet :is(.input, .select) { height: auto; min-height: 2.75rem; padding-block: 0.375rem; }
+.parchment-sheet .textarea { padding: 0.5rem 0.75rem; line-height: 1.45; }
+.parchment-sheet :is(.input, .select, .textarea):focus { outline: 2px solid var(--ink); outline-offset: 0; }
+.parchment-sheet :is(.input, .textarea)::placeholder { color: var(--ink-soft); opacity: 1; }
+.parchment-sheet :is(.input, .select, .textarea):disabled { border-color: var(--rule); background-color: transparent; color: var(--ink-soft); }
+.parchment-sheet :is(.input, .select, .textarea)[aria-invalid='true'] { border: 2px solid var(--hurt); }
+.parchment-sheet .checkbox { flex-shrink: 0; width: 1.375rem; height: 1.375rem; border: 2px solid var(--ink-soft); border-radius: 0.3125rem; background-color: var(--parchment-light); }
+.parchment-sheet .checkbox:checked { border-color: var(--ink); background-color: var(--ink); }
+
+/* Campo con su rótulo arriba. */
+.field { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; font-weight: 500; }
+.field > :is(input, select, textarea) { width: 100%; font-weight: 400; }
+.field > small { color: var(--ink-soft); font-size: 0.9375rem; font-weight: 400; line-height: 1.35; }
+.field > .field-error, .field-error { color: var(--hurt); font-size: 0.9375rem; font-weight: 700; }
+
+.badge { height: auto; min-height: 1.5rem; padding-block: 0.0625rem; font-size: 0.875rem; line-height: 1.3; }
+.parchment-sheet .badge { border-color: var(--rule); background: var(--parchment-light); color: var(--ink); }
+.parchment-sheet .badge-error { border-color: transparent; background: var(--hurt); color: #fff; }
+.parchment-sheet .badge-secondary { border-color: transparent; background: var(--gold); color: var(--ink); }
+
+/* El rojo de error solo se lee sobre pergamino: en el fondo oscuro va más claro. */
+.text-error { color: #f3aaa2; }
+.parchment-sheet .text-error { color: var(--hurt); }
+.link { text-underline-offset: 0.2em; }
+.parchment-sheet .link { color: #733810; }
+.skeleton { --b3: 32% 0.02 60; }
+.modal-open { background-color: rgba(12, 7, 4, 0.7); }
+
+@media (prefers-reduced-motion: reduce) { .fold > summary::after, .row-button, .btn { transition: none; animation: none; } }
+
+/* En el celular todo lo que se toca mide al menos 44 px. */
+@media (max-width: 639px) {
+  .btn:not(.btn-circle, .btn-square) { min-height: 2.75rem; padding-block: 0.5rem; }
+  .btn-circle, .btn-square { min-width: 2.75rem; width: 2.75rem; height: 2.75rem; padding: 0; }
+  .badge { white-space: normal; overflow-wrap: anywhere; }
 }

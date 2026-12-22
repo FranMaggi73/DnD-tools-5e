@@ -8,7 +8,8 @@
   import { characterInCombat, isLinkedCharacter } from '$lib/utils/combatSheet';
   import CombatCharacterPanel from './CombatCharacterPanel.svelte';
   import MonsterSheet from './MonsterSheet.svelte';
-  import ConditionBadge from './ConditionBadge.svelte';
+  import Dialog from './Dialog.svelte';
+  import StateChips from './StateChips.svelte';
   interface Props {
     combatant: Combatant;
     currentId?: string;
@@ -107,83 +108,43 @@
   });
 </script>
 
-<svelte:window
-  onkeydown={(event) => {
-    if (event.key === 'Escape') onClose?.();
-  }}
-/>
-<div class="modal modal-open z-[60]" role="dialog" aria-modal="true" aria-labelledby="combatant-sheet-title">
-  <div
-    class="card-parchment border-2 sm:border-4 border-secondary w-full sm:w-11/12 max-w-4xl h-[92dvh] flex flex-col !overflow-hidden text-neutral relative"
-  >
-    <header class="p-3 sm:p-4 border-b border-primary/30 shrink-0 flex items-center justify-between gap-2">
-      <h2 id="combatant-sheet-title" class="font-medieval text-lg sm:text-2xl min-w-0 break-words">📋 Ficha: {combatant.name}</h2>
-      <button class="btn btn-sm btn-circle btn-ghost shrink-0" aria-label="Cerrar ficha" onclick={() => onClose?.()}
-        >✕</button
-      >
-    </header>
-    <div class="min-h-0 flex-1 overflow-y-auto p-3 sm:p-4 space-y-4">
-      {#if error}<p role="status" class="text-sm rounded border border-warning/40 bg-warning/10 p-3">{error}</p>{/if}
-      {#if loading}<div class="flex items-center gap-2 py-6 justify-center" role="status">
-          <span class="loading loading-spinner loading-sm"></span> Cargando ficha…
-        </div>{/if}
-      {#if sheetCharacter}
-        <CombatCharacterPanel character={sheetCharacter} fighter={combatant} {currentId} />
-        <a class="btn btn-sm btn-outline text-neutral w-full" href={`/campaigns/${sheetCharacter.campaignId}/characters`}
-          >Consultar personaje completo</a
-        >
-      {:else if monster}
-        <MonsterSheet {monster} {combatant} />
-      {:else if !loading}
-        <div class="grid grid-cols-3 gap-2 text-center text-sm">
-          <div class="border border-primary/30 rounded p-2">
-            <p>HP</p>
-            <strong>{combatant.currentHp}/{combatant.maxHp}</strong>
-          </div>
-          <div class="border border-primary/30 rounded p-2">
-            <p>CA</p>
-            <strong>{combatant.armorClass}</strong>
-          </div>
-          <div class="border border-primary/30 rounded p-2">
-            <p>Iniciativa</p>
-            <strong>{combatant.initiative}</strong>
-          </div>
-        </div>
-      {/if}
-      {#if !combatant.characterId}
-        <div class="rounded border border-primary/30 bg-primary/5 p-3 space-y-2">
-          <form class="flex gap-2" onsubmit={(event) => {
-        event.preventDefault();
-        search();
-      }}>
-            <input
-              bind:value={query}
-              aria-label="Buscar ficha de monstruo"
-              placeholder="Nombre del monstruo en el catálogo"
-              class="input input-bordered input-sm bg-[#2d241c] text-base-content flex-1 min-w-0"
-            />
-            <button class="btn btn-sm btn-dnd" disabled={loading || !query.trim()}>Buscar</button>
-          </form>
+<Dialog title={combatant.name} subtitle={sheetCharacter ? `${sheetCharacter.class}, nivel ${sheetCharacter.level}` : `Iniciativa ${combatant.initiative}`} size="lg" tall layer={60} closeOnBackdrop {onClose}>
+  <div class="space-y-4">
+    {#if error}<p role="status" class="notice">{error}<button type="button" class="btn-quiet" disabled={loading} onclick={load}>Reintentar</button></p>{/if}
+    {#if loading}<p class="flex items-center gap-2 py-6 justify-center" role="status"><span class="loading loading-spinner loading-sm"></span> Cargando la ficha…</p>{/if}
+    {#if !sheetCharacter}<StateChips conditions={combatant.conditions} rules={combatant.rules} />{/if}
+    {#if sheetCharacter}
+      <CombatCharacterPanel character={sheetCharacter} fighter={combatant} {currentId} />
+    {:else if monster}
+      <MonsterSheet {monster} {combatant} />
+    {:else if !loading}
+      <div class="figures">
+        <div><small>Vida</small><strong>{combatant.currentHp} de {combatant.maxHp}</strong></div>
+        <div><small>CA</small><strong>{combatant.armorClass}</strong></div>
+        <div><small>Iniciativa</small><strong>{combatant.initiative}</strong></div>
+        {#if combatant.temporaryHp}<div><small>Vida temporal</small><strong>{combatant.temporaryHp}</strong></div>{/if}
+      </div>
+    {/if}
+    {#if !combatant.characterId}
+      <details class="fold" open={!monster && !loading}>
+        <summary>{monster ? 'Usar la ficha de otra criatura' : 'Buscar su ficha en el catálogo'}</summary>
+        <form class="flex gap-2" onsubmit={(event) => {
+          event.preventDefault();
+          search();
+        }}>
+          <input bind:value={query} aria-label="Buscar ficha de monstruo" placeholder="Nombre en inglés" class="input flex-1 min-w-0" />
+          <button class="btn btn-primary" disabled={loading || !query.trim()}>Buscar</button>
+        </form>
+        <ul>
           {#each choices as choice}
-            <button
-              class="block w-full text-left border border-primary/30 rounded p-3 hover:bg-primary/10"
-              onclick={() => loadMonster(choice.slug)}
-              >{choice.name}
-              <span class="text-xs text-neutral/60">· {choice.document__title || choice.document__slug || 'Open5e'}</span></button
-            >
+            <li><button type="button" class="row-button" onclick={() => loadMonster(choice.slug)}><strong>{choice.name}</strong> <span class="text-ink-soft">{choice.document__title || choice.document__slug || 'Open5e'}</span></button></li>
           {/each}
-        </div>
-      {/if}
-      {#if !sheetCharacter}<div class="rounded border border-warning/30 bg-warning/10 p-3 space-y-2">
-          <p class="text-sm">HP temporales: {combatant.temporaryHp} · Iniciativa del encuentro: {combatant.initiative}</p>
-          <div class="flex flex-wrap items-center gap-1">
-            {#each combatant.conditions as condition}<ConditionBadge {condition} />{:else}<span class="text-sm text-neutral/70"
-                >Sin condiciones</span
-              >{/each}
-          </div>
-        </div>
-      {/if}
-      {#if error}<button class="btn btn-sm" disabled={loading} onclick={load}>Reintentar</button>{/if}
-    </div>
+        </ul>
+      </details>
+    {/if}
   </div>
-</div>
+  {#snippet footer()}
+    {#if sheetCharacter}<a class="btn" href={`/campaigns/${sheetCharacter.campaignId}/characters`}>Abrir la ficha completa</a>{/if}
+    <button type="button" class="btn btn-primary" onclick={() => onClose?.()}>Cerrar</button>
+  {/snippet}
+</Dialog>

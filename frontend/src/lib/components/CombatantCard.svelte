@@ -98,7 +98,7 @@
   {#if rules.exhaustion}<StatusChip label={`Agotamiento ${rules.exhaustion}: −${2 * rules.exhaustion} al d20`} />{/if}
   {#if rules.heroicInspiration}<StatusChip label="Inspiración" icon="spark" title="Inspiración heroica disponible" />{/if}
   {#if combatant.hidden}<StatusChip label="Oculto al grupo" icon="hidden" />{:else if combatant.hideStats}<StatusChip label="Vida y CA reservadas" icon="hidden" />{/if}
-  {#if combatant.notes}<StatusChip label={combatant.notes.length > 40 ? `${combatant.notes.slice(0, 40)}…` : combatant.notes} icon="quill" title={combatant.notes} />{/if}
+  {#if combatant.notes}<StatusChip label={combatant.notes.length> 40 ? `${combatant.notes.slice(0, 40)}…` : combatant.notes} icon="quill" title={combatant.notes} />{/if}
 {/snippet}
 
 {#snippet actions()}

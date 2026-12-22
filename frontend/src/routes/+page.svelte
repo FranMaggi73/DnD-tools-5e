@@ -15,5 +15,5 @@
 </script>
 
 <div class="flex items-center justify-center h-screen">
-  <span class="loading loading-spinner loading-lg"></span>
+  <span class="loading loading-spinner loading-lg text-[#ecdcb6]" role="status" aria-label="Cargando"></span>
 </div>

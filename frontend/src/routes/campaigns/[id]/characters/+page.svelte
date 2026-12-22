@@ -10,6 +10,8 @@
   import { DND_SKILLS, getProficiencyBonus } from '$lib/types';
   import CharacterSheet from '$lib/components/CharacterCard.svelte';
   import CharacterFormModal from '$lib/components/CharacterFormModal.svelte';
+  import CharacterRow from '$lib/components/CharacterRow.svelte';
+  import Icon from '$lib/components/Icon.svelte';
   import { headerTitle } from '$lib/stores/uiStore';
 
   import { getFirestore, collection, query, where, onSnapshot } from 'firebase/firestore';
@@ -101,6 +103,7 @@
   const db = getFirestore(app);
 
   let myCharacter = $derived(characters.find(c => c.userId === $userStore?.uid));
+  let isDM = $derived(!!campaign && campaign.dmId === $userStore?.uid);
   let otherCharacters = $derived(characters.filter(c => c.userId !== $userStore?.uid));
 
   onMount(async () => {
@@ -214,118 +217,42 @@
   }
 </script>
 
-<div class="min-h-screen flex flex-col">
-  <div class="flex flex-1">
-    <div class="flex-1 p-3 sm:p-6">
-      <div class="container mx-auto max-w-7xl">
-        
-        <!-- Header -->
-        <div class="mb-3 sm:mb-6 text-center">
-          <h1 class="text-2xl sm:text-3xl lg:text-4xl font-bold text-secondary title-ornament mb-3 text-shadow">
-            Personajes
-          </h1>
-          <p class="text-base-content/70 font-body italic text-base sm:text-lg mb-2">
-            "Cada héroe tiene su historia..."
-          </p>
-        </div>
+<div class="p-3 sm:p-6 max-w-6xl mx-auto">
+  <h1 class="sr-only">Personajes</h1>
+  {#if error}
+    <p class="notice mb-4" role="alert">{error}<button type="button" class="btn-icon -my-1.5 -mr-2 shrink-0" aria-label="Cerrar aviso" onclick={() => (error = '')}><Icon name="close" /></button></p>
+  {/if}
 
-        {#if error}
-          <div class="alert alert-error mb-6">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-              <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" />
-            </svg>
-            <span>{error}</span>
-            <button class="btn btn-sm btn-ghost" onclick={() => error = ''}>✕</button>
-          </div>
-        {/if}
-
-        {#if loading}
-          <div class="flex justify-center py-20">
-            <div class="flex flex-col items-center gap-4">
-              <span class="loading loading-spinner loading-lg text-secondary"></span>
-              <p class="text-neutral/70 font-body">Cargando personajes...</p>
-            </div>
-          </div>
-        {:else}
-          
-          <!-- Mi Personaje -->
-          <div class="mb-10">
-            <div class="flex justify-between items-center mb-4">
-              <h2 class="text-2xl font-medieval text-secondary">
-                {myCharacter ? '👤 Mi Personaje' : ''}
-              </h2>
-            </div>
-            
-            {#if myCharacter}
-              <div class="flex justify-center">
-                <div class="max-w-6xl w-full">
-                  <CharacterSheet 
-                    character={myCharacter}
-                    isOwner={true}
-                    showInventory={true}
-                    onEdit={openEditModal}
-                    onDelete={handleDelete}
-                  />
-                </div>
-              </div>
-            {:else}
-              <div class="flex justify-center">
-                <div class="card-parchment p-6 sm:p-8 text-center max-w-2xl corner-ornament">
-                  <div class="text-4xl sm:text-6xl mb-4">🧙‍♂️</div>
-                  <h3 class="text-xl sm:text-2xl font-medieval text-neutral mb-3">No tienes personaje</h3>
-                  <p class="text-sm sm:text-base text-neutral/70 font-body mb-6">
-                    Crea tu personaje para unirte a las aventuras de esta campaña
-                  </p>
-                  <button 
-                    onclick={openCreateModal}
-                    class="btn btn-dnd btn-md sm:btn-lg"
-                  >
-                    <span class="text-xl sm:text-2xl">✨</span>
-                    Crear Mi Personaje
-                  </button>
-                </div>              
-              </div>
-            {/if}
-          </div>
-
-          <!-- Otros Personajes -->
-          {#if otherCharacters.length > 0}
-            <div class="divider text-neutral/50 my-8">⚔️</div>
-            
-            <div class="mb-6">
-              <h2 class="text-2xl sm:text-3xl font-medieval text-center text-secondary mb-2">
-                Compañeros de Aventura
-              </h2>
-              <p class="text-primary text-center font-body italic text-sm sm:text-base">
-                Los demás héroes de esta campaña
-              </p>
-            </div>
-            
-            <div class="container mx-auto max-w-7xl">
-              <div class="grid grid-cols-1 gap-3 sm:gap-6">
-                {#each otherCharacters as character}
-                  <div class="flex justify-center">
-                    <div class="w-full max-w-6xl">
-                      <CharacterSheet 
-                        {character}
-                        isOwner={campaign?.dmId === $userStore?.uid}
-                        showInventory={campaign?.dmId === $userStore?.uid}
-                        onEdit={openEditModal}
-                        onDelete={handleDelete}
-                      />
-                    </div>
-                  </div>
-                {/each}
-              </div>              
-            </div>
-          {/if}
-        {/if}
+  {#if loading}
+    <p class="flex items-center justify-center gap-3 py-20" role="status"><span class="loading loading-spinner loading-md"></span>Cargando personajes…</p>
+  {:else}
+    {#if myCharacter}
+      <CharacterSheet character={myCharacter} isOwner showInventory onEdit={openEditModal} onDelete={handleDelete} />
+    {:else if !isDM || !characters.length}
+      <div class="parchment-sheet mx-auto max-w-xl p-6 sm:p-10 text-center">
+        <Icon name="hero" class="mx-auto mb-3 text-5xl" />
+        <h2 class="mb-2 text-2xl">Todavía no tenés personaje</h2>
+        <p class="mb-6">Crealo paso a paso: la vida y las competencias se calculan solas.</p>
+        <button type="button" class="btn-ink" onclick={openCreateModal}>Crear mi personaje</button>
       </div>
-    </div>
-  </div>
+    {/if}
+
+    {#if otherCharacters.length > 0}
+      <section class:mt-8={!!myCharacter || !isDM}>
+        <div class="page-head">
+          <h2>{myCharacter || !isDM ? 'Compañeros' : 'Personajes'}</h2>
+          {#if isDM && !myCharacter}<button type="button" class="btn-quiet" onclick={openCreateModal}><Icon name="plus" />Crear personaje</button>{/if}
+        </div>
+        <ul class="parchment-sheet overflow-clip">
+          {#each otherCharacters as character (character.id)}
+            <CharacterRow {character} canManage={isDM} onEdit={openEditModal} onDelete={handleDelete} />
+          {/each}
+        </ul>
+      </section>
+    {/if}
+  {/if}
 </div>
 
-<!-- Modal del Formulario -->
 <CharacterFormModal
   busy={submitting}
   {submitError}
