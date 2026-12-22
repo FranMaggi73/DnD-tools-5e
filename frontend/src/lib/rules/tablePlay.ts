@@ -3,6 +3,13 @@ import {tableAtLevel} from './characterBuilder';
 export type Recovery='short'|'long'|'manual';
 export interface ResourcePool {id:string;name:string;current:number;max:number;recovery:Recovery}
 export interface ActivityEntry {id:string;campaignId:string;actorId:string;actorName:string;message:string;visibility:'public'|'dm';createdAt:string}
+// `actorName` lo escribe el cliente; `actorId` lo verifican las reglas de Firestore.
+// La identidad visible se resuelve siempre desde `actorId`.
+export function activityAuthor(entry:Pick<ActivityEntry,'actorId'|'actorName'>,members:{userId:string;userName:string;role:string}[]):string {
+ const member=members.find(m=>m.userId===entry.actorId);
+ if(!member)return `${entry.actorName} (ya no está en la campaña)`;
+ return member.role==='dm'?`${member.userName} (DM)`:member.userName;
+}
 export interface PublicCombatant {id:string;encounterId:string;name:string;initiative:number;characterId:string;type:string;conditions:string[];currentHp:number|null;maxHp:number|null;armorClass:number|null}
 export interface CreatureSpec {name:string;initiative:number;initiativeBonus:number;maxHp:number;armorClass:number;monsterSlug:string;creatureSource:string;hidden:boolean;hideStats:boolean;notes:string}
 const integer=(v:unknown,min:number,max:number)=>typeof v==='number'&&Number.isInteger(v)&&v>=min&&v<=max;

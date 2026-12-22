@@ -1,4 +1,4 @@
-import {test,expect} from 'vitest';import {resourcePools,encodePools,recoverPools,templateCreatures,publicCombatant} from '../frontend/src/lib/rules/tablePlay';import {libraryPreferences,matchesLibraryFilters} from '../frontend/src/lib/rules/library';import {creationTasks} from '../frontend/src/lib/rules/creationChoices';import {normalizeBuild,type CharacterOption} from '../frontend/src/lib/rules/characterBuilder';import {createEmptyCharacterForm} from '../frontend/src/lib/types';
+import {test,expect} from 'vitest';import {resourcePools,encodePools,recoverPools,templateCreatures,publicCombatant,activityAuthor} from '../frontend/src/lib/rules/tablePlay';import {libraryPreferences,matchesLibraryFilters} from '../frontend/src/lib/rules/library';import {creationTasks} from '../frontend/src/lib/rules/creationChoices';import {normalizeBuild,type CharacterOption} from '../frontend/src/lib/rules/characterBuilder';import {createEmptyCharacterForm} from '../frontend/src/lib/types';
 test('resource counters enforce identity, bounds and valid recovery',()=>{const pool={id:'rage',name:'Furia',current:2,max:3,recovery:'long' as const};expect(resourcePools('{')).toEqual([]);expect(resourcePools([pool,pool,{...pool,id:'bad',current:4}])).toEqual([pool]);expect(()=>encodePools([{...pool,current:-1}])).toThrow();});
 test('rest restores only pools matching the recovery policy',()=>{const pools=['short','long','manual'].map((recovery,i)=>({id:`pool${i}`,name:'Contador',current:0,max:3,recovery:recovery as any}));expect(recoverPools(pools,'short').map(p=>p.current)).toEqual([3,0,0]);expect(recoverPools(pools,'long').map(p=>p.current)).toEqual([3,3,0]);});
 test('public combat projections exclude private notes and redact exact statistics',()=>{const fighter={id:'a',encounterId:'e',name:'Goblin',initiative:12,type:'creature',currentHp:6,maxHp:10,armorClass:15,hideStats:true,notes:'secret plans',monsterSlug:'secret-kind',conditions:['Prone']};const view=publicCombatant(fighter);expect(view.currentHp).toBe(null);expect(view.maxHp).toBe(null);expect(view.armorClass).toBe(null);expect(JSON.stringify(view)).not.toContain('secret');expect(publicCombatant({...fighter,hideStats:false}).currentHp).toBe(6);});
@@ -11,4 +11,11 @@ test('subfilters preserve cantrip level and search history without treating unkn
  expect(matchesLibraryFilters({},{magic:'no'})).toBe(false);
  const saved=libraryPreferences({recent:[{kind:'spells',query:'',filters:{spellLevel:'0',ritual:'no',unexpected:'discard'}}]});
  expect(saved.recent[0].filters).toEqual({spellLevel:'0',ritual:'no'});
+});
+
+test('the activity log shows the verified author, never the name written in the entry',()=>{
+ const members=[{userId:'dm',userName:'Ana',role:'dm'},{userId:'player',userName:'Beto',role:'player'}];
+ expect(activityAuthor({actorId:'player',actorName:'Ana (DM)'},members)).toBe('Beto');
+ expect(activityAuthor({actorId:'dm',actorName:'Ana'},members)).toBe('Ana (DM)');
+ expect(activityAuthor({actorId:'gone',actorName:'Caro'},members)).toBe('Caro (ya no está en la campaña)');
 });
