@@ -14,7 +14,7 @@ export const CONDITION_INFO: Record<ConditionName, { label: string; description:
   Incapacitated: { label: 'Incapacitado', description: 'No puede realizar acciones, acciones adicionales ni reacciones; pierde concentración y no puede hablar.' },
   Invisible: { label: 'Invisible', description: 'Sus efectos dependen de si los demás pueden verlo. Puede obtener ventaja en iniciativa y ataques, y desventaja en ataques contra él.' },
   Paralyzed: { label: 'Paralizado', description: 'Incapacitado y velocidad 0. Falla salvaciones de Fuerza y Destreza; ataques contra él con ventaja y críticos si impactan desde 5 pies.' },
-  Petrified: { label: 'Petrificado', description: 'Incapacitado, velocidad 0 y transformado. Falla salvaciones de Fuerza/Destreza; tiene resistencia al daño e inmunidad a Veneno.' },
+  Petrified: { label: 'Petrificado', description: 'Incapacitado, velocidad 0 y transformado. Falla salvaciones de Fuerza/Destreza; tiene resistencia a todo el daño e inmunidad al estado envenenado.' },
   Poisoned: { label: 'Envenenado', description: 'Desventaja en tiradas de ataque y pruebas de característica.' },
   Prone: { label: 'Derribado', description: 'Sus ataques tienen desventaja. Los ataques contra él tienen ventaja desde 5 pies y desventaja desde más lejos.' },
   Restrained: { label: 'Apresado', description: 'Velocidad 0, ataques con desventaja y ataques contra él con ventaja; desventaja en salvaciones de Destreza.' },
@@ -47,6 +47,13 @@ export function encodeRules(rules: CharacterRules) {
     return `${effect.id}|${effect.condition}|${source}|${effect.rounds ?? 0}|${effect.expires === 'start' ? 'S' : 'E'}`;
   }) };
 }
+/**
+ * Los efectos sin su origen, para la ficha del personaje: el DM puede anotar ahí algo que el jugador
+ * todavía no sabe, y su ficha sí la puede leer. El origen queda solo en el combatiente, que es del DM.
+ */
+export function encodeSheetRules(rules: CharacterRules) {
+  return encodeRules({ ...rules, effects: rules.effects.map(effect => ({ ...effect, source: '' })) });
+}
 function decodeEffects(value: unknown): TimedEffect[] {
   if (!Array.isArray(value)) return [];
   return value.slice(0, 10).flatMap(entry => {
@@ -69,6 +76,7 @@ export type HealthAction =
   | { type: 'temporary'; amount: number }
   | { type: 'deathSave'; roll: number; modifier?: number }
   | { type: 'stabilize' }
+  | { type: 'knockout' }
   | { type: 'revive'; amount: number }
   | { type: 'concentration'; name: string }
   | { type: 'concentrationResult'; success: boolean }
@@ -132,7 +140,7 @@ export function applyHealthAction(state: HealthState, action: HealthAction): Hea
   if (action.type === 'damage') {
     let damage = amount(action.amount);
     if (action.damageType) {
-      if (r.immunities.includes(action.damageType) || action.damageType === 'poison' && next.conditions.includes('Petrified')) damage = 0;
+      if (r.immunities.includes(action.damageType)) damage = 0;
       else {
         if (r.resistances.includes(action.damageType) || next.conditions.includes('Petrified')) damage = Math.floor(damage / 2);
         if (r.vulnerabilities.includes(action.damageType)) damage *= 2;
@@ -171,6 +179,9 @@ export function applyHealthAction(state: HealthState, action: HealthAction): Hea
   } else if (action.type === 'stabilize') {
     if (next.currentHp !== 0 || r.lifeState === 'dead') throw new Error('Solo se puede estabilizar a una criatura viva a 0 HP.');
     r.lifeState = 'stable'; next.deathSaves = { successes: 0, failures: 0 };
+  } else if (action.type === 'knockout') {
+    if (next.currentHp !== 0) throw new Error('Solo se puede dejar inconsciente a una criatura con 0 de vida.');
+    r.lifeState = 'unconscious'; next.deathSaves = { successes: 0, failures: 0 };
   } else if (action.type === 'concentration') {
     if (isIncapacitated(next) && action.name.trim()) throw new Error('No puede concentrarse estando incapacitado.');
     r.concentration = action.name.trim(); r.concentrationSaveDC = null;
@@ -180,6 +191,12 @@ export function applyHealthAction(state: HealthState, action: HealthAction): Hea
   } else if (action.type === 'exhaustion') r.exhaustion = amount(action.level, 6);
   else if (action.type === 'inspiration') r.heroicInspiration = action.value;
   return normalizeHealth(next);
+}
+
+/** Un monstruo muere al llegar a 0. El DM puede dejarlo inconsciente a mano, como a un personaje. */
+export function creatureFalls(before: HealthState, after: HealthState): HealthState {
+  if (before.rules.lifeState !== 'alive' || after.rules.lifeState !== 'unconscious') return after;
+  return { ...after, deathSaves: { successes: 0, failures: 0 }, rules: { ...after.rules, lifeState: 'dead' } };
 }
 
 export function advanceEffects(state: HealthState, boundary: 'start' | 'end') {

@@ -51,11 +51,11 @@ test('checks and attacks can be rolled only inside a campaign', () => {
 });
 test('the DM keeps rolls private by default and a hidden creature never reaches the table', async () => {
   const shared: string[] = [];
-  const publish = async (campaignId: string, roll: { label: string }) => { shared.push(`${campaignId}:${roll.label}`); };
+  const publish = async (campaignId: string, roll: { label: string }, _author: string, visibility: string) => { shared.push(`${campaignId}:${roll.label}${visibility === 'dm' ? ' (dm)' : ''}`); };
   tray.setupDice('mesa', true, publish);
   tray.rollCheck('Sigilo', 2);
   expect(shared).toEqual([]);
-  tray.setSharing(true);
+  tray.setAudience('table');
   tray.rollCheck('Percepción', 2, { author: 'Goblin' });
   tray.rollCheck('Emboscada', 2, { author: 'Goblin oculto', secret: true });
   expect(shared).toEqual(['mesa:Percepción']);
@@ -64,6 +64,11 @@ test('the DM keeps rolls private by default and a hidden creature never reaches 
   expect(tray.roll('1d20', 'Suerte')?.detail).toContain('ventaja');
   expect(tray.dice.mode).toBe('normal');
   expect(shared).toEqual(['mesa:Percepción', 'otra:Suerte']);
+  tray.setAudience('dm');
+  tray.rollCheck('Engaño', 1);
+  tray.setAudience('none');
+  tray.rollCheck('Historia', 1);
+  expect(shared).toEqual(['mesa:Percepción', 'otra:Suerte', 'otra:Engaño (dm)']);
   expect(tray.roll('nada')).toBeNull();
   expect(tray.dice.error).toContain('2d6+3');
 });

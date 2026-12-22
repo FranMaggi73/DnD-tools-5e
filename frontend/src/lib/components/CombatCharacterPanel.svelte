@@ -8,17 +8,20 @@
   import Icon from './Icon.svelte';
   import LifeBar from './LifeBar.svelte';
   import StateChips from './StateChips.svelte';
+  import OwnSaves from './OwnSaves.svelte';
+  import { userStore } from '$lib/stores/authStore';
   import HealthControls from './HealthControls.svelte';
   import CharacterSpellbook from './CharacterSpellbook.svelte';
   import CharacterRolls from './CharacterRolls.svelte';
   import { dice as diceTray } from '$lib/stores/dice.svelte';
   interface Props {
     character: Character;
-    fighter?: Pick<PublicCombatant, 'id'> | null;
+    fighter?: (Pick<PublicCombatant, 'id'> & { name?: string }) | null;
     currentId?: string;
+    round?: number;
   }
 
-  let { character, fighter = null, currentId = '' }: Props = $props();
+  let { character, fighter = null, currentId = '', round = 0 }: Props = $props();
   let busy = $state(false);
   let error = $state('');
   let dice = $state(1);
@@ -61,13 +64,14 @@
     <div><small>CA</small><strong>{character.armorClass}</strong></div>
   </div>
   <StateChips conditions={character.conditions} rules={character.rules} empty="Sin condiciones" />
+  {#if fighter}<OwnSaves {character} fighterId={fighter.id} {round} readOnly={character.userId !== $userStore?.uid} canRollDeath={fighter.id === currentId || !fighter.name} />{/if}
   {#if error}<p role="alert" class="notice">{error}</p>{/if}
   {#if !fighter}
     <details class="fold">
       <summary>Vida y estados</summary>
       <HealthControls target={character} {busy} onHealth={health} />
     </details>
-  {:else}<p class="text-ink-soft">Durante el combate, la vida y los estados los maneja el DM.</p>{/if}
+  {:else}<p class="text-ink-soft">Durante el combate, el resto de la vida y los estados los maneja el DM.</p>{/if}
 
   <div class="grid grid-cols-1 gap-x-8 gap-y-4 md:grid-cols-2">
     {#if diceTray.campaignId}

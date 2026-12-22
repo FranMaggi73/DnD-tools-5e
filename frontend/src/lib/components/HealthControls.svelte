@@ -5,10 +5,12 @@
   interface Props {
     target: HealthState;
     busy?: boolean;
+    /** Un monstruo muere al llegar a 0; el DM puede dejarlo inconsciente. */
+    creature?: boolean;
     onHealth?: (action: HealthAction) => void;
   }
 
-  let { target, busy = false, onHealth }: Props = $props();
+  let { target, busy = false, creature = false, onHealth }: Props = $props();
   // Valores iniciales de campos editables: a propósito no siguen los cambios de la prop.
   const initial = untrack(() => target);
   let amount = $state(1);
@@ -20,6 +22,7 @@
   let exhaustion = $state(initial.rules.exhaustion);
   let concentration = $state(initial.rules.concentration);
   const labels = { alive: 'Vivo', unconscious: 'Inconsciente', stable: 'Estable', dead: 'Muerto' };
+  const defense = (type: DamageType) => target.rules.immunities.includes(type) ? ' (inmune)' : [target.rules.resistances.includes(type) && ' (resiste)', target.rules.vulnerabilities.includes(type) && ' (vulnerable)'].filter(Boolean).join('');
   function send(action: HealthAction) { if (!busy) onHealth?.(action); }
 </script>
 
@@ -32,15 +35,19 @@
     <div class="grid grid-cols-2 gap-3">
       <label class="field">Cantidad <input aria-label="Cantidad de daño o curación" type="number" inputmode="numeric" min="0" max="9999" bind:value={amount} class="input" /></label>
       <label class="field">Tipo de daño
-        <select bind:value={damageType} class="select"><option value="">Sin tipo</option>{#each DAMAGE_TYPES as type}<option value={type}>{DAMAGE_LABELS[type]}</option>{/each}</select>
+        <select bind:value={damageType} class="select"><option value="">Sin tipo</option>{#each DAMAGE_TYPES as type}<option value={type}>{DAMAGE_LABELS[type]}{defense(type)}</option>{/each}</select>
       </label>
     </div>
-    <label class="flex gap-2.5 items-center"><input type="checkbox" bind:checked={critical} class="checkbox" /> Fue un crítico (a 0 de vida suma dos fallos)</label>
+    {#if !creature}<label class="flex gap-2.5 items-center"><input type="checkbox" bind:checked={critical} class="checkbox" /> Fue un crítico (a 0 de vida suma dos fallos)</label>{/if}
     <div class="flex flex-wrap gap-2">
       <button type="button" class="btn btn-error flex-1" disabled={target.rules.lifeState === 'dead'} onclick={() => send({ type: 'damage', amount, critical, ...(damageType ? { damageType } : {}) })}>Aplicar daño</button>
       <button type="button" class="btn btn-success flex-1" disabled={target.rules.lifeState === 'dead'} onclick={() => send({ type: 'heal', amount })}>Curar</button>
-      {#if target.rules.lifeState === 'dead'}<button type="button" class="btn btn-primary w-full" onclick={() => send({ type: 'revive', amount })}>Revivir con intervención del DM</button>{/if}
+      {#if target.rules.lifeState === 'dead'}
+        {#if creature}<button type="button" class="btn btn-primary w-full" onclick={() => send({ type: 'knockout' })}>Dejarlo inconsciente en vez de muerto</button>{/if}
+        <button type="button" class={creature ? 'btn w-full' : 'btn btn-primary w-full'} onclick={() => send({ type: 'revive', amount })}>{creature ? 'Devolverle esa vida' : 'Revivir con intervención del DM'}</button>
+      {/if}
     </div>
+    {#if creature}<p class="text-ink-soft">Un monstruo muere al llegar a 0 de vida y deja de tener turnos.</p>{/if}
     <p class="text-ink-soft">Ingresá el total ya tirado, también en un crítico. Las resistencias y vulnerabilidades se aplican antes que la vida temporal.</p>
     <div class="flex gap-2 items-end">
       <label class="field flex-1">Vida temporal <input type="number" inputmode="numeric" min="0" max="9999" bind:value={temporary} class="input" /></label>

@@ -1,7 +1,8 @@
 <script lang="ts">
   import { flushSync } from 'svelte';
   import type { Combatant } from '$lib/types';
-  import { conditionLabel, type HealthAction } from '$lib/rules/2024';
+  import { conditionLabel, type DamageType, type HealthAction } from '$lib/rules/2024';
+  import { DAMAGE_LABELS } from '$lib/utils/weaponForm';
   import FighterRow from './FighterRow.svelte';
   import Icon from './Icon.svelte';
   import StatusChip from './StatusChip.svelte';
@@ -35,9 +36,20 @@
   let isDead = $derived(rules.lifeState === 'dead');
   let validAmount = $derived(Number.isInteger(amount) && amount! > 0 && amount! <= 9999);
   let validInitiative = $derived(Number.isInteger(initiative) && Math.abs(initiative!) <= 100);
+  let creature = $derived(combatant.type === 'creature');
+  // En una criatura lo habitual es reservar los números: se avisa lo contrario.
+  let exposed = $derived(creature && !combatant.hidden && !combatant.hideStats);
+  // El daño rápido va sin tipo: el aviso recuerda que hay algo que mirar antes de aplicarlo.
+  const names = (types: DamageType[]) => types.map((type) => DAMAGE_LABELS[type].toLowerCase()).join(', ');
+  let defenses = $derived(
+    !creature || isDead ? [] : [['Inmune', rules.immunities], ['Resiste', rules.resistances], ['Vulnerable', rules.vulnerabilities]]
+      .filter(([, types]) => types.length).map(([label, types]) => `${label}: ${names(types as DamageType[])}`)
+  );
+  let deathSaves = $derived(rules.lifeState === 'unconscious' && !creature ? combatant.deathSaves : null);
   let hasChips = $derived(
+    defenses.length > 0 ||
     combatant.conditions.length > 0 || rules.lifeState !== 'alive' || !!rules.exhaustion || !!rules.concentration ||
-    rules.concentrationSaveDC !== null || rules.heroicInspiration || combatant.hidden || combatant.hideStats || !!combatant.notes
+    rules.concentrationSaveDC !== null || rules.heroicInspiration || combatant.hidden || exposed || (!creature && combatant.hideStats) || !!combatant.notes
   );
 
   async function apply(type: 'damage' | 'heal') {
@@ -92,12 +104,14 @@
 
 {#snippet chips()}
   {#if rules.lifeState !== 'alive'}<StatusChip label={lifeLabels[rules.lifeState]} icon="skull" tone={rules.lifeState === 'stable' ? 'plain' : 'severe'} />{/if}
+  {#if deathSaves}<StatusChip label={`Salvaciones de muerte: ${deathSaves.successes} de 3 éxitos, ${deathSaves.failures} de 3 fallos`} />{/if}
   {#if rules.concentrationSaveDC !== null}<StatusChip label={`Salvación de concentración, CD ${rules.concentrationSaveDC}`} icon="focus" tone="severe" />
   {:else if rules.concentration}<StatusChip label={rules.concentration} icon="focus" title={`Concentración: ${rules.concentration}`} />{/if}
   {#each combatant.conditions as condition}<StatusChip label={conditionLabel(condition)} />{/each}
   {#if rules.exhaustion}<StatusChip label={`Agotamiento ${rules.exhaustion}: −${2 * rules.exhaustion} al d20`} />{/if}
   {#if rules.heroicInspiration}<StatusChip label="Inspiración" icon="spark" title="Inspiración heroica disponible" />{/if}
-  {#if combatant.hidden}<StatusChip label="Oculto al grupo" icon="hidden" />{:else if combatant.hideStats}<StatusChip label="Vida y CA reservadas" icon="hidden" />{/if}
+  {#each defenses as defense}<StatusChip label={defense} icon="shield" title="Para que se aplique sola, elegí el tipo de daño en Vida y estados" />{/each}
+  {#if combatant.hidden}<StatusChip label="Oculto al grupo" icon="hidden" />{:else if exposed}<StatusChip label="Los jugadores ven sus números" icon="eye" />{:else if !creature && combatant.hideStats}<StatusChip label="Vida y CA reservadas" icon="hidden" />{/if}
   {#if combatant.notes}<StatusChip label={combatant.notes.length> 40 ? `${combatant.notes.slice(0, 40)}…` : combatant.notes} icon="quill" title={combatant.notes} />{/if}
 {/snippet}
 

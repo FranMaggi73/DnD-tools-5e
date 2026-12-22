@@ -33,7 +33,7 @@
 <Dialog title={fighter.name} subtitle="Visibilidad y notas. Los jugadores no ven esta ventana." size="sm" {busy} {onClose}>
   <div class="space-y-4">
     <label class="flex items-start gap-2.5"><input class="checkbox" type="checkbox" bind:checked={hidden} /><span>Ocultar a los jugadores<span class="block text-ink-soft">No aparece en su lista de combate.</span></span></label>
-    <label class="flex items-start gap-2.5"><input class="checkbox" type="checkbox" bind:checked={hideStats} /><span>Reservar la vida y la CA<span class="block text-ink-soft">Lo ven, pero sin los números.</span></span></label>
+    <label class="flex items-start gap-2.5"><input class="checkbox" type="checkbox" bind:checked={hideStats} /><span>Reservar la vida y la CA<span class="block text-ink-soft">Ven solo si está herido, malherido o caído.</span></span></label>
     <label class="field">Notas privadas<textarea class="textarea" rows="4" maxlength="4000" bind:value={notes}></textarea></label>
     {#if error}<p role="alert" class="notice">{error}</p>{/if}
   </div>

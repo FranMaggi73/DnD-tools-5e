@@ -21,7 +21,7 @@ export function normalizeMonster(raw, source) {
     .filter(([key])=>raw[key]>0).map(([key,label])=>`${label} ${raw[key]} ft.`);
   if(raw.passive_perception!=null) senses.push(`passive Perception ${raw.passive_perception}`);
   const result={slug:raw.key,name:raw.name,size:text(raw.size),type:text(raw.type),subtype:raw.subcategory || '',alignment:text(raw.alignment),
-    armor_class:raw.armor_class,armor_desc:raw.armor_detail || '',hit_points:raw.hit_points,hit_dice:raw.hit_dice || '',challenge_rating:cr,
+    armor_class:raw.armor_class,armor_desc:raw.armor_detail || '',hit_points:raw.hit_points,hit_dice:raw.hit_dice || '',challenge_rating:cr,...(Number.isInteger(raw.initiative_bonus)?{initiative_bonus:raw.initiative_bonus}:{}),
     speed:Object.fromEntries(Object.entries(raw.speed || {}).filter(([key,value])=>['walk','fly','swim','burrow','climb'].includes(key)&&typeof value==='number')),
     skills:raw.skill_bonuses || {},languages:raw.languages?.as_string || '',senses:senses.join(', '),
     damage_vulnerabilities:defenses.damage_vulnerabilities_display || '',damage_resistances:defenses.damage_resistances_display || '',

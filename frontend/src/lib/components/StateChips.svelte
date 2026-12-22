@@ -3,7 +3,7 @@
   import StatusChip from './StatusChip.svelte';
   interface Props {
     conditions: string[];
-    rules: CharacterRules;
+    rules: Pick<CharacterRules, 'lifeState' | 'concentration' | 'exhaustion' | 'heroicInspiration'>;
     /** Texto para cuando no hay nada que mostrar. */
     empty?: string;
   }

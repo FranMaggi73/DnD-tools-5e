@@ -1,10 +1,12 @@
 <script lang="ts">
   import type { Character } from '$lib/types';
+  import type { PublicCharacter } from '$lib/rules/tablePlay';
   import CharacterCard from './CharacterCard.svelte';
   import LifeBar from './LifeBar.svelte';
   import StateChips from './StateChips.svelte';
   interface Props {
-    character: Character;
+    /** La ficha entera, o el resumen que ven los compañeros: con el resumen, la fila no se abre. */
+    character: Character | PublicCharacter;
     /** El DM puede editar todas las fichas y ver sus inventarios. */
     canManage?: boolean;
     onEdit?: (character: Character) => void;
@@ -13,24 +15,31 @@
 
   let { character, canManage = false, onEdit, onDelete }: Props = $props();
   let open = $state(false);
+  let sheet = $derived('rules' in character ? character : null);
+  let rules = $derived('rules' in character ? character.rules : { lifeState: character.lifeState, exhaustion: character.exhaustion, concentration: '', heroicInspiration: false });
 </script>
 
-<li>
-  <details bind:open>
-    <summary>
+{#snippet row()}
       <span class="seal" aria-hidden="true">{[...character.name.trim()][0]?.toUpperCase() || '?'}</span>
       <span class="who"><strong>{character.name}</strong><span class="text-ink-soft">{character.class}, nivel {character.level}. CA {character.armorClass}</span></span>
       <span class="life"><span><b>{character.currentHp}</b> de {character.maxHp}</span><LifeBar current={character.currentHp} max={character.maxHp} /></span>
-      <span class="states"><StateChips conditions={character.conditions} rules={character.rules} /></span>
-    </summary>
+      <span class="states"><StateChips conditions={character.conditions} {rules} /></span>
+{/snippet}
+
+<li>
+  {#if sheet}<details bind:open>
+    <summary class="row">{@render row()}</summary>
     <!-- La ficha se arma recién al abrirla: cada una escucha sus propios recursos. -->
-    {#if open}<div class="sheet"><CharacterCard {character} isOwner={canManage} showInventory={canManage} embedded {onEdit} {onDelete} /></div>{/if}
+    {#if open}<div class="sheet"><CharacterCard character={sheet} isOwner={canManage} showInventory={canManage} embedded {onEdit} {onDelete} /></div>{/if}
   </details>
+  {:else}<div class="row plain">{@render row()}</div>{/if}
 </li>
 
 <style>
   li + :global(li) { border-top: 1px solid var(--rule); }
-  summary { display: grid; grid-template-columns: auto minmax(0, 1fr) auto 1.25rem; grid-template-areas: 'seal who life arrow' 'states states states states'; align-items: center; gap: 0.375rem 0.75rem; padding: 0.875rem; list-style: none; cursor: pointer; }
+  .row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto 1.25rem; grid-template-areas: 'seal who life arrow' 'states states states states'; align-items: center; gap: 0.375rem 0.75rem; padding: 0.875rem; list-style: none; }
+  summary { cursor: pointer; }
+  .plain { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: 'seal who life' 'states states states'; }
   summary::-webkit-details-marker { display: none; }
   summary::after { content: ''; grid-area: arrow; justify-self: center; width: 0.5rem; height: 0.5rem; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-0.125rem) rotate(45deg); }
   [open] > summary::after { transform: translateY(0.125rem) rotate(-135deg); }
@@ -45,7 +54,8 @@
   .states:not(:has(*)) { display: none; }
   .sheet { padding: 0.25rem 0.875rem 1.25rem; }
   @media (min-width: 768px) {
-    summary { grid-template-columns: auto minmax(0, 18rem) minmax(0, 1fr) 11rem 1.25rem; grid-template-areas: 'seal who states life arrow'; column-gap: 1rem; padding: 0.875rem 1.25rem; }
+    .row { grid-template-columns: auto minmax(0, 18rem) minmax(0, 1fr) 11rem 1.25rem; grid-template-areas: 'seal who states life arrow'; column-gap: 1rem; padding: 0.875rem 1.25rem; }
+    .plain { grid-template-columns: auto minmax(0, 18rem) minmax(0, 1fr) 11rem; grid-template-areas: 'seal who states life'; }
     .life { width: auto; }
     .states:not(:has(*)) { display: block; }
     .sheet { padding: 0.25rem 1.25rem 1.5rem; }

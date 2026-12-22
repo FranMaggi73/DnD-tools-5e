@@ -2,6 +2,11 @@
   import Icon from './Icon.svelte';
   import LibrarySubfilters from './LibrarySubfilters.svelte';
   import { onMount } from 'svelte';
+  import { page } from '$app/stores';
+  import { doc, onSnapshot } from 'firebase/firestore';
+  import { db } from '$lib/firebase';
+  import { api } from '$lib/api/api';
+  import { userStore } from '$lib/stores/authStore';
   import { catalogApi, type CatalogManifest } from '$lib/api/catalog';
   import { libraryPreferencesApi } from '$lib/api/libraryPreferences';
   import {
@@ -28,6 +33,32 @@
   let selected = $state<Favorite | null>(null);
   let tab = $state('search');
   let filters = $state<LibraryFilters>({});
+  // Dentro de una campaña, los jugadores consultan las bestias (formas salvajes, familiares, monturas) y el DM
+  // decide si abre el resto. El catálogo es público: esto evita el vistazo, no a quien lo busque por afuera.
+  let campaignId = $derived($page.params.id || '');
+  let campaign = $state<{ dmId: string; openBestiary?: boolean } | null>(null);
+  let isDM = $derived(!!campaign && campaign.dmId === $userStore?.uid);
+  let beastsOnly = $derived(!!campaignId && !isDM && !campaign?.openBestiary);
+  let monstersLabel = $derived(beastsOnly ? 'Bestias' : 'Monstruos');
+  $effect(() => {
+    campaign = null;
+    if (campaignId) return onSnapshot(doc(db, 'events', campaignId), (snapshot) => (campaign = snapshot.data() as typeof campaign), () => {});
+  });
+  // Si el DM cambia el permiso con la lista abierta, los resultados viejos ya no valen.
+  let shownOnlyBeasts: boolean | null = null;
+  $effect(() => {
+    const changed = shownOnlyBeasts !== null && shownOnlyBeasts !== beastsOnly;
+    shownOnlyBeasts = beastsOnly;
+    if (changed && kind === 'monsters') rows = [];
+  });
+  async function openBestiary(value: boolean) {
+    error = '';
+    try {
+      await api.setOpenBestiary(campaignId, value);
+    } catch (cause) {
+      error = cause instanceof Error ? cause.message : 'No se pudo cambiar.';
+    }
+  }
   onMount(async () => {
     try {
       [manifest, prefs] = await Promise.all([catalogApi.manifest(), libraryPreferencesApi.get()]);
@@ -36,9 +67,9 @@
       error = cause instanceof Error ? cause.message : 'No se pudo abrir la biblioteca.';
     }
   });
-  const kindLabels = { monsters: 'Monstruos', items: 'Objetos', options: 'Personajes', spells: 'Hechizos' };
+  let kindLabels = $derived({ monsters: monstersLabel, items: 'Objetos', options: 'Personajes', spells: 'Hechizos' });
   function criteria(): LibrarySearch {
-    return { kind, query, edition, scope, source, type, filters: libraryFilters(filters) };
+    return { kind, query, edition, scope, source, type: kind === 'monsters' ? (beastsOnly ? 'Beast' : '') : type, filters: libraryFilters(filters) };
   }
   async function search(remember = true) {
     if (busy) return;
@@ -91,11 +122,11 @@
       <button type="button" class="btn" onclick={() => (selected = null)}><Icon name="left" />Volver a la lista</button>
       {@render star(selected)}
     </div>
-    <CatalogRecordView kind={selected.kind} entryKey={selected.key} />
+    <CatalogRecordView kind={selected.kind} entryKey={selected.key} {beastsOnly} />
   {:else if tab === 'search'}
     <form class="space-y-3" onsubmit={(event) => { event.preventDefault(); search(); }}>
       <div class="flex flex-wrap gap-2">
-        <select aria-label="Categoría" class="select flex-1 min-w-40" bind:value={kind} onchange={() => { type = ''; filters = {}; rows = []; }}><option value="options">Clases, especies y dotes</option><option value="spells">Hechizos</option><option value="items">Objetos</option><option value="monsters">Monstruos</option></select>
+        <select aria-label="Categoría" class="select flex-1 min-w-40" bind:value={kind} onchange={() => { type = ''; filters = {}; rows = []; }}><option value="options">Clases, especies y dotes</option><option value="spells">Hechizos</option><option value="items">Objetos</option><option value="monsters">{monstersLabel}</option></select>
         <input type="search" aria-label="Buscar en biblioteca" class="input flex-[2] min-w-40" bind:value={query} maxlength="100" placeholder="Nombre o palabra clave…" />
         <button class="btn btn-primary" disabled={busy}><Icon name="search" />{busy ? 'Buscando…' : 'Buscar'}</button>
       </div>
@@ -111,6 +142,8 @@
       </details>
       <LibrarySubfilters {kind} {type} bind:filters />
     </form>
+    {#if kind === 'monsters' && beastsOnly}<p class="text-ink-soft">Acá están las bestias, para formas salvajes, familiares y monturas. Los demás monstruos los reservó el DM.</p>
+    {:else if kind === 'monsters' && isDM}<label class="flex items-start gap-2.5"><input type="checkbox" class="checkbox" checked={!!campaign?.openBestiary} onchange={(event) => openBestiary(event.currentTarget.checked)} /><span>Los jugadores pueden ver todos los monstruos<span class="block text-ink-soft">{campaign?.openBestiary ? 'En su biblioteca aparecen todas las fichas.' : 'En su biblioteca aparecen solo las bestias.'}</span></span></label>{/if}
     <ul>
       {#each rows as row}
         <li class="flex items-center gap-1 border-t border-ink/20">

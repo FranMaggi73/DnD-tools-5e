@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { advanceEffects, applyHealthAction as apply, effectiveSpeed, hasJackOfAllTrades, initiativeModifier,
+import { advanceEffects, applyHealthAction as apply, creatureFalls, effectiveSpeed, hasJackOfAllTrades, initiativeModifier,
   encodeRules, normalizeRules, rest, skillBonus, type HealthState, type TimedEffect } from '../frontend/src/lib/rules/2024';
 
 function state(patch: Partial<HealthState> = {}): HealthState {
@@ -42,9 +42,24 @@ describe('2024 damage, recovery and dying', () => {
     const s = state(); s.rules.resistances = ['fire']; s.rules.vulnerabilities = ['fire'];
     expect(apply(s, { type:'damage', amount:9, damageType:'fire' }).currentHp).toBe(12);
   });
-  test('Petrified grants damage resistance and poison immunity', () => {
+  test('Petrified grants resistance to all damage, poison included', () => {
     expect(apply(state({conditions:['Petrified']}), {type:'damage',amount:10,damageType:'slashing'}).currentHp).toBe(15);
-    expect(apply(state({conditions:['Petrified']}), {type:'damage',amount:10,damageType:'poison'}).currentHp).toBe(20);
+    expect(apply(state({conditions:['Petrified']}), {type:'damage',amount:10,damageType:'poison'}).currentHp).toBe(15);
+    const immune = state({conditions:['Petrified']}); immune.rules.immunities = ['poison'];
+    expect(apply(immune, {type:'damage',amount:10,damageType:'poison'}).currentHp).toBe(20);
+  });
+  test('a creature dies at 0 HP unless the DM knocks it out, and a healed one is not affected', () => {
+    const before = state(); const down = apply(before, {type:'damage',amount:25});
+    expect(down.rules.lifeState).toBe('unconscious');
+    const dead = creatureFalls(before, down);
+    expect(dead.rules.lifeState).toBe('dead');
+    const spared = apply(dead, {type:'knockout'});
+    expect(spared.rules.lifeState).toBe('unconscious');
+    // Lo que pase después lo decide el DM: no vuelve a morir solo por seguir en 0.
+    expect(creatureFalls(spared, apply(spared, {type:'temporary',amount:3})).rules.lifeState).toBe('unconscious');
+    expect(apply(spared, {type:'heal',amount:4})).toMatchObject({currentHp:4,rules:{lifeState:'alive'}});
+    expect(() => apply(before, {type:'knockout'})).toThrow();
+    expect(creatureFalls(before, apply(before, {type:'damage',amount:5})).currentHp).toBe(15);
   });
   test('temporary HP replace rather than stack or heal', () => {
     const s = state({currentHp:0,temporaryHp:5}); s.rules.lifeState='unconscious';

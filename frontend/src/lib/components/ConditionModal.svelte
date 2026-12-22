@@ -75,7 +75,7 @@
           <details class="fold mt-3 border-t-0">
             <summary><span>Origen y duración <span class="font-normal text-ink-soft">({rounds === 0 ? 'hasta quitarla' : `${rounds} ${rounds === 1 ? 'turno' : 'turnos'}`})</span></span></summary>
             <fieldset disabled={busy} class="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <label class="field">Origen o efecto <input bind:value={source} maxlength="100" class="input" placeholder="Red, veneno, hechizo…" /></label>
+              <label class="field">Origen, solo para vos <input bind:value={source} maxlength="100" class="input" placeholder="Red, veneno, hechizo…" /></label>
               <label class="field">Turnos (0: sin límite) <input type="number" min="0" max="1000000" bind:value={rounds} class="input" /></label>
               <label class="field">Se cuenta al <select bind:value={expires} class="select"><option value="start">Inicio de su turno</option><option value="end">Final de su turno</option></select></label>
             </fieldset>

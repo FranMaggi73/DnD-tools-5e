@@ -6,6 +6,7 @@
   import { formatModifier } from '$lib/types';
   import { randomDie } from '$lib/rules/dice';
   import { initiativeTotal } from '$lib/utils/sheetLabels';
+  import { monsterInitiative } from '$lib/rules/monsters';
   import Dialog from './Dialog.svelte';
   import Icon from './Icon.svelte';
   // ===== IMPORTAR VALIDACIONES =====
@@ -58,7 +59,9 @@
   // === MODO MONSTRUO ===
   let count = $state(1);
   let rollInitiative = $state(true);
-  let hideStats = $state(false);
+  let initiativeBonus = $state<number | null>(0);
+  // Los jugadores no conocen estos números: mostrarlos es una decisión del DM.
+  let hideStats = $state(true);
   let hidden = $state(false);
   let searchQuery = $state('');
   let suggestions = $state<MonsterSummary[]>([]);
@@ -95,6 +98,7 @@
   });
 
   // Validación del formulario según el tab activo
+  let validBonus = $derived(!rollInitiative || (Number.isInteger(initiativeBonus) && Math.abs(initiativeBonus!) <= 30));
   let isPlayerValid = $derived(chosen.length > 0 && missing === 0);
 
   let isMonsterValid =
@@ -105,6 +109,7 @@
     name.trim() &&
     maxHp > 0 &&
     armorClass > 0 &&
+    validBonus &&
     Number.isInteger(initiative));
 
   function handleBlur(field: keyof typeof touched) {
@@ -174,6 +179,7 @@
       name = selectedMonster.name;
       maxHp = selectedMonster.hit_points;
       armorClass = selectedMonster.armor_class;
+      initiativeBonus = monsterInitiative(selectedMonster);
       cr = selectedMonster.challenge_rating;
       type = selectedMonster.type;
       size = selectedMonster.size;
@@ -202,7 +208,7 @@
       rollInitiative,
       hideStats,
       hidden,
-      initiativeBonus: selectedMonster ? Math.floor((selectedMonster.dexterity - 10) / 2) : 0,
+      initiativeBonus: initiativeBonus ?? 0,
       notes: '',
       name,
       initiative,
@@ -221,7 +227,8 @@
   function resetForm() {
     count = 1;
     rollInitiative = true;
-    hideStats = false;
+    initiativeBonus = 0;
+    hideStats = true;
     hidden = false;
     selectedMonster = null;
     searchQuery = '';
@@ -324,7 +331,7 @@
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 border-t border-ink/20 pt-4">
           <div class="col-span-2"><label class="field">Nombre
             <input type="text" bind:value={name} onblur={() => handleBlur('name')} class="input" aria-invalid={!!validationErrors.name} />
-            {#if validationErrors.name}<span class="field-error">{validationErrors.name}</span>{/if}
+            {#if validationErrors.name}<span class="field-error">{validationErrors.name}</span>{:else}<small>Los jugadores ven este nombre.</small>{/if}
           </label></div>
           <label class="field">Vida máxima
             <input type="number" inputmode="numeric" min="1" max="999" bind:value={maxHp} onblur={() => handleBlur('maxHp')} class="input" aria-invalid={!!validationErrors.maxHp} />
@@ -335,15 +342,18 @@
             {#if validationErrors.armorClass}<span class="field-error">{validationErrors.armorClass}</span>{/if}
           </label>
           <label class="field">Cantidad<input aria-label="Cantidad de criaturas" class="input" type="number" inputmode="numeric" min="1" max="20" bind:value={count} /></label>
-          {#if !rollInitiative}<label class="field">Iniciativa
+          {#if rollInitiative}<label class="field">Bono de iniciativa
+            <input type="number" min="-30" max="30" bind:value={initiativeBonus} class="input" aria-invalid={!validBonus} />
+            {#if !validBonus}<span class="field-error">Entre −30 y 30.</span>{/if}
+          </label>{:else}<label class="field">Iniciativa
             <input type="number" min="-100" max="100" bind:value={initiative} onblur={() => handleBlur('initiative')} class="input" aria-invalid={!!validationErrors.initiative} />
             {#if validationErrors.initiative}<span class="field-error">{validationErrors.initiative}</span>{/if}
           </label>{/if}
         </div>
         <div class="space-y-3">
-          <label class="flex items-center gap-2.5"><input class="checkbox" type="checkbox" bind:checked={rollInitiative} />Tirar su iniciativa</label>
+          <label class="flex items-center gap-2.5"><input class="checkbox" type="checkbox" bind:checked={rollInitiative} />{count > 1 ? 'Tirar su iniciativa, una sola para todas' : 'Tirar su iniciativa'}</label>
           <label class="flex items-center gap-2.5"><input class="checkbox" type="checkbox" bind:checked={hidden} />Ocultar al grupo</label>
-          <label class="flex items-center gap-2.5"><input class="checkbox" type="checkbox" bind:checked={hideStats} />Reservar la vida y la CA</label>
+          <label class="flex items-start gap-2.5"><input class="checkbox" type="checkbox" bind:checked={hideStats} /><span>Reservar la vida y la CA<span class="block text-ink-soft">{hideStats ? 'Los jugadores ven solo si está herido, malherido o caído.' : 'Los jugadores van a ver los números.'}</span></span></label>
         </div>
       </div>
     {/if}

@@ -43,9 +43,8 @@ describe('Reproductions for the post-migration review (expected behavior)', () =
     await creature(enc.id, 'Tercero', 10);
     await api.nextTurn(enc.id);
     await api.removeCombatant(a.id);
-    const current = await api.getActiveEncounter(c.id);
-    const fighters = await api.getCombatants(enc.id);
-    expect(fighters[current.turnIndex % fighters.length].id).toBe(b.id);
+    expect((await api.getEncounterTurn(enc.id)).activeCombatantId).toBe(b.id);
+    expect((await api.getActiveEncounter(c.id)).activeCombatantId).toBe(b.id);
   });
   test('deleting a character does not leave a combatant that cannot be edited', async () => {
     const c = await campaign();

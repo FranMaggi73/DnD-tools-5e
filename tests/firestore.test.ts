@@ -11,7 +11,8 @@ import { sparkApi as api } from '../frontend/src/lib/api/spark';
 import { sparkInventory as inventory } from '../frontend/src/lib/api/sparkInventory';
 import { shareRoll } from '../frontend/src/lib/api/rolls';
 import { isRollMessage } from '../frontend/src/lib/rules/dice';
-import { createEmptyCharacterForm } from '../frontend/src/lib/types';
+import { fromDoc } from '../frontend/src/lib/api/firestore';
+import { createEmptyCharacterForm, type Character } from '../frontend/src/lib/types';
 
 let env: RulesTestEnvironment;
 const projectId = 'demo-dnd-spark';
@@ -24,6 +25,7 @@ function login(uid: string, verified = true) {
   return state.db as Firestore;
 }
 function form() { return { ...createEmptyCharacterForm(), name: 'Valiente' }; }
+const mySheet = async (id: string) => fromDoc<Character>(await getDoc(doc(state.db, 'characters', id)));
 const stamp = () => Timestamp.now();
 async function campaign() { login('dm'); return api.createCampaign({ name: 'Aventura' }); }
 async function invitePlayer(id: string) {
@@ -294,12 +296,16 @@ describe('Characters, inventory, notes and combat', () => {
     const encounter = await api.createEncounter(c.id, 'Emboscada');
     await expect(api.addCombatant(encounter.id, { type: 'character', characterId: character.id, initiative: 10, maxHp: 10, armorClass: 10 })).rejects.toThrow('otra campaña');
   });
-  test('members can see character sheets, but inventories are private to owner and DM', async () => {
+  test('companions see a summary of each character; the full sheet and inventory are private to owner and DM', async () => {
     const c = await campaign();
     const character = await api.createCharacter(c.id, form());
     await inventory.createItem(character.id, { name: 'Oro', type: 'treasure', quantity: 2, value: 50 });
     await invitePlayer(c.id);
-    expect(await api.getCampaignCharacters(c.id)).toHaveLength(1);
+    await expect(api.getCampaignCharacters(c.id)).rejects.toThrow();
+    await assertFails(getDoc(doc(state.db, 'characters', character.id)));
+    expect(await api.getPublicCharacters(c.id)).toEqual([{ id: character.id, campaignId: c.id, userId: 'dm', name: 'Valiente', class: character.class, level: 1,
+      maxHp: 10, currentHp: 10, temporaryHp: 0, armorClass: character.armorClass, conditions: [], lifeState: 'alive', exhaustion: 0 }]);
+    await assertFails(updateDoc(doc(state.db, 'character_public', character.id), { currentHp: 1 }));
     await expect(inventory.getInventory(character.id)).rejects.toThrow();
     await assertFails(updateDoc(doc(state.db, 'characters', character.id), { name: 'Robado' }));
     login('dm');
@@ -458,13 +464,13 @@ test('expanded sheets persist catalog and custom choices, preserve them on legac
  const character=await api.createCharacter(c.id,{...form(),class:'Wizard',build});
  expect(character.build?.species.name).toBe('Elf');expect(character.rules.hitDieSize).toBe(6);expect(character.build?.spells).toHaveLength(1);
  await api.updateCharacter(character.id,{...form(),class:'Wizard',name:'Mago editado'});
- expect((await api.getCampaignCharacters(c.id))[0].build?.customFeatures[0].desc).toBe('A homebrew feature');
+ expect((await mySheet(character.id)).build?.customFeatures[0].desc).toBe('A homebrew feature');
  const raw=doc(state.db,'characters',character.id);
  await assertFails(updateDoc(raw,{buildJson:{malformed:true},updatedAt:stamp()}));
  await assertFails(updateDoc(raw,{buildJson:'x'.repeat(150001),updatedAt:stamp()}));
  login('stranger');await assertFails(updateDoc(doc(state.db,'characters',character.id),{buildJson:'{}',updatedAt:stamp()}));
  login('player');build.spells.push({key:'',name:'My spell',level:2,prepared:false,desc:'Custom rules'});await api.updateCharacter(character.id,{...form(),class:'Wizard',build});
- expect((await api.getCampaignCharacters(c.id))[0].build?.spells[1].desc).toBe('Custom rules');
+ expect((await mySheet(character.id)).build?.spells[1].desc).toBe('Custom rules');
 });
 
 
@@ -525,7 +531,7 @@ test('deleting a character also deletes its resource counters',async()=>{
  await api.deleteCharacter(character.id);
  await env.withSecurityRulesDisabled(async context=>{expect((await context.firestore().doc(`character_resources/${character.id}`).get()).exists).toBe(false);});
  const plain=await api.createCharacter(c.id,form());await api.deleteCharacter(plain.id);
- expect(await api.getCampaignCharacters(c.id)).toHaveLength(0);
+ expect(await api.getPublicCharacters(c.id)).toHaveLength(0);login('dm');expect(await api.getCampaignCharacters(c.id)).toHaveLength(0);
 });
 
 test('a shared roll reaches the whole table and nobody outside the campaign',async()=>{

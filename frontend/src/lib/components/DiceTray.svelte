@@ -7,7 +7,7 @@
   import { userStore } from '$lib/stores/authStore';
   import { activityAuthor, type ActivityEntry } from '$lib/rules/tablePlay';
   import { isRollMessage, ROLL_PREFIX } from '$lib/rules/dice';
-  import { dice, roll, setSharing, setupDice } from '$lib/stores/dice.svelte';
+  import { dice, roll, setAudience, setupDice, type Audience } from '$lib/stores/dice.svelte';
   import type { CampaignMember } from '$lib/types';
   import Icon from './Icon.svelte';
   interface Props {
@@ -22,6 +22,8 @@
   let toast = $state<{ id: string; title: string; text: string; mine: boolean } | null>(null);
   let timer: ReturnType<typeof setTimeout> | undefined;
   let uid = $derived($userStore?.uid || '');
+  let role = $derived(members.find((member) => member.userId === uid)?.role);
+  let audiences = $derived<[Audience, string][]>(role === 'dm' ? [['table', 'Toda la mesa'], ['none', 'Solo yo']] : [['table', 'Toda la mesa'], ['dm', 'Solo el DM'], ['none', 'Solo yo']]);
 
   function show(next: { id: string; title: string; text: string; mine: boolean }) {
     clearTimeout(timer);
@@ -51,27 +53,28 @@
     };
   });
 
-  // Las tiradas compartidas viajan por la bitácora pública, que ya leen todos los miembros.
+  // Las tiradas compartidas viajan por la bitácora. Al DM le llegan también las que un jugador le muestra solo a él.
   $effect(() => {
     const id = campaignId;
     const me = uid;
-    if (!me) return;
+    const isDM = role === 'dm';
+    if (!me || !role) return;
     let first = true;
     table = [];
     return onSnapshot(
       query(
         collection(db, 'campaign_activity'),
         where('campaignId', '==', id),
-        where('visibility', '==', 'public'),
+        ...(isDM ? [] : [where('visibility', '==', 'public')]),
         orderBy('createdAt', 'desc'),
-        limit(25)
+        limit(isDM ? 50 : 25)
       ),
       (snapshot) => {
         const fresh = snapshot.docChanges().filter((change) => change.type === 'added').map((change) => fromDoc<ActivityEntry>(change.doc));
         table = snapshot.docs.map((entry) => fromDoc<ActivityEntry>(entry)).filter((entry) => isRollMessage(entry.message));
         const other = first ? undefined : fresh.find((entry) => entry.actorId !== me && isRollMessage(entry.message));
         first = false;
-        if (other) untrack(() => show({ id: other.id, title: activityAuthor(other, members), text: other.message.slice(ROLL_PREFIX.length), mine: false }));
+        if (other) untrack(() => show({ id: other.id, title: activityAuthor(other, members), text: `${other.message.slice(ROLL_PREFIX.length)}${other.visibility === 'dm' ? ' (solo la ves vos)' : ''}`, mine: false }));
       },
       () => {}
     );
@@ -148,20 +151,19 @@
       <button class="btn-ink" disabled={!formula.trim()}>Tirar</button>
     </form>
     {#if dice.error}<p role="alert" class="font-bold text-[#96231d]">{dice.error}</p>{/if}
-    <label class="flex items-center gap-2 cursor-pointer">
-      <input
-        type="checkbox"
-        class="checkbox"
-        checked={dice.share}
-        onchange={(event) => setSharing(event.currentTarget.checked)}
-      />
-      Mostrar mis tiradas a la mesa
-    </label>
+    <div>
+      <p id="dice-audience" class="mb-1 font-bold">Quién ve mis tiradas</p>
+      <div class="grid gap-1 {audiences.length === 3 ? 'grid-cols-3' : 'grid-cols-2'}" role="group" aria-labelledby="dice-audience">
+        {#each audiences as [value, label] (value)}
+          <button type="button" class="choice" aria-pressed={dice.audience === value} onclick={() => setAudience(value)}>{label}</button>
+        {/each}
+      </div>
+    </div>
     <div class="min-h-0 overflow-y-auto border-t border-ink/20 pt-2">
       <h3 class="ui-text font-bold mb-1">Últimas tiradas de la mesa</h3>
       {#each table as entry (entry.id)}
         <p class="break-words py-1 border-b border-ink/20">
-          <strong>{members.length ? activityAuthor(entry, members) : '…'}</strong> · {entry.message.slice(ROLL_PREFIX.length)}
+          <strong>{members.length ? activityAuthor(entry, members) : '…'}</strong> · {entry.message.slice(ROLL_PREFIX.length)}{#if entry.visibility === 'dm'}{' '}<em class="text-ink-soft">(solo la ves vos)</em>{/if}
         </p>
       {:else}
         <p>Todavía nadie compartió una tirada.</p>

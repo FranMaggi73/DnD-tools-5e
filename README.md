@@ -70,6 +70,14 @@ inmunidades, HP temporales, muerte por daño masivo, estabilidad y salvaciones d
 muerte (1 y 20 naturales). También permiten registrar inspiración heroica,
 agotamiento y concentración con salvación pendiente al recibir daño.
 
+Un monstruo muere al llegar a 0 de vida y deja de tener turnos; el DM puede dejarlo
+inconsciente o devolverle vida desde Vida y estados. Los personajes a 0 siguen en
+el orden de iniciativa para tirar sus salvaciones. Las criaturas del catálogo
+entran al combate con sus resistencias, vulnerabilidades e inmunidades, que se
+aplican cuando el daño lleva tipo, y con el bono de iniciativa de su ficha 2024.
+Las criaturas iguales que se agregan juntas tiran una sola iniciativa.
+`rules/monsters.ts` guarda los bonos del SRD 5.2 que no coinciden con la Destreza.
+
 En combate, las condiciones admiten hasta diez efectos con origen y duración,
 medida en turnos propios al inicio o final. Los cambios se sincronizan con el
 personaje. Los encuentros finalizados conservan su registro y no pueden modificar
@@ -251,13 +259,36 @@ la recuperación de cada rasgo. No hay consumo automático al lanzar hechizos ni
 bonos automáticos de equipo. La revisión del creador señala elecciones pendientes
 y permite confirmar las elecciones manuales al subir de nivel.
 
-El DM puede añadir hasta 20 criaturas juntas, tirar sus iniciativas, reservar vida
-y CA, ocultarlas y guardar notas privadas. Puede guardar las criaturas de un
+Un jugador con su personaje a 0 de vida ve sus éxitos y fallos y tira la salvación de
+muerte en su turno; también resuelve sus salvaciones de concentración. En los dos
+casos puede tirar en la app o cargar lo que sacó con sus dados. El resto de la vida y
+los estados durante el combate los maneja el DM.
+
+El DM puede añadir hasta 20 criaturas juntas, tirar su iniciativa, ocultarlas y
+guardar notas privadas. La vida y la CA de las criaturas entran reservadas: los
+jugadores ven solo si está ilesa, herida, malherida (la mitad o menos) o caída. El DM
+puede mostrar los números de cualquiera. Puede guardar las criaturas de un
 encuentro como plantilla e iniciar otro con vida completa. Las plantillas son
 privadas del DM y no incluyen personajes de jugadores.
 
+El nombre de un encuentro lo ve solo el DM, salvo que elija mostrarlo al crearlo; el
+de una plantilla nunca se muestra. Mientras le toca a una criatura oculta, los
+jugadores siguen viendo el turno anterior.
+
+Cada persona elige quién ve sus tiradas: toda la mesa, solo el DM o nadie más. Las del
+DM empiezan reservadas y las de una criatura oculta nunca se comparten.
+
+Dentro de una campaña, la biblioteca muestra a los jugadores solo las bestias, que
+necesitan para formas salvajes, familiares y monturas. El DM puede abrirles el resto
+desde la misma biblioteca, en Monstruos. Es una reserva de la interfaz: el catálogo
+es público y no se puede impedir que alguien lo consulte por afuera.
+
 `combatants` contiene los detalles privados del DM; `combat_public` contiene
-exclusivamente lo que ven los jugadores. La página del DM actualiza automáticamente
+exclusivamente lo que ven los jugadores. `encounter_turns` guarda el nombre real del
+encuentro y el turno con las criaturas ocultas; `encounters` lleva solo la versión
+pública. `character_public` es el resumen de cada personaje que ven sus compañeros y
+se escribe junto con la ficha; las fichas anteriores lo publican al abrir Personajes.
+La página del DM actualiza automáticamente
 los encuentros anteriores al abrirlos por primera vez. `encounters.characterIds`
 permite comprobar si un personaje participa sin leer los detalles privados. Al
 desplegar esta versión deben publicarse reglas, índices y Hosting juntos; las
@@ -276,11 +307,16 @@ subfiltros con clase, nivel y escuela de hechizos antes de limitar a 60 resultad
 sin descargar los textos completos para filtrar. Las búsquedas recientes conservan
 también los subfiltros; el importador los regenera desde datos estructurados.
 
-- Los miembros ven campaña, miembros, personajes y combate de su propia campaña.
-  Solo el dueño del personaje y el DM pueden leer o modificar su inventario y monedas.
+- Los miembros ven campaña, miembros y la versión pública del combate de su propia
+  campaña. De los demás personajes ven un resumen: nombre, clase, nivel, vida, CA y
+  condiciones. Solo el dueño del personaje y el DM pueden leer su ficha completa y leer
+  o modificar su inventario y monedas.
 - Las notas personales solo las ve su autor. Las compartidas son visibles para los
   miembros y solo el DM puede crearlas o compartirlas. Se pueden guardar textos vacíos.
-- Solo el DM administra encuentros y combatientes. Los cambios de HP, condiciones,
+- Solo el DM administra encuentros y combatientes, con una excepción: el dueño de un
+  personaje puede guardar su propia salvación de muerte o de concentración, y las reglas
+  comprueban que el cambio corresponda a una sola tirada. El origen de una condición
+  queda solo en el combatiente, que lee el DM. Los cambios de HP, condiciones,
   HP temporales y salvaciones se guardan junto con el personaje en una transacción.
 - Hay hasta tres campañas activas por DM, mediante slots cuya asignación verifican
   las reglas. Un usuario puede participar como jugador en otras campañas.
@@ -297,7 +333,7 @@ también los subfiltros; el importador los regenera desde datos estructurados.
   revoca acceso a su contenido y libera el slot. La campaña deja de mostrarse; los
   documentos permanecen almacenados y cuentan para la cuota. Para una purga física,
   usá la consola con una cuenta administradora y eliminá los documentos asociados de
-  `event_members`, `characters`, `inventory_items`, `currencies`, `encounters`,
+  `event_members`, `characters`, `character_public`, `encounter_turns`, `inventory_items`, `currencies`, `encounters`,
   `combatants`, `combat_public`, `character_resources`, `campaign_activity`,
   `encounter_templates`, `notes`, `invitations` e `invitation_links`, y finalmente el documento
   de `events`. No hay un proceso automático de limpieza ni backups en esta versión.

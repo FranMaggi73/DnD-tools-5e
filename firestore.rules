@@ -8,8 +8,14 @@ service cloud.firestore {
    let e = get(eventPath(id)).data;
    return signed() && (e.dmId == request.auth.uid || request.auth.uid in e.playerIds);
   }
-  function member(id) { return participant(id) && get(eventPath(id)).data.deleted == false; }
-  function dm(id) { return signed() && get(eventPath(id)).data.dmId == request.auth.uid && get(eventPath(id)).data.deleted == false; }
+  function member(id) {
+   let e = get(eventPath(id)).data;
+   return signed() && e.deleted == false && (e.dmId == request.auth.uid || request.auth.uid in e.playerIds);
+  }
+  function dm(id) {
+   let e = get(eventPath(id)).data;
+   return signed() && e.dmId == request.auth.uid && e.deleted == false;
+  }
   function text(v, min, max) { return v is string && v.size() >= min && v.size() <= max; }
   function integer(v, min, max) { return v is int && v >= min && v <= max; }
   function recipient(d) { return signed() && request.auth.token.email_verified == true && d.toEmail == request.auth.token.email.lower(); }
@@ -26,13 +32,22 @@ service cloud.firestore {
    let e = get(/databases/$(database)/documents/encounters/$(id)).data;
    return e.isActive == true && get(eventPath(e.campaignId)).data.get('activeEncounterId', '') == id;
   }
+  // El DM de un encuentro en curso.
+  function activeEncounterDM(id) {
+   let f = get(/databases/$(database)/documents/encounters/$(id)).data;
+   let e = get(eventPath(f.campaignId)).data;
+   return signed() && e.dmId == request.auth.uid && e.deleted == false && f.isActive == true && e.get('activeEncounterId', '') == id;
+  }
+  function turnPath(id) { return /databases/$(database)/documents/encounter_turns/$(id); }
   function rosterChanged(id) {
-   return getAfter(/databases/$(database)/documents/encounters/$(id)).data.get('rosterVersion', 0) ==
-    get(/databases/$(database)/documents/encounters/$(id)).data.get('rosterVersion', 0) + 1;
+   // Los encuentros anteriores llevaban esta cuenta en el documento público.
+   return getAfter(turnPath(id)).data.rosterVersion == 1 + (exists(turnPath(id)) ? get(turnPath(id)).data.rosterVersion :
+    get(/databases/$(database)/documents/encounters/$(id)).data.get('rosterVersion', 0));
   }
   function validRanks(r) { return r is map && r.keys().hasAll(["Acrobatics","Animal Handling","Arcana","Athletics","Deception","History","Insight","Intimidation","Investigation","Medicine","Nature","Perception","Performance","Persuasion","Religion","Sleight of Hand","Stealth","Survival"]) && r.keys().hasOnly(["Acrobatics","Animal Handling","Arcana","Athletics","Deception","History","Insight","Intimidation","Investigation","Medicine","Nature","Perception","Performance","Persuasion","Religion","Sleight of Hand","Stealth","Survival"]) && r.values().toSet().hasOnly([0,1,2]); }
   function validEffects(e) { return e == [] || (e is list && e.size() <= 10 && e.join('~').matches('[A-Za-z0-9_-]{1,80}[|](Blinded|Charmed|Deafened|Frightened|Grappled|Incapacitated|Invisible|Paralyzed|Petrified|Poisoned|Prone|Restrained|Stunned|Unconscious)[|][A-Za-z0-9_-]{0,600}[|](0|[1-9][0-9]{0,5}|1000000)[|][SE](~[A-Za-z0-9_-]{1,80}[|](Blinded|Charmed|Deafened|Frightened|Grappled|Incapacitated|Invisible|Paralyzed|Petrified|Poisoned|Prone|Restrained|Stunned|Unconscious)[|][A-Za-z0-9_-]{0,600}[|](0|[1-9][0-9]{0,5}|1000000)[|][SE]){0,9}')); }
-  function defenses(d) { return d == [] || (d is list && d.size() <= 13 && d.toSet().hasOnly(['acid','bludgeoning','cold','fire','force','lightning','necrotic','piercing','poison','psychic','radiant','slashing','thunder'])); }
+  function defenses(d) { return d == [] || (d is list && d.size() <= 13 && d.join(',').matches('(acid|bludgeoning|cold|fire|force|lightning|necrotic|piercing|poison|psychic|radiant|slashing|thunder)(,(acid|bludgeoning|cold|fire|force|lightning|necrotic|piercing|poison|psychic|radiant|slashing|thunder))*')); }
+  function validConditions(d) { return d == [] || (d is list && d.size() <= 14 && d.join(',').matches('(Blinded|Charmed|Deafened|Frightened|Grappled|Incapacitated|Invisible|Paralyzed|Petrified|Poisoned|Prone|Restrained|Stunned|Unconscious)(,(Blinded|Charmed|Deafened|Frightened|Grappled|Incapacitated|Invisible|Paralyzed|Petrified|Poisoned|Prone|Restrained|Stunned|Unconscious))*')); }
   function validRules(r, hp) {
    return r is map && r.keys().hasOnly(['lifeState','exhaustion','heroicInspiration','concentration','concentrationSaveDC','hitDieSize','hitDiceSpent','resistances','vulnerabilities','immunities','effects']) &&
     ((hp > 0 && r.lifeState == 'alive') || (hp == 0 && r.lifeState in ['unconscious','stable','dead'])) &&
@@ -41,9 +56,17 @@ service cloud.firestore {
     r.hitDieSize in [6,8,10,12] && integer(r.hitDiceSpent, 0, 20) &&
     defenses(r.resistances) && defenses(r.vulnerabilities) && defenses(r.immunities) && validEffects(r.effects);
   }
+  // Al actualizar se revisa solo lo que cambia: lo demás ya se validó al guardarlo.
+  function validRulesUpdate(b, r, hp) {
+   let changed = r.diff(b).affectedKeys();
+   return ((hp > 0 && r.lifeState == 'alive') || (hp == 0 && r.lifeState in ['unconscious','stable','dead'])) &&
+    (changed.size() == 0 || (changed.hasOnly(['lifeState','concentration','concentrationSaveDC','effects']) ?
+     text(r.concentration, 0, 150) && (r.concentrationSaveDC == null || integer(r.concentrationSaveDC, 10, 30)) && validEffects(r.effects) &&
+      (r.exhaustion < 6 || r.lifeState == 'dead') : validRules(r, hp)));
+  }
   function health(d) {
    return integer(d.maxHp, 1, 9999) && integer(d.currentHp, 0, d.maxHp) && integer(d.temporaryHp, 0, 9999) &&
-    integer(d.armorClass, 1, 99) && integer(d.initiative, -100, 100) && d.conditions is list && d.conditions.size() <= 14 && d.conditions.toSet().hasOnly(['Blinded','Charmed','Deafened','Frightened','Grappled','Incapacitated','Invisible','Paralyzed','Petrified','Poisoned','Prone','Restrained','Stunned','Unconscious']) &&
+    integer(d.armorClass, 1, 99) && integer(d.initiative, -100, 100) && validConditions(d.conditions) &&
     d.deathSaves is map && d.deathSaves.keys().hasOnly(['successes', 'failures']) &&
     integer(d.deathSaves.successes, 0, 3) && integer(d.deathSaves.failures, 0, 3);
   }
@@ -64,7 +87,7 @@ service cloud.firestore {
    }
   }
   function validCampaign(d) {
-   return d.keys().hasOnly(['id', 'name', 'dmId', 'dmName', 'dmPhoto', 'playerIds', 'createdAt', 'deleted', 'deletedAt', 'slot', 'activeEncounterId']) &&
+   return d.keys().hasOnly(['id', 'name', 'dmId', 'dmName', 'dmPhoto', 'playerIds', 'createdAt', 'deleted', 'deletedAt', 'slot', 'activeEncounterId', 'openBestiary']) && d.get('openBestiary', false) is bool &&
     text(d.name, 3, 100) && text(d.dmName, 1, 200) && text(d.dmPhoto, 0, 2000) && d.playerIds is list &&
     d.playerIds.size() <= 100 && d.deleted is bool && d.createdAt is timestamp;
   }
@@ -183,7 +206,7 @@ service cloud.firestore {
     (!changed.hasAny(['name']) || text(d.name,2,50)) && (!changed.hasAny(['class']) || text(d.class,2,50)) &&
     (!changed.hasAny(['level']) || integer(d.level,1,20)) &&
     (!changed.hasAny(['maxHp','currentHp','armorClass','initiative','conditions','temporaryHp','deathSaves']) || (health(d) && d.maxHp <= 999)) &&
-    (!changed.hasAny(['rules','currentHp']) || (!('rules' in d) || validRules(d.rules,d.currentHp))) &&
+    (!changed.hasAny(['rules','currentHp']) || !('rules' in d) || validRulesUpdate(resource.data.get('rules',{}),d.rules,d.currentHp)) &&
     d.get('rules',{}).get('hitDiceSpent',0) <= d.level &&
     (!changed.hasAny(['speed']) || integer(d.speed,0,120)) &&
     (!changed.hasAny(['abilityScores']) || abilities(d.abilityScores)) &&
@@ -193,9 +216,11 @@ service cloud.firestore {
     (!changed.hasAny(['imageUrl']) || text(d.imageUrl,0,2000)) &&
     (!changed.hasAny(['deleting']) || d.deleting is bool) && d.updatedAt is timestamp;
   }
+  // La ficha completa es de quien la juega y del DM; los compañeros ven `character_public`.
+  function sheetReader(c) { return dm(c.campaignId) || (c.userId == request.auth.uid && member(c.campaignId)); }
   match /characters/{id} {
-   allow get: if signed() && (!exists(/databases/$(database)/documents/characters/$(id)) || member(resource.data.campaignId));
-   allow list: if member(resource.data.campaignId);
+   allow get: if signed() && (!exists(/databases/$(database)/documents/characters/$(id)) || sheetReader(resource.data));
+   allow list: if signed() && sheetReader(resource.data);
    allow create: if member(request.resource.data.campaignId) && request.resource.data.id == id &&
     id == request.auth.uid + '_' + request.resource.data.campaignId && request.resource.data.userId == request.auth.uid && validCharacter(request.resource.data);
    allow update: if owner(id) && validCharacterUpdate() && request.resource.data.id == resource.data.id &&
@@ -204,9 +229,23 @@ service cloud.firestore {
     (!resource.data.get('deleting', false) || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deleting','skills','skillRanks','rules']));
    allow delete: if owner(id);
   }
+  // Es una copia de la ficha que queda guardada: no se puede publicar otra cosa, así que alcanza con ser miembro.
+  function copiesSheet(d, id) {
+   let c = getAfter(/databases/$(database)/documents/characters/$(id)).data;
+   let change = d.diff(c);
+   return change.changedKeys().size() == 0 && change.addedKeys().hasOnly(['lifeState','exhaustion']) && d.size() == 13 &&
+    d.keys().hasOnly(['id','campaignId','userId','name','class','level','maxHp','currentHp','temporaryHp','armorClass','conditions','lifeState','exhaustion']) &&
+    ('rules' in c ? d.lifeState == c.rules.lifeState && d.exhaustion == c.rules.exhaustion : d.lifeState in ['alive','unconscious','stable','dead'] && d.exhaustion == 0);
+  }
+  match /character_public/{id} {
+   allow get: if signed() && (resource == null || member(resource.data.campaignId));
+   allow list: if member(resource.data.campaignId);
+   allow create, update: if member(request.resource.data.campaignId) && copiesSheet(request.resource.data, id);
+   allow delete: if owner(id);
+  }
   function validEncounter(d) {
    return d.keys().hasOnly(['id', 'campaignId', 'name', 'isActive', 'round', 'turnIndex', 'createdAt', 'updatedAt', 'rosterVersion', 'activeCombatantId', 'publicVersion', 'characterIds']) && d.get('characterIds',[]) is list && d.get('characterIds',[]).size() <= 500 && text(d.name, 3, 100) &&
-    text(d.get('activeCombatantId',''),0,200) && integer(d.get('publicVersion',0),0,1) && d.isActive is bool && integer(d.get('rosterVersion', 0), 0, 1000000000) && integer(d.round, 1, 1000000) && integer(d.turnIndex, 0, 10000) && d.createdAt is timestamp && d.updatedAt is timestamp;
+    text(d.get('activeCombatantId',''),0,200) && integer(d.get('publicVersion',0),0,2) && d.isActive is bool && integer(d.get('rosterVersion', 0), 0, 1000000000) && integer(d.round, 1, 1000000) && integer(d.get('turnIndex', 0), 0, 10000) && d.createdAt is timestamp && d.updatedAt is timestamp;
   }
   match /encounters/{id} {
    allow read: if member(resource.data.campaignId);
@@ -219,34 +258,80 @@ service cloud.firestore {
      getAfter(eventPath(resource.data.campaignId)).data.activeEncounterId == ''));
    allow delete: if false;
   }
+  // El turno real, con las criaturas ocultas, y el nombre que el DM le puso al encuentro. Los jugadores no lo leen.
+  function validTurn(d, id) {
+   return d.keys().hasOnly(['encounterId','title','round','turnIndex','activeCombatantId','rosterVersion','started','updatedAt']) && d.encounterId == id &&
+    text(d.title,3,100) && integer(d.round,1,1000000) && integer(d.turnIndex,0,10000) && text(d.activeCombatantId,0,200) &&
+    integer(d.rosterVersion,0,1000000000) && d.started is bool && d.updatedAt is timestamp;
+  }
+  match /encounter_turns/{id} {
+   allow get: if encounterDM(id);
+   allow list, delete: if false;
+   allow create, update: if encounterWriteDM(id) && activeEncounterAfter(id) && validTurn(request.resource.data, id);
+  }
   function validCombatant(d) {
    return d.keys().hasOnly(['id', 'encounterId', 'type', 'characterId', 'name', 'initiative', 'maxHp', 'currentHp', 'armorClass', 'conditions', 'imageUrl', 'isNpc', 'creatureSource', 'temporaryHp', 'deathSaves', 'createdAt', 'rules', 'characterInstanceId', 'monsterSlug', 'hidden','hideStats','notes','initiativeBonus']) &&
     d.get('hidden',false) is bool && d.get('hideStats',false) is bool && text(d.get('notes',''),0,4000) && integer(d.get('initiativeBonus',0),-30,30) && health(d) && (!('rules' in d) || validRules(d.rules, d.currentHp)) && text(d.name, 1, 100) && d.type in ['character', 'creature'] && d.isNpc is bool &&
     text(d.imageUrl, 0, 2000) && text(d.creatureSource, 0, 100) && d.createdAt is timestamp && text(d.get('characterInstanceId', ''), 0, 200) &&
     text(d.get('monsterSlug',''),0,200) && (d.get('monsterSlug','') == '' || d.monsterSlug.matches('[A-Za-z0-9_-]+'));
   }
+  function validCombatantUpdate() {
+   let d = request.resource.data;
+   let changed = d.diff(resource.data).affectedKeys();
+   return changed.hasOnly(['currentHp','conditions','initiative','temporaryHp','deathSaves','rules','hidden','hideStats','notes']) &&
+    (!changed.hasAny(['currentHp','conditions','initiative','temporaryHp','deathSaves']) || health(d)) &&
+    (!changed.hasAny(['rules','currentHp']) || !('rules' in d) || validRulesUpdate(resource.data.get('rules',{}), d.rules, d.currentHp)) &&
+    (!changed.hasAny(['hidden','hideStats','notes']) || (d.get('hidden',false) is bool && d.get('hideStats',false) is bool && text(d.get('notes',''),0,4000))) &&
+    (!changed.hasAny(['initiative']) || rosterChanged(resource.data.encounterId));
+  }
+  // Lo único que un jugador cambia de su combatiente: el resultado de sus propias salvaciones.
+  function ownFighter(f) {
+   let c = get(/databases/$(database)/documents/characters/$(f.characterId)).data;
+   return signed() && f.type == 'character' && c.userId == request.auth.uid && member(c.campaignId) && activeEncounter(f.encounterId) &&
+    f.get('characterInstanceId', '') == c.get('instanceId', f.get('characterInstanceId', ''));
+  }
+  function deathSaveStep(b, a) {
+   let clear = a.deathSaves.successes == 0 && a.deathSaves.failures == 0;
+   let wins = a.deathSaves.successes - b.deathSaves.successes;
+   let losses = a.deathSaves.failures - b.deathSaves.failures;
+   return a.diff(b).affectedKeys().hasOnly(['currentHp','deathSaves','rules']) && a.rules.diff(b.rules).affectedKeys().hasOnly(['lifeState']) &&
+    a.deathSaves.keys().hasOnly(['successes','failures']) && b.currentHp == 0 && b.rules.lifeState == 'unconscious' && (
+     (a.currentHp == 1 && a.rules.lifeState == 'alive' && clear) ||
+     (a.currentHp == 0 && a.rules.lifeState == 'stable' && clear && b.deathSaves.successes == 2) ||
+     (a.currentHp == 0 && a.rules.lifeState == 'unconscious' && wins == 1 && losses == 0 && a.deathSaves.successes < 3) ||
+     (a.currentHp == 0 && wins == 0 && losses in [1,2] && a.deathSaves.failures <= 3 && a.rules.lifeState == (a.deathSaves.failures == 3 ? 'dead' : 'unconscious')));
+  }
+  function concentrationStep(b, a) {
+   return a.diff(b).affectedKeys().hasOnly(['rules']) && a.rules.diff(b.rules).affectedKeys().hasOnly(['concentration','concentrationSaveDC']) &&
+    b.rules.concentrationSaveDC != null && a.rules.concentrationSaveDC == null && a.rules.concentration in ['', b.rules.concentration];
+  }
   match /combatants/{id} {
    allow read: if encounterDM(resource.data.encounterId);
    allow create: if encounterWriteDM(request.resource.data.encounterId) && request.resource.data.id == id && validCombatant(request.resource.data) &&
-    activeEncounterAfter(request.resource.data.encounterId) && ((!exists(/databases/$(database)/documents/encounters/$(request.resource.data.encounterId)) && getAfter(/databases/$(database)/documents/encounters/$(request.resource.data.encounterId)).data.rosterVersion == 1) || rosterChanged(request.resource.data.encounterId)) &&
+    activeEncounterAfter(request.resource.data.encounterId) && ((!exists(/databases/$(database)/documents/encounters/$(request.resource.data.encounterId)) && getAfter(turnPath(request.resource.data.encounterId)).data.rosterVersion == 1) || rosterChanged(request.resource.data.encounterId)) &&
     ((request.resource.data.type == 'creature' && request.resource.data.characterId == '') ||
      (request.resource.data.type == 'character' && get(/databases/$(database)/documents/characters/$(request.resource.data.characterId)).data.campaignId ==
       get(/databases/$(database)/documents/encounters/$(request.resource.data.encounterId)).data.campaignId &&
       request.resource.data.get('characterInstanceId', '') == get(/databases/$(database)/documents/characters/$(request.resource.data.characterId)).data.get('instanceId', request.resource.data.get('characterInstanceId', ''))));
-   allow update: if encounterDM(resource.data.encounterId) && activeEncounter(resource.data.encounterId) && validCombatant(request.resource.data) &&
-    request.resource.data.diff(resource.data).affectedKeys().hasOnly(['currentHp', 'conditions', 'initiative', 'temporaryHp', 'deathSaves', 'rules', 'hidden','hideStats','notes']) &&
-    (request.resource.data.initiative == resource.data.initiative || rosterChanged(resource.data.encounterId));
-   allow delete: if encounterDM(resource.data.encounterId) && activeEncounter(resource.data.encounterId) && rosterChanged(resource.data.encounterId);
+   allow update: if (activeEncounterDM(resource.data.encounterId) && validCombatantUpdate()) ||
+    (ownFighter(resource.data) && (deathSaveStep(resource.data, request.resource.data) || concentrationStep(resource.data, request.resource.data)));
+   allow delete: if activeEncounterDM(resource.data.encounterId) && rosterChanged(resource.data.encounterId);
   }
   function validPublicCombatant(d,id) {
-   return d.keys().hasOnly(['id','encounterId','name','initiative','characterId','type','conditions','currentHp','maxHp','armorClass']) &&
+   return d.keys().hasOnly(['id','encounterId','name','initiative','characterId','type','conditions','currentHp','maxHp','armorClass','state']) && d.get('state','healthy') in ['healthy','hurt','bloodied','down','unconscious','stable','dead'] &&
     d.id == id && text(d.name,1,100) && integer(d.initiative,-100,100) && d.type in ['character','creature'] && text(d.characterId,0,200) && d.conditions is list && d.conditions.size() <= 14 &&
     (d.currentHp == null || integer(d.currentHp,0,9999)) && (d.maxHp == null || integer(d.maxHp,1,9999)) && (d.armorClass == null || integer(d.armorClass,1,99));
   }
+  function ownPublicStep(b, a, f) {
+   return ownFighter(f) && b.characterId == f.characterId && a.diff(b).affectedKeys().hasOnly(['currentHp','state']) &&
+    a.currentHp == (b.currentHp == null ? null : f.currentHp) && (f.rules.lifeState == 'alive' ? a.state in ['healthy','hurt','bloodied'] : a.state == f.rules.lifeState);
+  }
   match /combat_public/{id} {
-   allow read: if encounterMember(resource.data.encounterId);
+   allow get: if signed() && (resource == null || encounterMember(resource.data.encounterId));
+   allow list: if encounterMember(resource.data.encounterId);
    allow create: if encounterWriteDM(request.resource.data.encounterId) && validPublicCombatant(request.resource.data,id);
-   allow update: if encounterDM(resource.data.encounterId) && request.resource.data.encounterId == resource.data.encounterId && validPublicCombatant(request.resource.data,id);
+   allow update: if (encounterDM(resource.data.encounterId) && request.resource.data.encounterId == resource.data.encounterId && validPublicCombatant(request.resource.data,id)) ||
+    ownPublicStep(resource.data, request.resource.data, getAfter(/databases/$(database)/documents/combatants/$(id)).data);
    allow delete: if (exists(/databases/$(database)/documents/combat_public/$(id)) && encounterDM(resource.data.encounterId)) || encounterDM(exists(/databases/$(database)/documents/combatants/$(id)) ? get(/databases/$(database)/documents/combatants/$(id)).data.encounterId : getAfter(/databases/$(database)/documents/combatants/$(id)).data.encounterId);
   }
   function validNote(d) {
@@ -285,7 +370,7 @@ service cloud.firestore {
    allow create: if member(request.resource.data.campaignId) && request.resource.data.keys().hasOnly(['id','campaignId','actorId','actorName','message','visibility','createdAt']) &&
     request.resource.data.id == id && request.resource.data.actorId == request.auth.uid && text(request.resource.data.actorName,1,200) &&
     text(request.resource.data.message,1,1500) && request.resource.data.createdAt == request.time &&
-    (request.resource.data.visibility == 'public' || (request.resource.data.visibility == 'dm' && dm(request.resource.data.campaignId)));
+    request.resource.data.visibility in ['public', 'dm'];
    allow update: if false;
    allow delete: if dm(resource.data.campaignId);
   }

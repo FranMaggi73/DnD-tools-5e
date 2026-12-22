@@ -7,6 +7,7 @@
   import { api } from '$lib/api/api';
   import { fromDoc } from '$lib/api/firestore';
   import type { Campaign, Character, CharacterForm } from '$lib/types';
+  import type { PublicCharacter } from '$lib/rules/tablePlay';
   import { DND_SKILLS, getProficiencyBonus } from '$lib/types';
   import CharacterSheet from '$lib/components/CharacterCard.svelte';
   import CharacterFormModal from '$lib/components/CharacterFormModal.svelte';
@@ -104,7 +105,9 @@
 
   let myCharacter = $derived(characters.find(c => c.userId === $userStore?.uid));
   let isDM = $derived(!!campaign && campaign.dmId === $userStore?.uid);
-  let otherCharacters = $derived(characters.filter(c => c.userId !== $userStore?.uid));
+  let companions = $state<PublicCharacter[]>([]);
+  let companionsUnsubscribe: (() => void) | null = null;
+  let otherCharacters = $derived<(Character | PublicCharacter)[]>(isDM ? characters.filter(c => c.userId !== $userStore?.uid) : companions);
 
   onMount(async () => {
     await loadCampaign();
@@ -112,35 +115,35 @@
   });
 
   onDestroy(() => {
-    if (charactersUnsubscribe) charactersUnsubscribe();
+    charactersUnsubscribe?.();
+    companionsUnsubscribe?.();
   });
 
   function setupCharactersListener() {
-    try {
-      loading = true;
-      const charactersRef = collection(db, 'characters');
-      const charactersQuery = query(
-        charactersRef,
-        where('campaignId', '==', campaignId)
-      );
-
-      charactersUnsubscribe = onSnapshot(
-        charactersQuery,
-        (snapshot) => {
-          characters = snapshot.docs.map(entry => fromDoc<Character>(entry));
-          loading = false;
-        },
-        (err) => {
-          console.error('Error en listener de personajes:', err);
-          characters = [];
-          error = err.message;
-          loading = false;
-        }
-      );
-    } catch (err: any) {
+    const uid = $userStore?.uid || '';
+    const fail = (err: Error) => {
+      console.error('Error en listener de personajes:', err);
       error = err.message;
       loading = false;
-    }
+    };
+    // La ficha completa es de quien la juega y del DM: el resto de la mesa recibe un resumen.
+    let published = false;
+    charactersUnsubscribe = onSnapshot(
+      query(collection(db, 'characters'), where('campaignId', '==', campaignId), ...(isDM ? [] : [where('userId', '==', uid)])),
+      (snapshot) => {
+        characters = snapshot.docs.map(entry => fromDoc<Character>(entry));
+        loading = false;
+        if (published || snapshot.metadata.fromCache) return;
+        published = true;
+        api.syncPublicCharacters(campaignId, characters).catch((cause) => console.error('No se pudo publicar el resumen:', cause));
+      },
+      fail
+    );
+    if (!isDM) companionsUnsubscribe = onSnapshot(
+      query(collection(db, 'character_public'), where('campaignId', '==', campaignId)),
+      (snapshot) => (companions = snapshot.docs.map(entry => entry.data() as PublicCharacter).filter(entry => entry.userId !== uid).sort((a, b) => a.name.localeCompare(b.name, 'es'))),
+      fail
+    );
   }
 
   async function loadCampaign() {

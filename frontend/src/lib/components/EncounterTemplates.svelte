@@ -66,7 +66,7 @@
 <details class="text-[#ecdcb6]">
   <summary class="flex min-h-11 cursor-pointer items-center gap-2 px-1 font-bold">Plantillas de encuentros ({rows.length})</summary>
   <div class="parchment-sheet mt-1 space-y-4 p-4">
-    <p>Guardan las criaturas con su vida completa y cómo las preparaste. Los personajes se agregan al iniciar.</p>
+    <p>Guardan las criaturas con su vida completa y cómo las preparaste. Los personajes se agregan al iniciar. El nombre lo ves solo vos.</p>
     {#if error}<p class="notice" role="alert">{error}</p>{/if}
     {#if encounter}
       <div class="flex flex-wrap items-end gap-2">

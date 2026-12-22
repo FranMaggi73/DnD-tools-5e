@@ -7,8 +7,9 @@ import {
 import { db } from '$lib/firebase';
 import { combatApi } from './combat';
 import { characterStateApi, requireOutOfCombat } from './characterState';
-import { encodeRules, normalizeRules, defaultHitDie, initiativeModifier } from '$lib/rules/2024';
-import { currentUser, encodeSkills, fromDoc, list, memberData, memberRef, read } from './firestore';
+import { encodeSheetRules, normalizeRules, defaultHitDie, initiativeModifier } from '$lib/rules/2024';
+import { publicCharacter, type PublicCharacter } from '$lib/rules/tablePlay';
+import { currentUser, encodeSkills, fromDoc, list, memberData, memberRef, read, writePublicCharacter } from './firestore';
 import type { Campaign, CampaignMember, CampaignMembers, Character, CharacterForm,
   Combatant, Encounter, Invitation, InvitationLink, Note } from '$lib/types';
 import { createEmptyCharacterForm, getProficiencyBonus } from '$lib/types';
@@ -89,6 +90,11 @@ export const sparkApi = {
     return message('Campaña eliminada');
   },
 
+  /** Si los jugadores pueden abrir en la biblioteca las fichas de todos los monstruos, o solo las de bestias. */
+  async setOpenBestiary(id: string, openBestiary: boolean) {
+    await updateDoc(doc(db, 'events', id), { openBestiary });
+  },
+
   async getCampaignMembers(id: string): Promise<CampaignMembers> {
     const members = await list<CampaignMember>('event_members', where('campaignId', '==', id));
     return { dm: members.find(member => member.role === 'dm') || null, players: members.filter(member => member.role === 'player') };
@@ -141,15 +147,29 @@ export const sparkApi = {
     if (existing.length) throw new Error('Ya tenés un personaje en esta campaña.');
     const ref = doc(db, 'characters', `${user.uid}_${campaignId}`);
     const fields = characterFields(data);
-    await setDoc(ref, {
+    const rules = { ...normalizeRules({ currentHp: fields.maxHp, class: fields.class }), ...(data.build ? { hitDieSize: data.build.hitDie } : {}) };
+    const batch = writeBatch(db);
+    batch.set(ref, {
       ...Object.fromEntries(Object.entries(fields).filter(([key]) => key !== 'skills')), skillRanks: encodeSkills(fields.skills), id: ref.id, campaignId, userId: user.uid, instanceId: doc(collection(db, 'characters')).id,
-      rules: encodeRules({...normalizeRules({ currentHp: fields.maxHp, class: fields.class }),...(data.build?{hitDieSize:data.build.hitDie}:{})}),
+      rules: encodeSheetRules(rules),
       currentHp: fields.maxHp, conditions: [], temporaryHp: 0, deathSaves: { successes: 0, failures: 0 },
       imageUrl: data.imageUrl || '', createdAt: now(), updatedAt: now()
     });
+    batch.set(doc(db, 'character_public', ref.id), publicCharacter({ ...fields, id: ref.id, campaignId, userId: user.uid, currentHp: fields.maxHp, temporaryHp: 0, conditions: [], rules }));
+    await batch.commit();
     return read<Character>('characters', ref.id);
   },
+  /** Las fichas completas: solo el DM puede pedir las de toda la campaña. */
   getCampaignCharacters: (id: string) => list<Character>('characters', where('campaignId', '==', id)),
+
+  getPublicCharacters: (id: string) => list<PublicCharacter>('character_public', where('campaignId', '==', id)),
+  /** Publica el resumen de las fichas creadas antes de que existiera, para que los compañeros las vean. */
+  async syncPublicCharacters(campaignId: string, characters: Character[]) {
+    const saved = new Map((await sparkApi.getPublicCharacters(campaignId)).map(entry => [entry.id, entry]));
+    const plain = (entry: PublicCharacter) => JSON.stringify(Object.entries(entry).sort(([a], [b]) => a.localeCompare(b)));
+    await Promise.all(characters.filter(entry => !saved.has(entry.id) || plain(saved.get(entry.id)!) !== plain(publicCharacter(entry))).map(({ id }) =>
+      runTransaction(db, async tx => writePublicCharacter(tx, fromDoc<Character>(await tx.get(doc(db, 'characters', id)))))));
+  },
 
   async updateCharacter(id: string, data: CharacterForm & { imageUrl?: string }) {
     await runTransaction(db, async tx => {
@@ -158,7 +178,8 @@ export const sparkApi = {
       await requireOutOfCombat(tx, previous);
       const fields = characterFields(data);
       const rules = { ...previous.rules, hitDiceSpent: Math.min(previous.rules.hitDiceSpent, fields.level), hitDieSize: data.build?.hitDie || (previous.class === fields.class ? previous.rules.hitDieSize : defaultHitDie(fields.class)) };
-      tx.update(ref, { ...fields, skills: deleteField(), skillRanks: encodeSkills(fields.skills), rules: encodeRules(rules), currentHp: Math.min(previous.currentHp, fields.maxHp), updatedAt: now(), ...(data.imageUrl !== undefined ? { imageUrl: data.imageUrl } : {}) });
+      tx.update(ref, { ...fields, skills: deleteField(), skillRanks: encodeSkills(fields.skills), rules: encodeSheetRules(rules), currentHp: Math.min(previous.currentHp, fields.maxHp), updatedAt: now(), ...(data.imageUrl !== undefined ? { imageUrl: data.imageUrl } : {}) });
+      writePublicCharacter(tx, { ...previous, ...fields, rules, currentHp: Math.min(previous.currentHp, fields.maxHp) });
     });
     return read<Character>('characters', id);
   },
@@ -170,7 +191,7 @@ export const sparkApi = {
       const snapshot = await tx.get(ref);
       if (!snapshot.exists()) return;
       const character = fromDoc<Character>(snapshot);
-      tx.update(ref, { deleting: true, skills: deleteField(), skillRanks: encodeSkills(character.skills), rules: encodeRules(character.rules) });
+      tx.update(ref, { deleting: true, skills: deleteField(), skillRanks: encodeSkills(character.skills), rules: encodeSheetRules(character.rules) });
     });
     const items = await getDocs(query(collection(db, 'inventory_items'), where('characterId', '==', id)));
     for (let offset = 0; offset < items.size; offset += 400) {
@@ -181,6 +202,7 @@ export const sparkApi = {
     const batch = writeBatch(db);
     batch.delete(doc(db, 'currencies', id));
     batch.delete(doc(db, 'character_resources', id));
+    batch.delete(doc(db, 'character_public', id));
     batch.delete(doc(db, 'characters', id));
     await batch.commit();
     return message('Personaje eliminado');

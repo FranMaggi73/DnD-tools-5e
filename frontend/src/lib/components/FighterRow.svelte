@@ -14,6 +14,8 @@
     currentHp?: number | null;
     maxHp?: number | null;
     temporaryHp?: number;
+    /** Lo que se nota a simple vista cuando no se muestran los números. */
+    status?: string;
     down?: boolean;
     dead?: boolean;
     hidden?: boolean;
@@ -29,7 +31,7 @@
     extra?: Snippet;
   }
 
-  let { id, name, hero, current = false, mine = false, initiative, armorClass = null, currentHp = null, maxHp = null, temporaryHp = 0, down = false, dead = false, hidden = false, onOpen, onLife, lifeOpen = false, meta, chips, actions, menu, extra }: Props = $props();
+  let { id, name, hero, current = false, mine = false, initiative, armorClass = null, currentHp = null, maxHp = null, temporaryHp = 0, status = '', down = false, dead = false, hidden = false, onOpen, onLife, lifeOpen = false, meta, chips, actions, menu, extra }: Props = $props();
 
   // «Goblin 3» muestra su número: es lo que distingue a las criaturas iguales.
   let seal = $derived(name.match(/\s(\d{1,3})$/)?.[1] || [...name.trim()][0]?.toUpperCase() || '?');
@@ -59,7 +61,7 @@
     <div class="bar {hpLevel(currentHp!, maxHp!)}" aria-hidden="true">
       <span style:width={`${maxHp ? Math.min(100, Math.max(0, (currentHp! / maxHp) * 100)) : 0}%`}></span>
     </div>
-  {:else}<p class="hp reserved">Vida reservada</p>{/if}
+  {:else}<p class="hp reserved">{status || 'Vida reservada'}</p>{/if}
 
   {#if actions}<div class="actions" class:open={lifeOpen}>{@render actions()}</div>{/if}
   {#if menu}<div class="menu-slot">{@render menu()}</div>{/if}
@@ -123,7 +125,7 @@
   button.hp { padding: 0.375rem 0.625rem; border: 1px solid var(--rule-strong); border-radius: 0.5rem; background: var(--parchment-light); }
   button.hp:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
   .hp strong { color: var(--ink); font-size: 1.75rem; line-height: 1; }
-  .hp.reserved { font-size: 0.9375rem; }
+  .hp.reserved { font-size: 1.0625rem; }
   .temp { display: block; margin-top: 0.125rem; color: var(--hero); font-size: 0.9375rem; font-weight: 700; line-height: 1; }
   .bar { grid-area: bar; height: 0.5rem; margin-top: 0.625rem; border-radius: 999px; background: rgba(44, 24, 16, 0.16); overflow: hidden; }
   .bar span { display: block; height: 100%; border-radius: inherit; background: var(--life-high); transition: width 0.3s ease-out; }

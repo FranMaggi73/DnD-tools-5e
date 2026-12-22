@@ -4,14 +4,16 @@
   import ActivityPanel from '$lib/components/ActivityPanel.svelte';
   import EncounterTemplates from '$lib/components/EncounterTemplates.svelte';
   import CombatVisibilityModal from '$lib/components/CombatVisibilityModal.svelte';
-  import type { PublicCombatant } from '$lib/rules/tablePlay';
+  import { byInitiative, stepTurn, type PublicCombatant } from '$lib/rules/tablePlay';
+  import { PUBLIC_TITLE } from '$lib/api/combat';
+  import OwnSaves from '$lib/components/OwnSaves.svelte';
   import { onMount, onDestroy, tick } from 'svelte';
   import { page } from '$app/stores';
   import { userStore } from '$lib/stores/authStore';
   import { api } from '$lib/api/api';
   import type { HealthAction, ConditionName } from '$lib/rules/2024';
   import { fromDoc } from '$lib/api/firestore';
-  import type { Campaign, Encounter, Combatant, Character } from '$lib/types';
+  import type { Campaign, Encounter, EncounterTurn, Combatant, Character } from '$lib/types';
   import CombatantCard from '$lib/components/CombatantCard.svelte';
   import TurnBar from '$lib/components/TurnBar.svelte';
   import Dialog from '$lib/components/Dialog.svelte';
@@ -23,7 +25,7 @@
   import { headerTitle } from '$lib/stores/uiStore';
 
   // ===== NUEVO: Importar Firestore =====
-  import { getFirestore, collection, query, where, onSnapshot, orderBy } from 'firebase/firestore';
+  import { getFirestore, collection, doc, query, where, onSnapshot, orderBy } from 'firebase/firestore';
   import { app } from '$lib/firebase';
 
   headerTitle.set('Combate');
@@ -39,6 +41,8 @@
 
   let campaign = $state<Campaign | null>(null);
   let encounter = $state<Encounter | null>(null);
+  /** Turno real, con las criaturas ocultas: solo lo recibe el DM. */
+  let turn = $state<EncounterTurn | null>(null);
   let combatants = $state<Combatant[]>([]);
   let characters = $state<Character[]>([]);
   let loading = $state(true);
@@ -54,6 +58,7 @@
   let showAddCombatantModal = $state(false);
   let showCreateEncounterModal = $state(false);
   let encounterName = $state('');
+  let showName = $state(false);
 
   // Modales de gestión
   let showHPModal = $state(false);
@@ -64,6 +69,7 @@
   // ===== NUEVO: Variables para listeners =====
   let encounterUnsubscribe: (() => void) | null = null;
   let combatantsUnsubscribe: (() => void) | null = null;
+  let turnUnsubscribe: (() => void) | null = null;
   let listeningEncounterId = '';
   const db = getFirestore(app);
 
@@ -78,6 +84,7 @@
     charactersUnsubscribe?.();
     if (encounterUnsubscribe) encounterUnsubscribe();
     if (combatantsUnsubscribe) combatantsUnsubscribe();
+    turnUnsubscribe?.();
   });
 
   // ===== NUEVO: Setup de listeners en tiempo real =====
@@ -95,6 +102,9 @@
           if (snapshot.empty) {
             sheetCombatant = null;
             encounter = null;
+            turn = null;
+            turnUnsubscribe?.();
+            turnUnsubscribe = null;
             listeningEncounterId = '';
             combatants = [];
             publicCombatants = [];
@@ -103,9 +113,8 @@
               combatantsUnsubscribe = null;
             }
           } else {
-            const doc = snapshot.docs[0];
-            encounter = fromDoc<Encounter>(doc);
-            if (isDM && encounter.publicVersion !== 1 && migrationAttempted !== encounter.id) {
+            encounter = fromDoc<Encounter>(snapshot.docs[0]);
+            if (isDM && encounter.publicVersion !== 2 && migrationAttempted !== encounter.id) {
               migrationAttempted = encounter.id;
               api.syncPublicCombat(encounter.id).catch((cause) => (error = cause.message));
             }
@@ -115,6 +124,13 @@
               combatantsUnsubscribe?.();
               listeningEncounterId = encounter.id;
               setupCombatantsListener(encounter.id);
+              turnUnsubscribe?.();
+              turn = null;
+              if (isDM) turnUnsubscribe = onSnapshot(
+                doc(db, 'encounter_turns', encounter.id),
+                (entry) => (turn = entry.exists() ? fromDoc<EncounterTurn>(entry) : null),
+                (cause) => (error = cause.message),
+              );
             }
           }
           loading = false;
@@ -144,12 +160,12 @@
         if (!isDM) {
           publicCombatants = snapshot.docs
             .map((entry) => fromDoc<PublicCombatant>(entry))
-            .sort((a, b) => b.initiative - a.initiative || a.id.localeCompare(b.id));
+            .sort(byInitiative);
           return;
         }
         combatants = snapshot.docs
           .map((entry) => fromDoc<Combatant>(entry))
-          .sort((a, b) => b.initiative - a.initiative || a.id.localeCompare(b.id));
+          .sort(byInitiative);
 
         if (selectedCombatant) {
           selectedCombatant = combatants.find((entry) => entry.id === selectedCombatant!.id) || null;
@@ -197,9 +213,10 @@
     if (!validateEncounterName(encounterName).valid) return;
 
     try {
-      await api.createEncounter(campaignId, encounterName);
+      await api.createEncounter(campaignId, encounterName, showName);
       showCreateEncounterModal = false;
       encounterName = '';
+      showName = false;
       encounterTouched = false;
     } catch (err: any) {
       error = err.message;
@@ -289,6 +306,7 @@
   function closeEncounterModal() {
     showCreateEncounterModal = false;
     encounterName = '';
+    showName = false;
     encounterTouched = false;
   }
 
@@ -337,16 +355,20 @@
   let isDM = $derived(campaign && $userStore && campaign.dmId === $userStore.uid);
   let combatantCount = $derived(isDM ? combatants.length : publicCombatants.length);
   let currentTurnCombatant = $derived(isDM
-    ? encounter && combatants.length
-      ? combatants[encounter.turnIndex % combatants.length]
-      : null
+    ? combatants.find((c) => c.id === (turn?.activeCombatantId || encounter?.activeCombatantId)) ||
+      (turn ? combatants[turn.turnIndex % combatants.length] : null) || null
     : publicCombatants.find((c) => c.id === encounter?.activeCombatantId) || null);
   let nextCombatant = $derived.by(() => {
-    const order: { id: string; name: string; characterId?: string }[] = isDM ? combatants : publicCombatants;
+    // A los muertos no les toca; de un enemigo caído, los jugadores no saben si puede levantarse.
+    const order = isDM ? combatants : publicCombatants.map((entry) => ({ ...entry, rules: { lifeState: ['dead', 'down'].includes(entry.state || '') ? 'dead' : 'alive' } }));
     const index = order.findIndex((entry) => entry.id === currentTurnCombatant?.id);
-    return index < 0 || order.length < 2 ? null : order[(index + 1) % order.length];
+    if (index < 0 || order.length < 2) return null;
+    const next = order[stepTurn(order, index, 1).index];
+    return next.id === currentTurnCombatant?.id ? null : next;
   });
   let turnId = $derived(currentTurnCombatant?.id || '');
+  let round = $derived((isDM && turn?.round) || encounter?.round || 1);
+  let title = $derived((isDM && turn?.title) || encounter?.name || '');
   // El DM también puede tener personaje, pero el aviso de turno es para los jugadores.
   let myTurn = $derived(!isDM && !!myCharacter && !!currentTurnCombatant && currentTurnCombatant.characterId === myCharacter.id);
   $effect(() => {
@@ -407,8 +429,8 @@
           <!-- HEADER DEL ENCUENTRO -->
           <div class="encounter-header">
             <div class="min-w-0 basis-60 grow">
-              <h1>{encounter.name}</h1>
-              <p>{combatantCount} {combatantCount === 1 ? 'combatiente' : 'combatientes'}</p>
+              <h1>{title}</h1>
+              <p>{combatantCount} {combatantCount === 1 ? 'combatiente' : 'combatientes'}{#if isDM && title !== encounter.name}. Los jugadores ven «{encounter.name}»{/if}</p>
             </div>
             <div class="flex flex-wrap gap-2">
               {#if myCharacter}<button class="btn-quiet" onclick={() => (showOwnSheet = true)}><Icon name="sheet" />Mi ficha</button>{/if}
@@ -423,16 +445,21 @@
           <!-- TURNO ACTUAL: queda fijo arriba mientras se recorren los combatientes. -->
           {#if combatantCount}
             <TurnBar
-              round={encounter.round}
+              {round}
               current={currentTurnCombatant?.name || ''}
               next={nextCombatant?.name || ''}
               mine={myTurn}
               mineNext={!isDM && !!myCharacter && nextCombatant?.characterId === myCharacter.id}
-              turnKey={`${encounter.round}-${turnId}`}
+              turnKey={`${round}-${turnId}`}
+              note={isDM && (currentTurnCombatant as Combatant | null)?.hidden ? 'Turno oculto: los jugadores siguen viendo el anterior.' : ''}
               canAdvance={!!isDM}
               busy={processing}
               onNext={nextTurn}
             />
+          {/if}
+
+          {#if !isDM && myCharacter && myFighter}
+            <OwnSaves character={myCharacter} fighterId={myFighter.id} {round} canRollDeath={myTurn || !myFighter.name} />
           {/if}
 
           <!-- COMBATIENTES -->
@@ -454,10 +481,10 @@
             </div>
           {:else}
             <ol class="parchment-sheet" aria-label="Combatientes por orden de iniciativa">
-              {#each combatants as combatant, index (combatant.id)}
+              {#each combatants as combatant (combatant.id)}
                 <CombatantCard
                   {combatant}
-                  isCurrentTurn={index === encounter.turnIndex % combatants.length}
+                  isCurrentTurn={combatant.id === turnId}
                   busy={processing}
                   onHealth={quickHealth}
                   onInitiative={changeInitiative}
@@ -492,6 +519,7 @@
       <input type="text" data-autofocus bind:value={encounterName} oninput={handleEncounterInput} placeholder="Emboscada en el camino" class="input" aria-invalid={!!encounterValidationError && encounterTouched} onkeydown={(event) => { if (event.key === 'Enter' && isEncounterValid) createEncounter(); }} />
       {#if encounterValidationError && encounterTouched}<span class="field-error">{encounterValidationError}</span>{:else}<small>Entre 3 y 100 caracteres.</small>{/if}
     </label>
+    <label class="mt-4 flex items-start gap-2.5"><input type="checkbox" class="checkbox" bind:checked={showName} /><span>Mostrar este nombre a los jugadores<span class="block text-ink-soft">{showName ? 'Lo ven en Combate y en la bitácora.' : `Ellos ven solo «${PUBLIC_TITLE}».`}</span></span></label>
     {#snippet footer()}
       <button type="button" class="btn" onclick={closeEncounterModal}>Cancelar</button>
       <button type="button" class="btn btn-primary" onclick={createEncounter} disabled={!isEncounterValid}>Iniciar combate</button>
@@ -515,7 +543,8 @@
 {#if sheetCombatant && isDM}
   <CombatantSheetModal
     combatant={sheetCombatant}
-    currentId={encounter?.activeCombatantId || currentTurnCombatant?.id || ''}
+    currentId={turnId}
+    {round}
     onClose={() => (sheetCombatant = null)}
   />
 {/if}
@@ -546,7 +575,8 @@
   <CharacterPlayModal
     character={myCharacter}
     fighter={myFighter}
-    currentId={encounter?.activeCombatantId || currentTurnCombatant?.id || ''}
+    currentId={turnId}
+    {round}
     onClose={() => (showOwnSheet = false)}
   />
 {/if}

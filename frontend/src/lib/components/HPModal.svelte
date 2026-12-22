@@ -27,6 +27,6 @@
 {#if isOpen && combatant && isDM}
   <Dialog title={combatant.name} subtitle="Vida y estados" {busy} {onClose}>
     {#if error}<p role="alert" class="notice mb-3">{error}</p>{/if}
-    {#key combatant.id}<HealthControls target={combatant} {busy} {onHealth} />{/key}
+    {#key combatant.id}<HealthControls target={combatant} creature={combatant.type === 'creature'} {busy} {onHealth} />{/key}
   </Dialog>
 {/if}

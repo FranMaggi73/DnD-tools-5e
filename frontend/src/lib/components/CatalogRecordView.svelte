@@ -7,9 +7,11 @@
   interface Props {
     kind: LibraryKind;
     entryKey: string;
+    /** Solo se abren las fichas de bestias: el resto de los monstruos los reservó el DM. */
+    beastsOnly?: boolean;
   }
 
-  let { kind, entryKey }: Props = $props();
+  let { kind, entryKey, beastsOnly = false }: Props = $props();
   let record = $state<any>(null);
   let error = $state('');
   let current = '';
@@ -41,6 +43,7 @@
   {#if error}
     <p role="alert" class="notice">{error}<button type="button" class="btn-quiet" onclick={() => load(kind, entryKey)}>Reintentar</button></p>
   {:else if !record}<p role="status">Cargando ficha…</p>
+  {:else if kind === 'monsters' && beastsOnly && record.type !== 'Beast'}<p>En esta campaña, el DM reservó las fichas de los monstruos. Podés consultar las de las bestias.</p>
   {:else if kind === 'monsters'}<MonsterSheet monster={record} />
   {:else if kind === 'options'}
     {#if ['class', 'subclass'].includes(record.type)}

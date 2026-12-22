@@ -16,6 +16,8 @@ export interface Campaign {
   dmPhoto: string;
   createdAt: string;
   playerIds: string[];
+  /** Los jugadores pueden consultar en la biblioteca todos los monstruos, no solo las bestias. */
+  openBestiary?: boolean;
 }
 
 export interface CampaignMember {
@@ -156,16 +158,33 @@ export type AbilityKey = keyof AbilityScores;
 
 export interface Encounter {
   characterIds?: string[];
-  activeCombatantId?:string;publicVersion?:number;
+  /** El turno que ven los jugadores; el real está en `EncounterTurn`. */
+  activeCombatantId?: string;
+  publicVersion?: number;
+  /** Solo en encuentros anteriores a `EncounterTurn`. */
   rosterVersion?: number;
+  turnIndex?: number;
   id: string;
   campaignId: string;
   name: string;
   isActive: boolean;
   round: number;
-  turnIndex: number;
   createdAt: string;
   updatedAt: string;
+}
+
+/** Turno real del combate, con las criaturas ocultas. Solo lo lee el DM. */
+export interface EncounterTurn {
+  id: string;
+  encounterId: string;
+  /** Nombre del encuentro para el DM. */
+  title: string;
+  round: number;
+  turnIndex: number;
+  activeCombatantId: string;
+  rosterVersion: number;
+  /** Falso hasta que alguien pasa el primer turno. */
+  started: boolean;
 }
 
 export interface Combatant {
@@ -228,6 +247,7 @@ export interface Monster {
   wisdom_save?: number | null;
   charisma_save?: number | null;
   skills?: Record<string, number>;
+  initiative_bonus?: number;
   damage_vulnerabilities?: string;
   damage_resistances?: string;
   damage_immunities?: string;

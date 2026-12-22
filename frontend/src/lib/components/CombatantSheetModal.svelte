@@ -13,10 +13,11 @@
   interface Props {
     combatant: Combatant;
     currentId?: string;
+    round?: number;
     onClose?: () => void;
   }
 
-  let { combatant, currentId = '', onClose }: Props = $props();
+  let { combatant, currentId = '', round = 0, onClose }: Props = $props();
   let character = $state<Character | null>(null);
   let monster = $state<Monster | null>(null);
   let loading = $state(true);
@@ -114,7 +115,7 @@
     {#if loading}<p class="flex items-center gap-2 py-6 justify-center" role="status"><span class="loading loading-spinner loading-sm"></span> Cargando la ficha…</p>{/if}
     {#if !sheetCharacter}<StateChips conditions={combatant.conditions} rules={combatant.rules} />{/if}
     {#if sheetCharacter}
-      <CombatCharacterPanel character={sheetCharacter} fighter={combatant} {currentId} />
+      <CombatCharacterPanel character={sheetCharacter} fighter={combatant} {currentId} {round} />
     {:else if monster}
       <MonsterSheet {monster} {combatant} />
     {:else if !loading}

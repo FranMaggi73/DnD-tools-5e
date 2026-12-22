@@ -7,13 +7,14 @@
     character: Character;
     fighter?: PublicCombatant|null;
     currentId?: string;
+    round?: number;
     onClose?: () => void;
   }
 
-  let { character, fighter = null, currentId = '', onClose }: Props = $props();
+  let { character, fighter = null, currentId = '', round = 0, onClose }: Props = $props();
 </script>
 
 <Dialog title={character.name} subtitle={`${character.class}, nivel ${character.level}`} size="lg" layer={60} closeOnBackdrop {onClose}>
-  <CombatCharacterPanel {character} {fighter} {currentId} />
+  <CombatCharacterPanel {character} {fighter} {currentId} {round} />
   {#snippet footer()}<a class="btn" href={`/campaigns/${character.campaignId}/characters`}>Abrir la ficha completa</a>{/snippet}
 </Dialog>

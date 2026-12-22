@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { PublicCombatant } from '$lib/rules/tablePlay';
+  import { STATE_LABELS, type PublicCombatant } from '$lib/rules/tablePlay';
   import { conditionLabel } from '$lib/rules/2024';
   import FighterRow from './FighterRow.svelte';
   import Icon from './Icon.svelte';
@@ -12,9 +12,11 @@
   }
 
   let { canViewSheet = false, fighter, current = false, onViewSheet }: Props = $props();
+  let state = $derived(fighter.state);
+  let fallen = $derived(!!state && ['unconscious', 'stable', 'dead'].includes(state));
 </script>
 
-{#snippet chips()}{#each fighter.conditions as condition}<StatusChip label={conditionLabel(condition)} />{/each}{/snippet}
+{#snippet chips()}{#if state && fallen}<StatusChip label={STATE_LABELS[state]} icon="skull" tone={state === 'stable' ? 'plain' : 'severe'} />{/if}{#each fighter.conditions as condition}<StatusChip label={conditionLabel(condition)} />{/each}{/snippet}
 {#snippet extra()}
   <button type="button" class="btn-ink w-full sm:w-auto" aria-label={`Ver ficha de ${fighter.name} y tirar`} onclick={() => onViewSheet?.()}><Icon name="d20" />Mi ficha y tiradas</button>
 {/snippet}
@@ -29,7 +31,9 @@
   armorClass={fighter.armorClass}
   currentHp={fighter.currentHp}
   maxHp={fighter.maxHp}
-  down={fighter.currentHp !== null && fighter.currentHp <= 0}
-  chips={fighter.conditions.length ? chips : undefined}
+  status={state && !fallen ? STATE_LABELS[state] : ''}
+  down={state ? fallen || state === 'down' : fighter.currentHp !== null && fighter.currentHp <= 0}
+  dead={state === 'dead'}
+  chips={fallen || fighter.conditions.length ? chips : undefined}
   extra={canViewSheet && current ? extra : undefined}
 />

@@ -5,6 +5,7 @@ import {
 } from 'firebase/firestore';
 import { auth, db } from '$lib/firebase';
 import { normalizeRules, CONDITION_NAMES } from '$lib/rules/2024';
+import { publicCharacter } from '$lib/rules/tablePlay';
 import { DND_SKILLS } from '$lib/types';
 
 export function currentUser() {
@@ -46,6 +47,11 @@ export function encodeSkills(skills: import('$lib/types').Skill[]) {
     const skill = skills.find(entry => entry.name === def.name);
     return [def.name, skill?.proficient ? skill.expertise ? 2 : 1 : 0];
   }));
+}
+
+/** Lo que ven los compañeros. Va en la misma transacción que la ficha, así nunca quedan distintos. */
+export function writePublicCharacter(tx: Transaction, character: Parameters<typeof publicCharacter>[0]) {
+  tx.set(doc(db, 'character_public', character.id), publicCharacter(character));
 }
 
 export async function read<T>(name: string, id: string): Promise<T> {
