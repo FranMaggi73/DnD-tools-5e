@@ -386,7 +386,7 @@
       {#if isDM && !encounter}<EncounterTemplates {campaignId} {encounter} {combatants} />{/if}
     </div>{/if}
   <div class="flex flex-1">
-    <div class="flex-1">
+    <div class="flex-1 min-w-0">
       {#if loading}
         <div class="flex items-center justify-center h-full">
           <span class="loading loading-spinner loading-lg text-secondary"></span>
