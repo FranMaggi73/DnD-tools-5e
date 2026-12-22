@@ -1,4 +1,4 @@
-import type {CharacterForm} from '$lib/types';import {normalizeBuild,featuresAtLevel,tableAtLevel,classSkillChoice,type CharacterOption} from './characterBuilder';
+import {translateSkills} from '$lib/utils/sheetLabels';import type {CharacterForm} from '$lib/types';import {normalizeBuild,featuresAtLevel,tableAtLevel,classSkillChoice,type CharacterOption} from './characterBuilder';
 export interface CreationTask {id:string;label:string;detail:string;done:boolean;manual:boolean}
 const idFor=(text:string)=>{let value=2166136261;for(let i=0;i<text.length;i++)value=Math.imul(value^text.charCodeAt(i),16777619);return `choice_${(value>>>0).toString(36)}`;};
 export function creationTasks(form:CharacterForm,options:CharacterOption[]):CreationTask[] {
@@ -11,7 +11,7 @@ export function creationTasks(form:CharacterForm,options:CharacterOption[]):Crea
  const oldLevel:Record<string,number>={artificer:3,barbarian:3,bard:3,cleric:1,druid:2,fighter:3,monk:3,paladin:3,ranger:3,rogue:3,sorcerer:1,warlock:1,wizard:2};
  const subclassLevel=build.edition==='2024'?3:oldLevel[className];
  if(subclassLevel&&form.level>=subclassLevel)task(`subclass:${build.class.key||className}`,'Subclase',`Se elige desde nivel ${subclassLevel}; comprobá la revisión de la clase.`,!!build.subclass.name.trim());
- if(option){const skills=classSkillChoice(option);if(skills.count)task(idFor(`${option.slug}:skills`),`Elegir ${skills.count} habilidades de clase`,`${skills.text}. Hay ${form.skills.filter(s=>s.proficient).length} habilidades competentes en total, contando todos los orígenes.`,false,true);
+ if(option){const skills=classSkillChoice(option);if(skills.count)task(idFor(`${option.slug}:skills`),`Elegir ${skills.count} habilidades de clase`,`${translateSkills(skills.text)}. Hay ${form.skills.filter(s=>s.proficient).length} habilidades competentes en total, contando todos los orígenes.`,false,true);
   const table=tableAtLevel(option,form.level);const cantrips=Number(table.find(v=>/^Cantrips( Known)?$/.test(v.name))?.value);const limit=Number(table.find(v=>v.name==='Prepared Spells')?.value);const prepared=build.spells.filter(s=>s.level>0&&s.prepared).length;
   if(cantrips>0)task('cantrips',`Trucos (${build.spells.filter(s=>s.level===0).length}/${cantrips})`,'Revisá por separado los trucos concedidos por especie, trasfondo o dotes.',build.spells.filter(s=>s.level===0).length>=cantrips);
   if(limit>0)task('prepared',`Hechizos preparados (${prepared}/${limit})`,'La tabla indica el máximo/base de clase; los rasgos pueden conceder excepciones.',prepared>=limit);

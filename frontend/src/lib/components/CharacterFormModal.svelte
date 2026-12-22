@@ -35,6 +35,14 @@
   }: Props = $props();
 
   let currentStep = $state(1);
+  // Al crear, la vida se calcula sola hasta que alguien la escribe a mano.
+  let hpEdited = $state(false);
+  function calculateHp() {
+    form.maxHp = averageHp(form.build?.hitDie || 8, form.level, form.abilityScores.constitution, hpExtraPerLevel);
+  }
+  $effect(() => {
+    if (isOpen && !isEdit && currentStep === 3 && !hpEdited) calculateHp();
+  });
   const totalSteps = 6;
 
   let touched = $state({
@@ -174,6 +182,8 @@
       touched[key as keyof typeof touched] = false;
     });
     currentStep = 1;
+    hpEdited = false;
+    hpExtraPerLevel = 0;
   }
 
   // Al cerrarse, también después de guardar, queda listo para abrirse en el primer paso.
@@ -408,29 +418,24 @@
                 ><button
                   type="button"
                   class="btn btn-sm"
-                  onclick={() =>
-                    (form.maxHp = averageHp(
-                      form.build?.hitDie || 8,
-                      form.level,
-                      form.abilityScores.constitution,
-                      hpExtraPerLevel,
-                    ))}>Calcular vida con promedio</button
+                  onclick={() => { hpEdited = false; calculateHp(); }}>Calcular vida con promedio</button
                 >
                 <p class="text-xs">
-                  Primer nivel: dado máximo + CON. Niveles siguientes: promedio + CON, mínimo 1 por nivel. Ajustá los rasgos
-                  adicionales y revisá la vida tras cambiar CON.
+                  Primer nivel: dado máximo + CON. Niveles siguientes: promedio + CON, mínimo 1 por nivel.
+                  {isEdit ? 'Revisá la vida tras cambiar CON.' : 'Se calcula sola; si escribís otro valor, se respeta el tuyo.'}
                 </p>
               </div>{/if}
             <div class="grid grid-cols-2 gap-4">
               <div class="form-control">
                 <label class="label">
                   <span class="label-text font-medieval text-neutral text-lg">
-                    HP Máximo <span class="text-error">*</span>
+                    Vida máxima <span class="text-error">*</span>
                   </span>
                 </label>
                 <input
                   type="number"
                   bind:value={form.maxHp}
+                  oninput={() => (hpEdited = true)}
                   onblur={() => handleBlur('maxHp')}
                   min="1"
                   max="999"

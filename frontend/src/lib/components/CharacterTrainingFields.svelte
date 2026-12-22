@@ -1,5 +1,6 @@
 <script lang="ts">
   import { fixedChoices } from '$lib/utils/catalogLabels';
+  import { translateSkills } from '$lib/utils/sheetLabels';
   import type { CharacterForm } from '$lib/types';
   import { catalogApi } from '$lib/api/catalog';
   import { classSkillChoice } from '$lib/rules/characterBuilder';
@@ -23,7 +24,7 @@
     if (!key) return;
     try {
       const option = await catalogApi.getOption(key);
-      if (current === key) classAdvice = classSkillChoice(option).text;
+      if (current === key) classAdvice = translateSkills(classSkillChoice(option).text);
     } catch {}
   }
   async function background() {

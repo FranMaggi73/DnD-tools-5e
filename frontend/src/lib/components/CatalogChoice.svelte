@@ -93,15 +93,7 @@
     <span class="font-medieval font-bold flex-1">{label}</span><button
       type="button"
       class="btn btn-xs"
-      onclick={() => (open = !open)}>{open ? 'Cerrar' : 'Buscar'}</button
-    ><button
-      type="button"
-      class="btn btn-xs btn-outline text-neutral"
-      onclick={() => {
-        value = { key: '', name: '' };
-        open = false;
-        
-      }}>Custom</button
+      onclick={() => (open = !open)}>{open ? 'Cerrar' : value.key ? 'Cambiar' : 'Buscar'}</button
     >
   </div>
   {#if value.key}<p class="text-sm font-semibold">{value.name}</p>
@@ -110,7 +102,6 @@
       class="link text-xs"
       onclick={() => {
         value = { key: '', name: '' };
-        
       }}>Quitar selección</button
     >
   {:else}<input
@@ -118,7 +109,7 @@
       class="input input-bordered input-sm w-full"
       bind:value={value.name}
       maxlength={type === 'class' ? 50 : 100}
-      placeholder="Nombre personalizado u opcional"
+      placeholder={open ? 'O escribí un nombre propio' : 'Tocá «Buscar» o escribí un nombre propio'}
     />{/if}
   {#if open}
     <input
@@ -129,7 +120,7 @@
     />
     {#if loading}<p class="text-xs" role="status">Cargando…</p>{/if}
     {#if !loading && !rows.length && !error}<p class="text-xs">
-        No hay opciones para esta edición y selección. Podés usar Custom.
+        No hay opciones para esta edición y selección. Podés escribir el nombre arriba.
       </p>{/if}
     <div class="max-h-56 overflow-y-auto space-y-1">
       {#each rows as row}<button
