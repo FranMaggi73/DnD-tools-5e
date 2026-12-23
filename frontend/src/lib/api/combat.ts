@@ -170,6 +170,10 @@ export const combatApi = {
       if (!encounter.isActive) return;
       const campaign = fromDoc<Campaign & { activeEncounterId?: string }>(await tx.get(doc(db, 'events', encounter.campaignId)));
       if (campaign.activeEncounterId !== id) throw new Error('Este encuentro ya no es el activo.');
+      const requestRef = doc(db, 'roll_requests', encounter.campaignId);
+      const request = await tx.get(requestRef);
+      // Lo que se pidió para este combate termina con él.
+      if (request.data()?.encounterId === id) { tx.delete(requestRef); tx.delete(doc(db, 'roll_secrets', encounter.campaignId)); }
       tx.update(doc(db, 'encounters', id), { isActive: false, updatedAt: now() });
       tx.update(doc(db, 'events', encounter.campaignId), { activeEncounterId: '' });
       logActivity(tx,encounter.campaignId,'El DM finalizó el encuentro.');
@@ -186,7 +190,7 @@ export const combatApi = {
     return { message: 'Encuentro reiniciado' };
   },
   async addCombatant(encounterId: string, data: { type: Combatant['type']; characterId?: string; name?: string; initiative: number;
-    maxHp: number; currentHp?: number; armorClass: number; imageUrl?: string; isNpc?: boolean; creatureSource?: string; monsterSlug?: string }) {
+    maxHp: number; currentHp?: number; armorClass: number; imageUrl?: string; isNpc?: boolean; creatureSource?: string; monsterSlug?: string; answered?: boolean }) {
     const ref = data.type !== 'creature' && data.characterId ? doc(db, 'combatants', `${encounterId}_${data.characterId}`) : doc(collection(db, 'combatants'));
     await runTransaction(db, async tx => {
       const { encounter, turn } = await active(tx, encounterId);
@@ -211,6 +215,7 @@ export const combatApi = {
       };
       tx.set(ref, { ...fighter, rules: encodeRules(fighter.rules) });
       writePublic(tx,fighter,true);
+      if (character && data.answered) tx.update(doc(db, 'roll_answers', character.id), { applied: true });
       logActivity(tx,encounter.campaignId,`${fighter.name} se incorporó al combate.`);
       const after = [...before, fighter as unknown as Combatant].sort(byInitiative);
       writeTurn(tx, encounter, after, turnAfter(before, after, turn));
@@ -219,7 +224,7 @@ export const combatApi = {
   },
   getCombatants: (id: string) => roster(id),
   getPublicCombatants:(id:string)=>list<import('$lib/rules/tablePlay').PublicCombatant>('combat_public',where('encounterId','==',id)),
-  async updateCombatant(id: string, data: Partial<Pick<Combatant, 'currentHp' | 'conditions' | 'initiative' | 'deathSaves' | 'temporaryHp'>>) {
+  async updateCombatant(id: string, data: Partial<Pick<Combatant, 'currentHp' | 'conditions' | 'initiative' | 'deathSaves' | 'temporaryHp'>>, answered = false) {
     if (data.initiative === undefined) return mutate(id, name => `el cambio en ${name}`, fighter => normalizeHealth({ ...fighter, ...data }));
     await runTransaction(db, async tx => {
       const fighter = fromDoc<Combatant>(await tx.get(doc(db, 'combatants', id)));
@@ -230,11 +235,18 @@ export const combatApi = {
       const next = fighter.type === 'creature' ? creatureFalls(fighter, changed) : changed;
       writeHealth(tx, fighter, next, linked);
       tx.update(doc(db, 'combatants', id), { initiative: data.initiative });
+      if (answered && fighter.characterId) tx.update(doc(db, 'roll_answers', fighter.characterId), { applied: true });
       writePublic(tx,{...fighter,...next,initiative:data.initiative});
       const after = before.map(entry => entry.id === id ? { ...entry, ...next, initiative: data.initiative! } : entry).sort(byInitiative);
       writeTurn(tx, encounter, after, turnAfter(before, after, turn));
     });
     return read<Combatant>('combatants', id);
+  },
+  /** La iniciativa que tiró un jugador: lo suma al combate o, si ya estaba, lo acomoda en el orden. */
+  async takeInitiative(encounterId: string, characterId: string, initiative: number) {
+    const inside = (await roster(encounterId)).find(fighter => fighter.characterId === characterId);
+    if (inside) await combatApi.updateCombatant(inside.id, { initiative }, true);
+    else await combatApi.addCombatant(encounterId, { type: 'character', characterId, initiative, maxHp: 1, armorClass: 1, answered: true });
   },
   applyCombatantHealth: (id: string, action: HealthAction) => mutate(id, name => healthLabel(action, name), fighter => applyHealthAction(fighter, action)),
   async addCondition(id: string, condition: ConditionName, source: string, rounds: number | null, expires: 'start' | 'end') {

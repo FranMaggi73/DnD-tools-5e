@@ -9,9 +9,12 @@
     campaignId: string;
     encounter?: Encounter | null;
     combatants?: Combatant[];
+    /** Recién empezado el combate, para pedirle la iniciativa a cada jugador. */
+    onStart?: (encounterId: string) => Promise<void>;
   }
 
-  let { campaignId, encounter = null, combatants = [] }: Props = $props();
+  let { campaignId, encounter = null, combatants = [], onStart }: Props = $props();
+  let playersRoll = $state(true);
   let rows = $state<any[]>([]);
   let name = $state('');
   let roll = $state(false);
@@ -46,7 +49,8 @@
     busy = true;
     error = '';
     try {
-      await api.startEncounterTemplate(id, roll);
+      const started = await api.startEncounterTemplate(id, roll);
+      if (playersRoll) await onStart?.(started.id);
     } catch (cause) {
       error = cause instanceof Error ? cause.message : 'No se pudo iniciar.';
     } finally {
@@ -66,7 +70,7 @@
 <details class="text-[#ecdcb6]">
   <summary class="flex min-h-11 cursor-pointer items-center gap-2 px-1 font-bold">Plantillas de encuentros ({rows.length})</summary>
   <div class="parchment-sheet mt-1 space-y-4 p-4">
-    <p>Guardan las criaturas con su vida completa y cómo las preparaste. Los personajes se agregan al iniciar. El nombre lo ves solo vos.</p>
+    <p>Guardan las criaturas con su vida completa y cómo las preparaste. Los personajes se suman al iniciar. El nombre lo ves solo vos.</p>
     {#if error}<p class="notice" role="alert">{error}</p>{/if}
     {#if encounter}
       <div class="flex flex-wrap items-end gap-2">
@@ -75,7 +79,8 @@
       </div>
     {/if}
     {#if rows.length}
-      <label class="flex items-center gap-2.5"><input class="checkbox" type="checkbox" bind:checked={roll} />Tirar las iniciativas al iniciar</label>
+      <label class="flex items-center gap-2.5"><input class="checkbox" type="checkbox" bind:checked={roll} />Tirar la iniciativa de las criaturas al iniciar</label>
+      {#if onStart}<label class="flex items-center gap-2.5"><input class="checkbox" type="checkbox" bind:checked={playersRoll} />Pedirle la suya a cada jugador</label>{/if}
       <ul>
         {#each rows as row}
           <li class="flex items-center gap-2 border-t border-ink/20 py-1.5">

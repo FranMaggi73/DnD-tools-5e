@@ -58,28 +58,30 @@ export function parseDice(text: string): DiceFormula {
   return formula;
 }
 
-/** La ventaja solo tiene sentido con un único d20. */
-export const isSingleD20 = (formula: DiceFormula) =>
-  formula.terms.length === 1 && formula.terms[0].count === 1 && formula.terms[0].sides === 20 && formula.terms[0].sign === 1;
+/** El d20 de la tirada: la ventaja y el resultado natural son suyos, aunque se sume otro dado, como el de Bendición. */
+const mainD20 = (formula: DiceFormula) => {
+  const twenties = formula.terms.filter((term) => term.sides === 20);
+  return twenties.length === 1 && twenties[0].count === 1 && twenties[0].sign === 1 ? twenties[0] : null;
+};
 
 export function rollDice(
   text: string,
   { label = '', mode = 'normal', die = randomDie }: { label?: string; mode?: RollMode; die?: (sides: number) => number } = {},
 ): DiceRoll {
   const formula = parseDice(text);
-  const single = isSingleD20(formula);
+  const main = mainD20(formula);
   let total = formula.modifier;
   let natural: number | null = null;
   const parts: string[] = [];
   for (const term of formula.terms) {
-    const paired = single && mode !== 'normal';
+    const paired = term === main && mode !== 'normal';
     const rolls = Array.from({ length: paired ? 2 : term.count }, () => die(term.sides));
     const value = paired
       ? mode === 'advantage'
         ? Math.max(...rolls)
         : Math.min(...rolls)
       : rolls.reduce((sum, roll) => sum + roll, 0);
-    if (single) natural = value;
+    if (term === main) natural = value;
     total += term.sign * value;
     const note = paired ? (mode === 'advantage' ? ' ventaja' : ' desventaja') : '';
     const operator = parts.length ? (term.sign < 0 ? '− ' : '+ ') : term.sign < 0 ? '−' : '';

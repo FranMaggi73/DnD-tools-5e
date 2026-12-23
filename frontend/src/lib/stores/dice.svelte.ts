@@ -42,12 +42,14 @@ export interface RollOptions {
   author?: string;
   /** Nunca se muestra a la mesa: por ejemplo, una criatura que el grupo todavía no vio. */
   secret?: boolean;
+  /** Ventaja o desventaja de esta tirada, sin tocar la elegida en el tirador. */
+  mode?: RollMode;
 }
-export function roll(formula: string, label = '', { author = '', secret = false }: RollOptions = {}): DiceRoll | null {
+export function roll(formula: string, label = '', { author = '', secret = false, mode }: RollOptions = {}): DiceRoll | null {
   dice.error = '';
   let result: DiceRoll;
   try {
-    result = rollDice(formula, { label, mode: dice.mode });
+    result = rollDice(formula, { label, mode: mode ?? dice.mode });
   } catch (cause) {
     dice.error = cause instanceof Error ? cause.message : 'No se pudo tirar.';
     return null;
@@ -55,7 +57,7 @@ export function roll(formula: string, label = '', { author = '', secret = false 
   const audience = secret || !dice.campaignId || !publish ? 'none' : dice.audience;
   dice.last = { ...result, id: ++sequence, audience };
   // La ventaja se elige para una tirada; si quedara activa, la siguiente saldría mal sin que se note.
-  dice.mode = 'normal';
+  if (!mode) dice.mode = 'normal';
   if (audience !== 'none' && publish) {
     publish(dice.campaignId, result, author, audience === 'dm' ? 'dm' : 'public').catch(() => {
       dice.error = audience === 'dm' ? 'La tirada salió, pero no le llegó al DM.' : 'La tirada salió, pero no se pudo mostrar a la mesa.';

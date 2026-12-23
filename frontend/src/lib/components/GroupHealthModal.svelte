@@ -6,17 +6,26 @@
   type Share = 'none' | 'half' | 'full';
   interface Props {
     combatants: Combatant[];
+    /** Quién superó la salvación que pidió el DM: se marca solo lo que le toca. */
+    saves?: Record<string, boolean> | null;
     busy?: boolean;
     error?: string;
     onApply: (action: { type: 'damage' | 'heal'; amount: number; damageType?: DamageType }, targets: { id: string; half: boolean }[]) => void;
     onClose: () => void;
   }
 
-  let { combatants, busy = false, error = '', onApply, onClose }: Props = $props();
+  let { combatants, saves = null, busy = false, error = '', onApply, onClose }: Props = $props();
   let type = $state<'damage' | 'heal'>('damage');
   let amount = $state<number | null>(null);
   let damageType = $state<DamageType | ''>('');
-  let shares = $state<Record<string, Share>>({});
+  /** Lo que recibe quien superó la salvación: depende del conjuro. */
+  let onSave = $state<'half' | 'none'>('half');
+  const fromSaves = (): Record<string, Share> => Object.fromEntries(Object.entries(saves || {}).map(([id, ok]) => [id, ok ? onSave : 'full']));
+  let shares = $state<Record<string, Share>>(fromSaves());
+  function changeOnSave(value: typeof onSave) {
+    onSave = value;
+    for (const [id, ok] of Object.entries(saves || {})) if (ok) shares[id] = value;
+  }
   let valid = $derived(Number.isInteger(amount) && amount! > 0 && amount! <= 9999);
   let alive = $derived(combatants.filter((fighter) => fighter.rules.lifeState !== 'dead'));
   // Un golpe con la salvación anterior sin resolver pediría dos a la vez.
@@ -59,6 +68,15 @@
         <label class="field">Tipo de daño<select class="select" bind:value={damageType}><option value="">Sin tipo</option>{#each DAMAGE_TYPES as entry}<option value={entry}>{DAMAGE_LABELS[entry]}</option>{/each}</select></label>
       {/if}
     </div>
+    {#if saves && type === 'damage'}
+      <div>
+        <p id="on-save" class="mb-1 font-bold">Quien superó la salvación recibe</p>
+        <div class="segmented" role="group" aria-labelledby="on-save">
+          <button type="button" aria-pressed={onSave === 'half'} onclick={() => changeOnSave('half')}>La mitad</button>
+          <button type="button" aria-pressed={onSave === 'none'} onclick={() => changeOnSave('none')}>Nada</button>
+        </div>
+      </div>
+    {/if}
     <div class="flex flex-wrap gap-2">
       <button type="button" class="btn btn-xs" onclick={() => setAll((fighter) => fighter.type === 'creature', 'full')}>Todas las criaturas</button>
       <button type="button" class="btn btn-xs" onclick={() => setAll((fighter) => fighter.type !== 'creature', 'full')}>Todo el grupo</button>
@@ -67,7 +85,7 @@
     <ul>
       {#each alive as fighter (fighter.id)}
         <li>
-          <span class="min-w-0"><strong class="block break-words leading-tight">{fighter.name}</strong><span class="text-ink-soft">{result(fighter)}</span></span>
+          <span class="min-w-0"><strong class="block break-words leading-tight">{fighter.name}</strong><span class="text-ink-soft">{#if saves && fighter.id in saves}{saves[fighter.id] ? 'Superó' : 'Falló'}.{' '}{/if}{result(fighter)}</span></span>
           {#if !waits(fighter)}
             <span class="shares" role="group" aria-label={`${type === 'damage' ? 'Daño' : 'Curación'} para ${fighter.name}`}>
               {#each options as [value, label]}<button type="button" aria-pressed={(shares[fighter.id] || 'none') === value || (type === 'heal' && value === 'full' && shares[fighter.id] === 'half')} onclick={() => (shares[fighter.id] = value)}>{label}</button>{/each}

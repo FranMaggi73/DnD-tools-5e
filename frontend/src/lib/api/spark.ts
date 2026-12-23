@@ -9,6 +9,7 @@ import { db } from '$lib/firebase';
 import { combatApi } from './combat';
 import { spellcastingApi } from './spellcasting';
 import { backupApi } from './backup';
+import { rollRequestApi } from './rollRequests';
 import { characterFields } from './characterFields';
 import { characterStateApi, requireOutOfCombat } from './characterState';
 import { encodeSheetRules, normalizeRules, defaultHitDie } from '$lib/rules/2024';
@@ -199,6 +200,7 @@ export const sparkApi = {
     batch.delete(doc(db, 'currencies', id));
     batch.delete(doc(db, 'character_resources', id));
     batch.delete(doc(db, 'character_public', id));
+    batch.delete(doc(db, 'roll_answers', id));
     batch.delete(doc(db, 'characters', id));
     await batch.commit();
     return message('Personaje eliminado');
@@ -209,6 +211,7 @@ export const sparkApi = {
   ...combatApi,
   ...spellcastingApi,
   ...characterStateApi,
+  ...rollRequestApi,
 
   async createNote(campaignId: string, data: Pick<Note, 'title' | 'content' | 'isShared' | 'category' | 'tags' | 'recipientId' | 'recipientName'>) {
     const ref = doc(collection(db, 'notes'));

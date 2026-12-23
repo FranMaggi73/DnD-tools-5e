@@ -26,6 +26,8 @@
   import ConditionModal from '$lib/components/ConditionModal.svelte';
   import CombatantSheetModal from '$lib/components/CombatantSheetModal.svelte';
   import { headerTitle } from '$lib/stores/uiStore';
+  import { rollRequests } from '$lib/stores/rollRequests.svelte';
+  import { savesOf } from '$lib/rules/rollRequest';
 
   // ===== NUEVO: Importar Firestore =====
   import { getFirestore, collection, doc, query, where, onSnapshot, orderBy } from 'firebase/firestore';
@@ -63,6 +65,7 @@
   let showCreateEncounterModal = $state(false);
   let encounterName = $state('');
   let showName = $state(false);
+  let playersRoll = $state(true);
 
   // Modales de gestión
   let showHPModal = $state(false);
@@ -217,7 +220,8 @@
     if (!validateEncounterName(encounterName).valid) return;
 
     try {
-      await api.createEncounter(campaignId, encounterName, showName);
+      const { id } = await api.createEncounter(campaignId, encounterName, showName);
+      if (playersRoll) await askInitiative(id);
       showCreateEncounterModal = false;
       encounterName = '';
       showName = false;
@@ -225,6 +229,12 @@
     } catch (err: any) {
       error = err.message;
     }
+  }
+
+  let awake = $derived(characters.filter((character) => character.rules.lifeState !== 'dead'));
+  /** A cada jugador le aparece el botón, y a medida que tiran entran solos al combate. */
+  async function askInitiative(encounterId: string, chosen = awake) {
+    if (chosen.length) await api.askRoll(campaignId, { kind: 'initiative', key: '', characters: chosen, encounterId });
   }
 
   async function endEncounter() {
@@ -285,8 +295,21 @@
   async function applyGroup(...[action, targets]: [Parameters<typeof api.applyGroupHealth>[1], Parameters<typeof api.applyGroupHealth>[2]]) {
     if (!encounter) return;
     const { id } = encounter;
-    if (await run(() => api.applyGroupHealth(id, action, targets))) showGroupHealth = false;
+    if (!(await run(() => api.applyGroupHealth(id, action, targets)))) return;
+    // Repartido el daño, la salvación que lo pedía ya está resuelta.
+    if (rollRequests.sharing && rollRequests.request) api.closeRequest(campaignId, rollRequests.request.requestId).catch((cause) => (error = cause.message));
+    closeGroup();
   }
+  function closeGroup() {
+    showGroupHealth = false;
+    rollRequests.sharing = false;
+    error = '';
+  }
+  let saves = $derived(rollRequests.sharing && rollRequests.request && rollRequests.secret
+    ? savesOf(combatants, rollRequests.request, rollRequests.secret, rollRequests.answers, rollRequests.asked.map((character) => character.id)) : null);
+  $effect(() => {
+    if (saves && isDM && combatants.length) showGroupHealth = true;
+  });
   // La dificultad se mide con el grupo que está peleando; mientras no haya nadie, con todos los de la campaña.
   let fighting = $derived(characters.filter((character) => combatants.some((fighter) => fighter.characterId === character.id)));
   let partyLevels = $derived((fighting.length ? fighting : characters).map((character) => character.level));
@@ -427,7 +450,7 @@
     </div>
   {/if}
 
-  {#if !loading && isDM && !encounter}<div class="w-full max-w-6xl mx-auto px-3 sm:px-4 pt-3"><EncounterTemplates {campaignId} {encounter} {combatants} /></div>{/if}
+  {#if !loading && isDM && !encounter}<div class="w-full max-w-6xl mx-auto px-3 sm:px-4 pt-3"><EncounterTemplates {campaignId} {encounter} {combatants} onStart={askInitiative} /></div>{/if}
   <div class="flex flex-1">
     <div class="flex-1 min-w-0">
       {#if loading}
@@ -486,6 +509,7 @@
           {#if isDM && combatants.length}
             <div class="tools">
               <button type="button" class="btn-quiet" onclick={() => { error = ''; showGroupHealth = true; }}><Icon name="heart" />Daño a varios</button>
+              <button type="button" class="btn-quiet" onclick={() => (rollRequests.asking = {})}><Icon name="d20" />Pedir una tirada</button>
               {#if undoStep}<button type="button" class="btn-quiet min-w-0" disabled={processing} onclick={undo}><Icon name="undo" /><span class="min-w-0 break-words text-left">Deshacer: {undoStep.label}</span></button>{/if}
             </div>
           {/if}
@@ -553,6 +577,7 @@
       {#if encounterValidationError && encounterTouched}<span class="field-error">{encounterValidationError}</span>{:else}<small>Entre 3 y 100 caracteres.</small>{/if}
     </label>
     <label class="mt-4 flex items-start gap-2.5"><input type="checkbox" class="checkbox" bind:checked={showName} /><span>Mostrar este nombre a los jugadores<span class="block text-ink-soft">{showName ? 'Lo ven en Combate y en la bitácora.' : `Ellos ven solo «${PUBLIC_TITLE}».`}</span></span></label>
+    {#if awake.length}<label class="mt-4 flex items-start gap-2.5"><input type="checkbox" class="checkbox" bind:checked={playersRoll} /><span>Que cada jugador tire su iniciativa<span class="block text-ink-soft">{playersRoll ? 'Les aparece el botón, y a medida que tiran se suman al combate.' : 'Los sumás vos desde «Agregar».'}</span></span></label>{/if}
     {#snippet footer()}
       <button type="button" class="btn" onclick={closeEncounterModal}>Cancelar</button>
       <button type="button" class="btn btn-primary" onclick={createEncounter} disabled={!isEncounterValid}>Iniciar combate</button>
@@ -560,7 +585,7 @@
   </Dialog>
 {/if}
 
-{#if showGroupHealth && isDM}<GroupHealthModal {combatants} busy={processing} {error} onApply={applyGroup} onClose={() => { showGroupHealth = false; error = ''; }} />{/if}
+{#if showGroupHealth && isDM}{#key !!saves}<GroupHealthModal {combatants} {saves} busy={processing} {error} onApply={applyGroup} onClose={closeGroup} />{/key}{/if}
 
 <HPModal
   isOpen={showHPModal}
@@ -605,6 +630,7 @@
   levels={partyLevels}
   onAddCreatures={handleAddCreatures}
   onAddCharacters={handleAddCharacters}
+  onAskInitiative={(chosen) => askInitiative(encounter!.id, chosen)}
   onClose={() => (showAddCombatantModal = false)}
 />
 

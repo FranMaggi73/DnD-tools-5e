@@ -29,10 +29,11 @@
     levels?: number[];
     onAddCreatures?: (entry: any) => Promise<void>;
     onAddCharacters?: (entries: { character: Character; initiative: number }[]) => Promise<void>;
+    onAskInitiative?: (chosen: Character[]) => Promise<void>;
     onClose?: () => void;
   }
 
-  let { isOpen = false, players = [], inCombat = 0, creatures = [], levels = [], onAddCreatures, onAddCharacters, onClose }: Props = $props();
+  let { isOpen = false, players = [], inCombat = 0, creatures = [], levels = [], onAddCreatures, onAddCharacters, onAskInitiative, onClose }: Props = $props();
 
   let activeTab = $state<'player' | 'monster'>('player');
   let saving = $state(false);
@@ -280,8 +281,11 @@
       <div id="player-panel" role="tabpanel">
         {#if players.length}
           <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-            <p class="flex-1 min-w-48">Escribí la iniciativa que sacó cada uno, o tirá por ellos.</p>
-            <button type="button" class="btn" disabled={!chosen.length} onclick={() => chosen.forEach(rollFor)}><Icon name="d20" />Tirar por todos</button>
+            <p class="flex-1 min-w-48">Escribí la iniciativa que sacó cada uno, tirá por ellos o pediles que tiren desde su pantalla.</p>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" class="btn" disabled={!chosen.length || saving} onclick={() => submit(() => onAskInitiative?.(chosen))}><Icon name="users" />Que tire cada uno</button>
+              <button type="button" class="btn" disabled={!chosen.length || saving} onclick={() => chosen.forEach(rollFor)}><Icon name="d20" />Tirar por todos</button>
+            </div>
           </div>
           <ul>
             {#each players as player (player.id)}

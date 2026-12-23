@@ -8,6 +8,7 @@
   import { activityAuthor, type ActivityEntry } from '$lib/rules/tablePlay';
   import { isRollMessage, ROLL_PREFIX } from '$lib/rules/dice';
   import { dice, roll, setAudience, setupDice, type Audience } from '$lib/stores/dice.svelte';
+  import { rollRequests } from '$lib/stores/rollRequests.svelte';
   import type { CampaignMember } from '$lib/types';
   import Icon from './Icon.svelte';
   interface Props {
@@ -151,6 +152,7 @@
       <button class="btn-ink" disabled={!formula.trim()}>Tirar</button>
     </form>
     {#if dice.error}<p role="alert" class="font-bold text-[#96231d]">{dice.error}</p>{/if}
+    {#if role === 'dm'}<button type="button" class="btn-quiet" onclick={() => { dice.open = false; rollRequests.asking = {}; }}><Icon name="users" />Pedirle una tirada al grupo</button>{/if}
     <div>
       <p id="dice-audience" class="mb-1 font-bold">Quién ve mis tiradas</p>
       <div class="grid gap-1 {audiences.length === 3 ? 'grid-cols-3' : 'grid-cols-2'}" role="group" aria-labelledby="dice-audience">

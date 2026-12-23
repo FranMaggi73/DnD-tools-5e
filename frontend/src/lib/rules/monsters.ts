@@ -1,5 +1,5 @@
 import { DAMAGE_TYPES, type DamageType } from './2024';
-import type { Monster } from '$lib/types';
+import { getAbilityModifier, type AbilityKey, type Monster } from '$lib/types';
 
 /**
  * Bono de iniciativa de las criaturas de 2024 que suman algo más que su Destreza (SRD 5.2, vía Open5e).
@@ -122,6 +122,12 @@ export function monsterInitiative(monster: Pick<Monster, 'slug' | 'dexterity' | 
   if (Number.isInteger(monster.initiative_bonus)) return monster.initiative_bonus!;
   const known = monster.slug.startsWith('srd-2024_') ? INITIATIVE_2024[monster.slug.slice('srd-2024_'.length)] : undefined;
   return known ?? Math.floor((monster.dexterity - 10) / 2);
+}
+
+/** El bono de una salvación: el que dice su ficha o, si no lo dice, el de la característica. */
+export function monsterSave(monster: Monster, ability: AbilityKey): number {
+  const bonus = monster[`${ability}_save` as keyof Monster];
+  return typeof bonus === 'number' ? bonus : getAbilityModifier(monster[ability]);
 }
 
 export interface Defenses { resistances: DamageType[]; vulnerabilities: DamageType[]; immunities: DamageType[] }
