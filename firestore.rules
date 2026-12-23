@@ -275,11 +275,15 @@ service cloud.firestore {
   function validCombatExtras(d) {
    return d.get('reactionUsed',false) is bool && integer(d.get('legendaryMax',0),0,10) && integer(d.get('legendaryUsed',0),0,d.get('legendaryMax',0)) && text(d.get('cr',''),0,3);
   }
+  // Una invocación pelea del lado de un personaje, y quien la trajo puede ver su ficha.
+  function validAlly(d) {
+   return !('allyId' in d) && !('allyName' in d) || (d.type == 'creature' && text(d.allyId,1,200) && text(d.allyName,1,100));
+  }
   function validCombatant(d) {
-   return d.keys().hasOnly(['id', 'encounterId', 'type', 'characterId', 'name', 'initiative', 'maxHp', 'currentHp', 'armorClass', 'conditions', 'imageUrl', 'isNpc', 'creatureSource', 'temporaryHp', 'deathSaves', 'createdAt', 'rules', 'characterInstanceId', 'monsterSlug', 'hidden','hideStats','notes','initiativeBonus','reactionUsed','legendaryMax','legendaryUsed','cr']) && validCombatExtras(d) &&
+   return d.keys().hasOnly(['id', 'encounterId', 'type', 'characterId', 'name', 'initiative', 'maxHp', 'currentHp', 'armorClass', 'conditions', 'imageUrl', 'isNpc', 'creatureSource', 'temporaryHp', 'deathSaves', 'createdAt', 'rules', 'characterInstanceId', 'monsterSlug', 'allyId', 'allyName', 'hidden','hideStats','notes','initiativeBonus','reactionUsed','legendaryMax','legendaryUsed','cr']) && validCombatExtras(d) &&
     d.get('hidden',false) is bool && d.get('hideStats',false) is bool && text(d.get('notes',''),0,4000) && integer(d.get('initiativeBonus',0),-30,30) && health(d) && (!('rules' in d) || validRules(d.rules, d.currentHp)) && text(d.name, 1, 100) && d.type in ['character', 'creature'] && d.isNpc is bool &&
     text(d.imageUrl, 0, 2000) && text(d.creatureSource, 0, 100) && d.createdAt is timestamp && text(d.get('characterInstanceId', ''), 0, 200) &&
-    text(d.get('monsterSlug',''),0,200) && (d.get('monsterSlug','') == '' || d.monsterSlug.matches('[A-Za-z0-9_-]+'));
+    text(d.get('monsterSlug',''),0,200) && (d.get('monsterSlug','') == '' || d.monsterSlug.matches('[A-Za-z0-9_-]+')) && validAlly(d);
   }
   function validCombatantUpdate() {
    let d = request.resource.data;
@@ -333,7 +337,8 @@ service cloud.firestore {
    allow delete: if activeEncounterDM(resource.data.encounterId) && rosterChanged(resource.data.encounterId);
   }
   function validPublicCombatant(d,id) {
-   return d.keys().hasOnly(['id','encounterId','name','initiative','characterId','type','conditions','currentHp','maxHp','armorClass','state']) && d.get('state','healthy') in ['healthy','hurt','bloodied','down','unconscious','stable','dead'] &&
+   return d.keys().hasOnly(['id','encounterId','name','initiative','characterId','type','conditions','currentHp','maxHp','armorClass','state','allyId','allyName','monsterSlug']) && d.get('state','healthy') in ['healthy','hurt','bloodied','down','unconscious','stable','dead'] &&
+    validAlly(d) && (!('monsterSlug' in d) || ('allyId' in d && text(d.monsterSlug,0,200))) &&
     d.id == id && text(d.name,1,100) && integer(d.initiative,-100,100) && d.type in ['character','creature'] && text(d.characterId,0,200) && d.conditions is list && d.conditions.size() <= 14 &&
     (d.currentHp == null || integer(d.currentHp,0,9999)) && (d.maxHp == null || integer(d.maxHp,1,9999)) && (d.armorClass == null || integer(d.armorClass,1,99));
   }
@@ -348,7 +353,7 @@ service cloud.firestore {
    allow create: if encounterWriteDM(request.resource.data.encounterId) && validPublicCombatant(request.resource.data,id);
    allow update: if (encounterDM(resource.data.encounterId) && request.resource.data.encounterId == resource.data.encounterId && validPublicCombatant(request.resource.data,id)) ||
     ownPublicStep(resource.data, request.resource.data, getAfter(/databases/$(database)/documents/combatants/$(id)).data);
-   allow delete: if (exists(/databases/$(database)/documents/combat_public/$(id)) && encounterDM(resource.data.encounterId)) || encounterDM(exists(/databases/$(database)/documents/combatants/$(id)) ? get(/databases/$(database)/documents/combatants/$(id)).data.encounterId : getAfter(/databases/$(database)/documents/combatants/$(id)).data.encounterId);
+   allow delete: if (resource != null && encounterDM(resource.data.encounterId)) || encounterDM(exists(/databases/$(database)/documents/combatants/$(id)) ? get(/databases/$(database)/documents/combatants/$(id)).data.encounterId : getAfter(/databases/$(database)/documents/combatants/$(id)).data.encounterId);
   }
   function validNote(d) {
    return d.keys().hasOnly(['id', 'campaignId', 'authorId', 'authorName', 'title', 'content', 'isShared', 'category', 'tags', 'createdAt', 'updatedAt', 'recipientId', 'recipientName']) &&
@@ -440,8 +445,11 @@ service cloud.firestore {
   // Las criaturas que inventa un DM: son suyas y no de una campaña. Nadie más las lee.
   match /dm_creatures/{id} {
    allow read, delete: if signed() && resource.data.userId == request.auth.uid;
+   // La que se usa como invocación la abre quien la invocó, que conoce su dirección. Nadie más puede listarlas.
+   allow get: if signed() && resource.data.get('shared',false) == true;
    allow create, update: if signed() && request.resource.data.userId == request.auth.uid && (resource == null || resource.data.userId == request.auth.uid) &&
-    request.resource.data.keys().hasOnly(['id','userId','name','creatureJson','updatedAt']) && request.resource.data.id == id &&
+    request.resource.data.get('shared',false) is bool &&
+    request.resource.data.keys().hasOnly(['id','userId','name','creatureJson','updatedAt','shared']) && request.resource.data.id == id &&
     text(request.resource.data.name,1,100) && text(request.resource.data.creatureJson,2,60000) && request.resource.data.updatedAt == request.time;
   }
   function validWeapon(w) {

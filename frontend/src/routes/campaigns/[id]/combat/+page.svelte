@@ -17,6 +17,7 @@
   import { fromDoc } from '$lib/api/firestore';
   import type { Campaign, Encounter, EncounterTurn, Combatant, Character } from '$lib/types';
   import CombatantCard from '$lib/components/CombatantCard.svelte';
+  import SummonModal from '$lib/components/SummonModal.svelte';
   import TurnBar from '$lib/components/TurnBar.svelte';
   import Dialog from '$lib/components/Dialog.svelte';
   import EncounterDifficulty from '$lib/components/EncounterDifficulty.svelte';
@@ -58,6 +59,8 @@
   let error = $state('');
   let processing = $state(false);
   let publicCombatants = $state<PublicCombatant[]>([]);
+  let summonId = $state('');
+  let summon = $derived(publicCombatants.find((fighter) => fighter.id === summonId));
   let charactersUnsubscribe: (() => void) | null = null;
   let visibilityCombatant = $state<Combatant | null>(null);
   let activityOpen = $state(false);
@@ -259,6 +262,7 @@
   }
   async function handleAddCharacters(entries: { character: Character; initiative: number }[]) {
     if (!encounter) return;
+    const undo = { id: api.newUndoId(), label: entries.length === 1 ? `sumar a ${entries[0].character.name}` : `sumar a ${entries.length} personajes` };
     for (const { character, initiative } of entries) {
       await api.addCombatant(encounter.id, {
         type: 'character',
@@ -268,6 +272,7 @@
         armorClass: character.armorClass,
         initiative,
         isNpc: false,
+        undo,
       });
     }
   }
@@ -323,7 +328,8 @@
     const fighter = combatants.find((entry) => isLinkedCharacter(entry, character));
     return fighter ? characterInCombat(character, fighter) : character;
   }));
-  let creatures = $derived(combatants.filter((fighter) => fighter.type === 'creature'));
+  let creatures = $derived(combatants.filter((fighter) => fighter.type === 'creature' && !fighter.allyId));
+  let summoners = $derived(characters.map(({ id, name }) => ({ id, name, initiative: combatants.find((fighter) => fighter.characterId === id)?.initiative ?? null })));
   const changeInitiative = (combatant: Combatant, initiative: number) => run(() => api.updateCombatant(combatant.id, { initiative }));
   function restartTurns() {
     if (!encounter || !confirm('¿Volver a la ronda 1, desde la iniciativa más alta? La vida y las condiciones no cambian.')) return;
@@ -431,7 +437,9 @@
   let round = $derived((isDM && turn?.round) || encounter?.round || 1);
   let title = $derived((isDM && turn?.title) || encounter?.name || '');
   // El DM también puede tener personaje, pero el aviso de turno es para los jugadores.
-  let myTurn = $derived(!isDM && !!myCharacter && !!currentTurnCombatant && currentTurnCombatant.characterId === myCharacter.id);
+  let ownTurn = $derived(!isDM && !!myCharacter && currentTurnCombatant?.characterId === myCharacter.id);
+  let summonTurn = $derived(!isDM && !!myCharacter && currentTurnCombatant?.allyId === myCharacter.id);
+  let myTurn = $derived(ownTurn || summonTurn);
   $effect(() => {
     headerTitle.set(myTurn ? '¡Es tu turno!' : 'Combate');
   });
@@ -511,6 +519,7 @@
               current={currentTurnCombatant?.name || ''}
               next={nextCombatant?.name || ''}
               mine={myTurn}
+              summoned={summonTurn}
               mineNext={!isDM && !!myCharacter && nextCombatant?.characterId === myCharacter.id}
               turnKey={`${round}-${turnId}`}
               note={isDM && (currentTurnCombatant as Combatant | null)?.hidden ? 'Turno oculto: los jugadores siguen viendo el anterior.' : ''}
@@ -520,17 +529,17 @@
             />
           {/if}
 
-          {#if isDM && combatants.length}
+          {#if isDM && (combatants.length || undoStep)}
             <div class="tools">
-              <button type="button" class="btn-quiet" onclick={() => { error = ''; showGroupHealth = true; }}><Icon name="heart" />Daño a varios</button>
-              <button type="button" class="btn-quiet" onclick={() => (rollRequests.asking = {})}><Icon name="d20" />Pedir una tirada</button>
+              {#if combatants.length}<button type="button" class="btn-quiet" onclick={() => { error = ''; showGroupHealth = true; }}><Icon name="heart" />Daño a varios</button>
+              <button type="button" class="btn-quiet" onclick={() => (rollRequests.asking = {})}><Icon name="d20" />Pedir una tirada</button>{/if}
               {#if characters.length}<button type="button" class="btn-quiet" onclick={() => (showParty = true)}><Icon name="users" />Ver al grupo</button>{/if}
               {#if undoStep}<button type="button" class="btn-quiet min-w-0" disabled={processing} onclick={undo}><Icon name="undo" /><span class="min-w-0 break-words text-left">Deshacer: {undoStep.label}</span></button>{/if}
             </div>
           {/if}
 
           {#if !isDM && myCharacter && myFighter}
-            <OwnSaves character={myCharacter} fighterId={myFighter.id} {round} canRollDeath={myTurn || !myFighter.name} />
+            <OwnSaves character={myCharacter} fighterId={myFighter.id} {round} canRollDeath={ownTurn || !myFighter.name} />
           {/if}
 
           <!-- COMBATIENTES -->
@@ -539,7 +548,8 @@
                   {fighter}
                   current={fighter.id === encounter.activeCombatantId}
                   canViewSheet={!!myCharacter && fighter.characterId === myCharacter.id}
-                  onViewSheet={() => (showOwnSheet = true)}
+                  summoned={!!myCharacter && fighter.allyId === myCharacter.id}
+                  onViewSheet={() => (fighter.allyId ? (summonId = fighter.id) : (showOwnSheet = true))}
                 />{/each}{#if !publicCombatants.length}<li class="p-4">
                   No hay combatientes visibles. El DM puede abrir Combate para actualizar la vista compartida.
                 </li>{/if}
@@ -645,12 +655,14 @@
   inCombat={combatants.filter((combatant) => combatant.characterId).length}
   {creatures}
   levels={partyLevels}
+  {summoners}
   onAddCreatures={handleAddCreatures}
   onAddCharacters={handleAddCharacters}
   onAskInitiative={(chosen) => askInitiative(encounter!.id, chosen)}
   onClose={() => (showAddCombatantModal = false)}
 />
 
+{#if summon?.monsterSlug}<SummonModal fighter={summon} onClose={() => (summonId = '')} />{/if}
 {#if showOwnSheet && myCharacter}
   <CharacterPlayModal
     character={myCharacter}

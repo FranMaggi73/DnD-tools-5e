@@ -6,6 +6,8 @@
     next?: string;
     /** El turno actual es del personaje de quien mira. */
     mine?: boolean;
+    /** El turno es de su invocación y no del personaje. */
+    summoned?: boolean;
     mineNext?: boolean;
     turnKey?: string;
     canAdvance?: boolean;
@@ -15,7 +17,7 @@
     onNext?: () => void;
   }
 
-  let { round, current, next = '', mine = false, mineNext = false, turnKey = '', canAdvance = false, busy = false, note = '', onNext }: Props = $props();
+  let { round, current, next = '', mine = false, summoned = false, mineNext = false, turnKey = '', canAdvance = false, busy = false, note = '', onNext }: Props = $props();
 
   // Un aviso por turno propio: vibra en el celular y cambia el título de la pestaña.
   $effect(() => {
@@ -28,7 +30,7 @@
 <div class="turn-bar" class:mine>
   <div class="flex-1 min-w-0" role="status">
     <p class="round">Ronda {round}</p>
-    <p class="who">{mine ? '¡Es tu turno!' : current || 'Empieza el combate'}</p>
+    <p class="who">{mine ? (summoned ? `¡Mové a ${current}!` : '¡Es tu turno!') : current || 'Empieza el combate'}</p>
     {#if note}<p class="next">{note}</p>{/if}
     {#if mineNext}<p class="next font-bold">Preparate: después te toca a vos.</p>
     {:else if next}<p class="next truncate">Sigue {next}</p>{/if}

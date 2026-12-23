@@ -164,7 +164,8 @@ describe('Los pasos del DM', () => {
     expect(await step.run()).toEqual([]);
     expect((await api.getCombatants(encounter.id)).every((fighter) => fighter.currentHp === fighter.maxHp)).toBe(true);
     for (const [uid] of players) expect((await raw(`characters/${heroes[uid].id}`)).currentHp).toBe(10);
-    expect((await undo(encounter.id)).label).toBeUndefined();
+    // Lo que queda por deshacer es lo anterior: haber sumado a los goblins.
+    expect((await undo(encounter.id)).label).toBe('sumar 12 × Goblin');
   }, 30000);
   test('group damage respects each one’s defenses and waits for a pending save', async () => {
     const { c, heroes } = await table();

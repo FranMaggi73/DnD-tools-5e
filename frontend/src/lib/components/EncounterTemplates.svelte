@@ -27,6 +27,8 @@
       (cause) => (error = cause.message),
     ),
   );
+  // Las invocaciones son de un personaje: no forman parte del encuentro que se guarda.
+  let enemies = $derived(combatants.filter((c) => c.type === 'creature' && !c.allyId));
   async function save() {
     if (busy) return;
     busy = true;
@@ -35,7 +37,7 @@
       await api.saveEncounterTemplate(
         campaignId,
         name,
-        combatants.filter((c) => c.type === 'creature').map((c) => ({ ...c, initiativeBonus: c.initiativeBonus || 0 })),
+        enemies.map((c) => ({ ...c, initiativeBonus: c.initiativeBonus || 0 })),
       );
       name = '';
     } catch (cause) {
@@ -75,7 +77,7 @@
     {#if encounter}
       <div class="flex flex-wrap items-end gap-2">
         <label class="field min-w-48 flex-1">Guardar las criaturas de este encuentro<input class="input" bind:value={name} minlength="3" maxlength="100" placeholder="Nombre de la plantilla" /></label>
-        <button type="button" class="btn btn-primary" disabled={busy || name.trim().length < 3 || !combatants.some((c) => c.type === 'creature')} onclick={save}>Guardar plantilla</button>
+        <button type="button" class="btn btn-primary" disabled={busy || name.trim().length < 3 || !enemies.length} onclick={save}>Guardar plantilla</button>
       </div>
     {/if}
     {#if rows.length}

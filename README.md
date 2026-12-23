@@ -324,6 +324,17 @@ ataques, salvaciones y defensas. Son suyas y no de una campaña: las usa en toda
 dirige y salen primeras al agregar. Los textos se pueden escribir en castellano: la app
 entiende «+5 para impactar» y «resistencia al fuego» para tirar y para aplicar el daño.
 
+Quien se transforma en una bestia, por Forma salvaje o por un conjuro como Polymorph, la
+elige del catálogo y la ficha pasa a usar sus números: CA, velocidad, características,
+salvaciones, habilidades y ataques. La ficha propia no se modifica y vuelve con un botón.
+Con las reglas de 2024 el druida conserva su vida y gana vida temporal; con las de 2014, y
+con Polymorph, la vida temporal es la de la bestia y al terminarse la app avisa que vuelve
+a su forma. Los límites por nivel se avisan y no se imponen.
+
+Una criatura puede entrar como invocación de un personaje: actúa justo después de él, se
+mueve con él si le cambia la iniciativa, y quien la trajo abre su ficha y tira sus ataques.
+La vida la lleva el DM. No cuenta para la dificultad ni entra en las plantillas.
+
 El DM le puede pedir una tirada al grupo: una salvación o una prueba. A cada jugador le
 aparece el botón, con su bono ya sumado, y contesta una sola vez. La dificultad la ve
 solo el DM, salvo que la muestre. Con los resultados se reparte el daño: entero, la mitad
@@ -336,9 +347,9 @@ El DM también puede:
   conjuros y una habilidad a elección;
 - aplicar daño o curación a varios a la vez, entero o la mitad para quien superó la
   salvación; las resistencias de cada uno se tienen en cuenta;
-- deshacer los últimos cambios de vida, condiciones, CA, reacciones y turnos. Si
-  alguien cambió después lo mismo, la app no lo pisa y lo avisa. No se deshacen los
-  cambios de iniciativa ni sumar o quitar participantes;
+- deshacer los últimos diez pasos: vida, condiciones, CA, reacciones, turnos, iniciativa,
+  y también sumar o sacar participantes. Quien vuelve lo hace con todo lo que tenía. Si
+  alguien cambió después lo mismo, la app no lo pisa y lo avisa;
 - cambiar la CA de una criatura, marcar su reacción y sus acciones legendarias, que
   vuelven solas cuando le toca el turno;
 - ver la dificultad del encuentro según el nivel del grupo, con el presupuesto de
@@ -396,9 +407,10 @@ también los subfiltros; el importador los regenera desde datos estructurados.
 - Las notas personales solo las ve su autor. Las que el DM manda a un jugador las ven
   ellos dos. Las compartidas son visibles para los
   miembros y solo el DM puede crearlas o compartirlas. Se pueden guardar textos vacíos.
-- Solo el DM administra encuentros y combatientes, con una excepción: el dueño de un
+- Solo el DM administra encuentros y combatientes, con dos excepciones. El dueño de un
   personaje puede guardar su propia salvación de muerte o de concentración, y las reglas
-  comprueban que el cambio corresponda a una sola tirada. El origen de una condición
+  comprueban que el cambio corresponda a una sola tirada. También puede transformarse o
+  volver, que cambia solo su CA y su vida temporal, y tiene que quedar igual en su ficha. El origen de una condición
   queda solo en el combatiente, que lee el DM. Los cambios de HP, condiciones,
   HP temporales y salvaciones se guardan junto con el personaje en una transacción.
 - Hay hasta tres campañas activas por DM, mediante slots cuya asignación verifican
@@ -421,7 +433,8 @@ también los subfiltros; el importador los regenera desde datos estructurados.
   `encounter_templates`, `roll_requests`, `roll_secrets`, `roll_answers`, `notes`, `invitations` e `invitation_links`, y finalmente el documento
   de `events`. No hay un proceso automático de limpieza ni copias automáticas.
 - Las criaturas propias están en `dm_creatures`, por DM y no por campaña: purgar una
-  campaña no las toca. El fondo del grupo vive en `inventory_items` y `currencies` con
+  campaña no las toca. Las lee solo su autor, salvo las que usó como invocación de un
+  jugador (`shared`), que se pueden abrir conociendo su dirección pero no listar. El fondo del grupo vive en `inventory_items` y `currencies` con
   `party_<id de la campaña>` como dueño.
 - El límite de 500 objetos es una ayuda de la interfaz, no una cuota de seguridad
   garantizada por las reglas. Las reglas sí validan cantidades, monedas, HP, roles

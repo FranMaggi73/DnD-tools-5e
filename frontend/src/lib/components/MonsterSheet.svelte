@@ -9,14 +9,16 @@
   interface Props {
     monster: Monster;
     // Sin combatiente (biblioteca) se muestran los valores base de la criatura.
-    combatant?: Combatant | null;
+    combatant?: (Pick<Combatant, 'name' | 'currentHp' | 'maxHp' | 'armorClass' | 'initiative'> & Partial<Combatant>) | null;
+    author?: string;
+    large?: boolean;
   }
 
-  let { monster, combatant = null }: Props = $props();
+  let { monster, combatant = null, author: signature = '', large = false }: Props = $props();
   // Las del catálogo están en inglés de punta a punta; las propias, en castellano.
   let own = $derived(isOwn(monster.slug));
   let traits = $derived([own ? CREATURE_SIZES[monster.size] || monster.size : monster.size, `${own ? CREATURE_TYPES[monster.type] || monster.type : monster.type}${monster.subtype ? ` (${monster.subtype})` : ''}`, monster.alignment].filter(Boolean).join(' · '));
-  let author = $derived(combatant?.name || monster.name);
+  let author = $derived(combatant?.name || signature || monster.name);
   let secret = $derived(!!combatant?.hidden);
   // Las habilidades del catálogo vienen en minúscula y con guion bajo: «sleight_of_hand».
   const skillName = (name: string) => skillLabel(name.replace(/_/g, ' ').replace(/\b(?!of\b)[a-z]/g, letter => letter.toUpperCase()));
@@ -37,7 +39,7 @@
   {#each list as { label, short, bonus }, index}{#if index}{' '}{/if}{#if dice.campaignId}<button type="button" class="check" aria-label={`Tirar ${label} (${formatModifier(bonus)})`} onclick={() => rollCheck(label, bonus, { author, secret })}>{short} {formatModifier(bonus)}</button>{:else}{short} {formatModifier(bonus)}{#if index < list.length - 1},{/if}{/if}{:else}—{/each}
 {/snippet}
 
-<div class="space-y-4">
+<div class={['space-y-4', large && 'large']}>
   <div>
     <h3 class="text-xl">{monster.name}</h3>
     <p>{traits}</p>
@@ -76,7 +78,7 @@
         <h3 class="group-title">{section.label}</h3>
         {#if section.label === 'Acciones legendarias' && monster.legendary_desc}<p class="mb-2 whitespace-pre-line">{monster.legendary_desc}</p>{/if}
         {#each section.entries as action}
-          <article class="border-t border-ink/20 py-2.5"><h4>{action.name}</h4><p class="whitespace-pre-line leading-relaxed"><RollText text={action.desc} label={action.name} {author} {secret} /></p></article>
+          <article class="border-t border-ink/20 py-2.5"><h4>{action.name}</h4><p class="whitespace-pre-line leading-relaxed"><RollText text={action.desc} label={action.name} {author} {secret} {large} /></p></article>
         {/each}
       </section>
     {/if}
@@ -87,6 +89,7 @@
 
 <style>
   .check { padding: 0.1875rem 0.5rem; margin-block: 0.125rem; border: 1px solid var(--rule-strong); border-radius: 0.5rem; background: var(--parchment-light); font-weight: 700; white-space: nowrap; }
+  .large .check { min-height: 2.75rem; }
   .abilities { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.375rem; }
   .ability { padding: 0.375rem 0.25rem; text-align: center; line-height: 1.2; }
   button.ability { border: 1px solid var(--rule-strong); border-radius: 0.5rem; background: var(--parchment-light); }

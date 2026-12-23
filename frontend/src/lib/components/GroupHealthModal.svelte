@@ -78,7 +78,7 @@
       </div>
     {/if}
     <div class="flex flex-wrap gap-2">
-      <button type="button" class="btn btn-xs" onclick={() => setAll((fighter) => fighter.type === 'creature', 'full')}>Todas las criaturas</button>
+      <button type="button" class="btn btn-xs" onclick={() => setAll((fighter) => fighter.type === 'creature' && !fighter.allyId, 'full')}>Todas las criaturas</button>
       <button type="button" class="btn btn-xs" onclick={() => setAll((fighter) => fighter.type !== 'creature', 'full')}>Todo el grupo</button>
       <button type="button" class="btn btn-xs" disabled={!chosen.length} onclick={() => (shares = {})}>Nadie</button>
     </div>

@@ -1,4 +1,4 @@
-import { collection, deleteDoc, doc, serverTimestamp, setDoc } from 'firebase/firestore';
+import { collection, deleteDoc, doc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
 import { db } from '$lib/firebase';
 import { encodeCreature, isOwn, ownId, ownSlug, readCreature } from '$lib/rules/creatures';
 import type { Monster } from '$lib/types';
@@ -18,8 +18,12 @@ export const creaturesApi = {
   async saveCreature(creature: unknown, slug = ''): Promise<string> {
     const { uid } = currentUser();
     const ref = slug ? doc(db, 'dm_creatures', ownId(slug)) : doc(collection(db, 'dm_creatures'));
-    await setDoc(ref, { id: ref.id, userId: uid, ...encodeCreature(creature), updatedAt: serverTimestamp() });
+    await setDoc(ref, { id: ref.id, userId: uid, ...encodeCreature(creature), updatedAt: serverTimestamp() }, { merge: true });
     return ownSlug(ref.id);
+  },
+  /** Deja que quien la invocó abra su ficha. Las demás siguen siendo solo del DM. */
+  async shareCreature(slug: string) {
+    await updateDoc(doc(db, 'dm_creatures', ownId(slug)), { shared: true, updatedAt: serverTimestamp() });
   },
   async deleteCreature(slug: string) {
     await deleteDoc(doc(db, 'dm_creatures', ownId(slug)));

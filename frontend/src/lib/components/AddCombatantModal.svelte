@@ -30,13 +30,15 @@
     /** Las criaturas que ya pelean y los niveles del grupo, para calcular la dificultad. */
     creatures?: { name: string; cr?: string; monsterSlug?: string }[];
     levels?: number[];
+    /** Los personajes que pueden tener una invocación y, si ya pelean, su iniciativa. */
+    summoners?: { id: string; name: string; initiative: number | null }[];
     onAddCreatures?: (entry: any) => Promise<void>;
     onAddCharacters?: (entries: { character: Character; initiative: number }[]) => Promise<void>;
     onAskInitiative?: (chosen: Character[]) => Promise<void>;
     onClose?: () => void;
   }
 
-  let { isOpen = false, players = [], inCombat = 0, creatures = [], levels = [], onAddCreatures, onAddCharacters, onAskInitiative, onClose }: Props = $props();
+  let { isOpen = false, players = [], inCombat = 0, creatures = [], levels = [], summoners = [], onAddCreatures, onAddCharacters, onAskInitiative, onClose }: Props = $props();
 
   let activeTab = $state<'player' | 'monster'>('player');
   let saving = $state(false);
@@ -71,6 +73,11 @@
   // Los jugadores no conocen estos números: mostrarlos es una decisión del DM.
   let hideStats = $state(true);
   let hidden = $state(false);
+  /** El personaje que la invocó, si pelea del lado del grupo. */
+  let allyId = $state('');
+  let followAlly = $state(true);
+  let ally = $derived(summoners.find((entry) => entry.id === allyId));
+  let following = $derived(!!ally && ally.initiative !== null && followAlly);
   let searchQuery = $state('');
   let suggestions = $state<MonsterSummary[]>([]);
   let selectedMonster = $state.raw<Monster | null>(null);
@@ -234,6 +241,7 @@
       size,
       alignment,
       isNpc: true,
+      ...(ally ? { allyId: ally.id, allyName: ally.name, followAlly: following } : {}),
     };
     submit(async () => {
       if (!selectedMonster && keep) {
@@ -252,6 +260,8 @@
     initiativeBonus = 0;
     hideStats = true;
     hidden = false;
+    allyId = '';
+    followAlly = true;
     selectedMonster = null;
     keep = false;
     searchQuery = '';
@@ -376,7 +386,7 @@
             {#if validationErrors.armorClass}<span class="field-error">{validationErrors.armorClass}</span>{/if}
           </label>
           <label class="field">Cantidad<input aria-label="Cantidad de criaturas" class="input" type="number" inputmode="numeric" min="1" max="20" bind:value={count} /></label>
-          {#if rollInitiative}<label class="field">Bono de iniciativa
+          {#if following}<!-- Actúa con quien la trajo. -->{:else if rollInitiative}<label class="field">Bono de iniciativa
             <input type="number" min="-30" max="30" bind:value={initiativeBonus} class="input" aria-invalid={!validBonus} />
             {#if !validBonus}<span class="field-error">Entre −30 y 30.</span>{/if}
           </label>{:else}<label class="field">Iniciativa
@@ -386,10 +396,16 @@
           <label class="field">Desafío<select class="select" bind:value={cr}><option value="">Sin dato</option>{#each CHALLENGES as value}<option {value}>{value}</option>{/each}</select></label>
           <label class="field">Legendarias<input aria-label="Acciones legendarias por ronda" class="input" type="number" inputmode="numeric" min="0" max="10" bind:value={legendaryMax} /></label>
         </div>
-        {#if name.trim() && cr}<EncounterDifficulty {levels} creatures={[...creatures, ...Array.from({ length: Math.min(20, Math.max(1, count || 1)) }, () => ({ name, cr }))]} />{/if}
+        {#if name.trim() && cr && !ally}<EncounterDifficulty {levels} creatures={[...creatures, ...Array.from({ length: Math.min(20, Math.max(1, count || 1)) }, () => ({ name, cr }))]} />{/if}
+        {#if summoners.length}
+          <label class="field">De qué lado pelea<select class="select" bind:value={allyId} onchange={() => (hideStats = !allyId)}><option value="">Es del DM</option>{#each summoners as entry (entry.id)}<option value={entry.id}>Invocación de {entry.name}</option>{/each}</select>
+            {#if ally}<small>{ally.name} va a poder abrir su ficha y tirar sus ataques. La vida la llevás vos.</small>{/if}
+          </label>
+        {/if}
         <div class="space-y-3">
+          {#if ally && ally.initiative !== null}<label class="flex items-center gap-2.5"><input class="checkbox" type="checkbox" bind:checked={followAlly} />Actúa justo después de {ally.name}</label>{/if}
           {#if !selectedMonster && name.trim()}<label class="flex items-start gap-2.5"><input class="checkbox" type="checkbox" bind:checked={keep} /><span>Guardarla en tus criaturas<span class="block text-ink-soft">Para usarla de nuevo y completarle los ataques después.</span></span></label>{/if}
-          <label class="flex items-center gap-2.5"><input class="checkbox" type="checkbox" bind:checked={rollInitiative} />{count > 1 ? 'Tirar su iniciativa, una sola para todas' : 'Tirar su iniciativa'}</label>
+          {#if !following}<label class="flex items-center gap-2.5"><input class="checkbox" type="checkbox" bind:checked={rollInitiative} />{count > 1 ? 'Tirar su iniciativa, una sola para todas' : 'Tirar su iniciativa'}</label>{/if}
           <label class="flex items-center gap-2.5"><input class="checkbox" type="checkbox" bind:checked={hidden} />Ocultar al grupo</label>
           <label class="flex items-start gap-2.5"><input class="checkbox" type="checkbox" bind:checked={hideStats} /><span>Reservar la vida y la CA<span class="block text-ink-soft">{hideStats ? 'Los jugadores ven solo si está herido, malherido o caído.' : 'Los jugadores van a ver los números.'}</span></span></label>
         </div>

@@ -198,6 +198,9 @@ export interface Combatant {
   /** Valor de desafío de una criatura: «1/4», «5». */
   cr?: string;
   monsterSlug?: string;
+  /** El personaje que la invocó, si es una invocación. */
+  allyId?: string;
+  allyName?: string;
   characterInstanceId?: string;
   rules: CharacterRules;
   id: string;

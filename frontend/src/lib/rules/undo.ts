@@ -1,4 +1,4 @@
-import type { Combatant, EncounterTurn } from '$lib/types';
+import type { Character, Combatant, EncounterTurn } from '$lib/types';
 import { conditionLabel, encodeRules, normalizeRules, type HealthAction, type HealthState } from './2024';
 
 // Los últimos pasos del DM en el combate, para poder volver atrás. Se guardan con el turno, que solo lee el DM.
@@ -8,7 +8,10 @@ const MAX_LENGTH = 60000;
 /** Por cada dato que cambió, cómo estaba y cómo quedó. */
 export interface UndoChange { id: string; name: string; fields: Record<string, [unknown, unknown]> }
 type TurnPoint = Pick<EncounterTurn, 'round' | 'activeCombatantId' | 'started'>;
-export interface UndoStep { id: string; label: string; fighters: UndoChange[]; turn?: [TurnPoint, TurnPoint] }
+/** Quiénes entraron, quiénes salieron, con todo lo que tenían, y a quiénes se les cambió la iniciativa. */
+export interface RosterChange { order?: { id: string; name: string; was: number; is: number }[]; added?: { id: string; name: string }[]; removed?: Combatant[] }
+export interface UndoStep { id: string; label: string; fighters: UndoChange[]; turn?: [TurnPoint, TurnPoint]; roster?: RosterChange }
+export const turnPoint = ({ round, activeCombatantId, started }: EncounterTurn): TurnPoint => ({ round, activeCombatantId, started });
 export type Tracked = HealthState & Pick<Combatant, 'armorClass' | 'reactionUsed' | 'legendaryUsed'>;
 
 const RULES = ['lifeState', 'exhaustion', 'heroicInspiration', 'concentration', 'concentrationSaveDC', 'effects'] as const;
@@ -48,6 +51,20 @@ export function revert(current: Combatant, change: UndoChange): (Tracked & Comba
   return { ...next, rules: normalizeRules({ ...next, rules }) };
 }
 
+/** Cómo se guarda quien sale del combate, para poder devolverlo entero. */
+export const leaving = (fighter: Combatant): Combatant => ({ ...fighter, rules: encodeRules(fighter.rules) as unknown as Combatant['rules'] });
+/** Cómo vuelve. Un personaje trae lo que diga su ficha ahora, porque afuera puede haber cambiado; null si ya no es el mismo. */
+export function returning(saved: Combatant, character: Character | null): Combatant | null {
+  const rules = normalizeRules(saved);
+  if (!saved.characterId) return { ...saved, rules };
+  if (!character || (saved.characterInstanceId && saved.characterInstanceId !== (character.instanceId || character.createdAt))) return null;
+  const { name, maxHp, currentHp, temporaryHp, conditions, deathSaves } = character;
+  // El origen de cada efecto se guarda solo en el combate: la ficha la lee el jugador.
+  const sources = new Map(rules.effects.map((effect) => [effect.id, effect.source]));
+  const own = normalizeRules(character);
+  return { ...saved, name, maxHp, currentHp, temporaryHp, conditions, deathSaves, rules: { ...own, effects: own.effects.map((effect) => ({ ...effect, source: sources.get(effect.id) || '' })) } };
+}
+
 export function readUndo(json = '[]'): UndoStep[] {
   try {
     const steps = JSON.parse(json);
@@ -58,10 +75,16 @@ export function readUndo(json = '[]'): UndoStep[] {
 export function pushUndo(json: string | undefined, step: Omit<UndoStep, 'fighters'> & { fighters: (UndoChange | null)[] }): string {
   const steps = readUndo(json);
   const fighters = step.fighters.filter((change): change is UndoChange => !!change);
-  if (!fighters.length && !step.turn) return JSON.stringify(steps);
+  if (!fighters.length && !step.turn && !step.roster) return JSON.stringify(steps);
   const last = steps.at(-1);
-  if (last?.id === step.id) last.fighters.push(...fighters);
-  else steps.push({ ...step, fighters });
+  if (last?.id === step.id) {
+    last.fighters.push(...fighters);
+    if (step.roster) {
+      const { order = [], added = [], removed = [] } = last.roster || {};
+      last.roster = { order: [...order, ...step.roster.order || []], added: [...added, ...step.roster.added || []], removed: [...removed, ...step.roster.removed || []] };
+    }
+    if (step.turn) last.turn = [last.turn?.[0] || step.turn[0], step.turn[1]];
+  } else steps.push({ ...step, fighters });
   while (steps.length > MAX_STEPS || (steps.length > 1 && JSON.stringify(steps).length > MAX_LENGTH)) steps.shift();
   const text = JSON.stringify(steps);
   return text.length > MAX_LENGTH ? '[]' : text;

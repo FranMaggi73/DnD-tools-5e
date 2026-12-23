@@ -33,7 +33,7 @@
       {#if beast[key]?.length}
         <h4 class="mt-3 font-bold text-ink-soft">{label}</h4>
         {#each beast[key] || [] as entry}
-          <article class="border-t border-ink/20 py-2"><strong>{entry.name}</strong><p class="whitespace-pre-line leading-relaxed"><RollText text={entry.desc} label={entry.name} author={character.name} {critical} /></p></article>
+          <article class="border-t border-ink/20 py-2"><strong>{entry.name}</strong><p class="whitespace-pre-line leading-relaxed"><RollText text={entry.desc} label={entry.name} author={character.name} {critical} large /></p></article>
         {/each}
       {/if}
     {/each}

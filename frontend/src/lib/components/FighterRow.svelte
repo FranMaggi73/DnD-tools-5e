@@ -8,6 +8,8 @@
     hero: boolean;
     current?: boolean;
     mine?: boolean;
+    /** Quién la invocó. */
+    ally?: string;
     initiative: number;
     /** Sin valor, el DM reservó las estadísticas. */
     armorClass?: number | null;
@@ -31,7 +33,7 @@
     extra?: Snippet;
   }
 
-  let { id, name, hero, current = false, mine = false, initiative, armorClass = null, currentHp = null, maxHp = null, temporaryHp = 0, status = '', down = false, dead = false, hidden = false, onOpen, onLife, lifeOpen = false, meta, chips, actions, menu, extra }: Props = $props();
+  let { id, name, hero, current = false, mine = false, ally = '', initiative, armorClass = null, currentHp = null, maxHp = null, temporaryHp = 0, status = '', down = false, dead = false, hidden = false, onOpen, onLife, lifeOpen = false, meta, chips, actions, menu, extra }: Props = $props();
 
   // «Goblin 3» muestra su número: es lo que distingue a las criaturas iguales.
   let seal = $derived(name.match(/\s(\d{1,3})$/)?.[1] || [...name.trim()][0]?.toUpperCase() || '?');
@@ -48,7 +50,7 @@
       {#if mine}<span class="mine">Vos</span>{/if}
     </h3>
     {#if meta}{@render meta()}{:else}
-      <p class="meta"><span>Iniciativa <b>{initiative}</b></span>{#if armorClass !== null}<span>CA <b>{armorClass}</b></span>{/if}</p>
+      <p class="meta"><span>Iniciativa <b>{initiative}</b></span>{#if armorClass !== null}<span>CA <b>{armorClass}</b></span>{/if}{#if ally}<span>Invocación de {ally}</span>{/if}</p>
     {/if}
   </div>
 

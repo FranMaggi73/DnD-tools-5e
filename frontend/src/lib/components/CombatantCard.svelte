@@ -42,7 +42,7 @@
   let validInitiative = $derived(Number.isInteger(initiative) && Math.abs(initiative!) <= 100);
   let creature = $derived(combatant.type === 'creature');
   // En una criatura lo habitual es reservar los números: se avisa lo contrario.
-  let exposed = $derived(creature && !combatant.hidden && !combatant.hideStats);
+  let exposed = $derived(creature && !combatant.allyId && !combatant.hidden && !combatant.hideStats);
   // El daño rápido va sin tipo: el aviso recuerda que hay algo que mirar antes de aplicarlo.
   const names = (types: DamageType[]) => types.map((type) => DAMAGE_LABELS[type].toLowerCase()).join(', ');
   let defenses = $derived(
@@ -176,7 +176,8 @@
 <FighterRow
   id={combatant.id}
   name={combatant.name}
-  hero={!combatant.isNpc}
+  hero={!combatant.isNpc || !!combatant.allyId}
+  ally={combatant.allyName}
   current={isCurrentTurn}
   initiative={combatant.initiative}
   armorClass={combatant.armorClass}
