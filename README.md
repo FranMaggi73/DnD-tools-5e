@@ -181,9 +181,10 @@ La vida suma el promedio del dado sobre la que ya tenía la ficha, así no se pi
 los dados tirados ni los ajustes a mano. Los contadores que siguen a la regla cambian
 su máximo al guardar; los que la persona modificó o quitó quedan como estaban.
 
-Las sugerencias incluyen los usos propios de las subclases de 2024 y del SRD de 2014
-(`rules/classResources.ts`). Salen de una wiki de aficionados, dnd2024.wikidot.com, no
-del manual: si algo no coincide con tu libro, vale el libro y el contador se edita.
+Las sugerencias incluyen los usos propios de las subclases de 2024 y de 2014, también
+las de los otros libros oficiales, como el samurái (`rules/classResources.ts`). Salen
+de dos wikis de aficionados, dnd2024.wikidot.com y dnd5e.wikidot.com, no de los
+manuales: si algo no coincide con tu libro, vale el libro y el contador se edita.
 
 ### Armadura puesta
 

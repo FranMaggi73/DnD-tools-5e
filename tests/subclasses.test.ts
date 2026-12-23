@@ -10,7 +10,7 @@ import { createEmptyCharacterForm } from '../frontend/src/lib/types';
 
 const PARENT: Record<string, string> = { artificer: 'ref-efa_class-artificer' };
 const NAMES: Record<string, string> = { artificer: 'Artificer', barbarian: 'Barbarian', bard: 'Bard', cleric: 'Cleric', druid: 'Druid', fighter: 'Fighter', monk: 'Monk', paladin: 'Paladin', ranger: 'Ranger', rogue: 'Rogue', sorcerer: 'Sorcerer', warlock: 'Warlock', wizard: 'Wizard' };
-const parent = (id: string, edition: string) => PARENT[id] || `${edition === '2024' ? 'srd-2024' : 'srd'}_${id}`;
+const parent = (id: string, edition: string) => (id === 'artificer' && edition === '2014' ? 'ref-tce_class-artificer' : PARENT[id]) || `${edition === '2024' ? 'srd-2024' : 'srd'}_${id}`;
 function hero(id: string, subclass: string, level: number, edition: '2024' | '2014' = '2024', score = 16) {
   const form = createEmptyCharacterForm();
   for (const key of Object.keys(form.abilityScores) as (keyof typeof form.abilityScores)[]) form.abilityScores[key] = score;
@@ -44,7 +44,7 @@ describe('Los usos de cada subclase', () => {
           if (!row) { problems.push(`${edition} ${id}: ${name}`); continue; }
           const { features } = await catalogApi.getOption(row.key);
           for (const rule of rules) {
-            const from = Array.from({ length: 20 }, (_, index) => index + 1).find((level) => rule.max(level, () => 3, edition) > 0);
+            const from = Array.from({ length: 20 }, (_, index) => index + 1).find((level) => rule.max(level, () => 3, edition, 2) > 0);
             const same = features.filter((feature: any) => plain(feature.name) === plain(rule.original));
             // El catálogo junta los rasgos de un mismo nivel bajo un solo nombre, casi siempre el de la subclase.
             const levels = (same.length ? same : features).flatMap((feature: any) => feature.levels);
@@ -55,8 +55,8 @@ describe('Los usos de cada subclase', () => {
         }
       }
     }
-    expect(checked).toBeGreaterThan(60);
-    expect(named).toBeGreaterThan(40);
+    expect(checked).toBeGreaterThan(220);
+    expect(named).toBeGreaterThan(130);
     expect(problems).toEqual([]);
   });
   test('they follow the level and the ability', () => {
@@ -75,7 +75,17 @@ describe('Los usos de cada subclase', () => {
   test('2014 keeps its own', () => {
     expect(own('warlock', 'The Fiend', 14, '2014')).toEqual([["Dark One's Own Luck", 1, 'short'], ['Hurl Through Hell', 1, 'long']]);
     expect(own('druid', 'Circle of the Land', 2, '2014')).toEqual([['Natural Recovery', 1, 'long']]);
-    expect(own('fighter', 'Battle Master', 10, '2014')).toEqual([]);
+    expect(own('fighter', 'Battle Master', 10, '2014')).toEqual([['Superiority Dice', 5, 'short']]);
+    expect(own('fighter', 'Samurai', 3, '2014')).toEqual([['Fighting Spirit', 3, 'long']]);
+    expect(own('fighter', 'Rune Knight', 15, '2014')).toEqual([['Rune Carver', 10, 'short'], ["Giant's Might", 5, 'long'], ['Runic Shield', 5, 'long']]);
+    expect(own('fighter', 'Psi Warrior', 9, '2014').slice(0, 2)).toEqual([['Psionic Energy Dice', 8, 'long'], ['Psionic Energy: Recovery', 1, 'short']]);
+    expect(own('warlock', 'The Genie', 14, '2014').at(-1)).toEqual(['Limited Wish', 1, 'manual']);
+    expect(own('rogue', 'Phantom', 3, '2014', 18)).toEqual([['Wails from the Grave', 2, 'long']]);
+    expect(own('rogue', 'Phantom', 3, '2024', 18)).toEqual([['Wails from the Grave', 4, 'long']]);
+    // Lo que va con la competencia mira el nivel total: 3 de guerrero y 6 de mago dan +4.
+    const mixed = hero('fighter', 'Rune Knight', 9, '2014');
+    mixed.build.extraClasses = [{ class: { key: 'srd_wizard', name: 'Wizard' }, subclass: { key: '', name: '' }, level: 6, hitDie: 6, castingAbility: 'intelligence' }];
+    expect(suggestedPools(mixed).find((pool) => pool.key === 'fighter:might')!.max).toBe(4);
   });
   test('they appear when the subclass is chosen and two classes with the same dice keep them apart', () => {
     const before = suggestedPools(hero('fighter', '', 2)); const after = suggestedPools(hero('fighter', 'Psi Warrior', 3));

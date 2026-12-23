@@ -1,4 +1,4 @@
-import type { AbilityKey, AbilityScores } from '$lib/types';
+import { getProficiencyBonus, type AbilityKey, type AbilityScores } from '$lib/types';
 import type { ResourcePool, Recovery } from './tablePlay';
 import { classLevels, type ClassId, type ClassLevel, type Sheet } from './classes';
 
@@ -13,13 +13,15 @@ interface Rule {
   /** Como figura en el catálogo; también es el nombre con el que se guardaba antes. */
   original: string;
   editions?: ('2014' | '2024')[];
-  max: (level: number, modifier: (ability: AbilityKey) => number, edition: string) => number;
+  /** La competencia sale del nivel total, no del de la clase. */
+  max: (level: number, modifier: (ability: AbilityKey) => number, edition: string, proficiency: number) => number;
   recovery?: (level: number, edition: string) => Recovery;
   /** Cuántos vuelven en un descanso corto cuando el resto espera al largo. */
   short?: (level: number, edition: string) => number;
 }
 const LONG = () => 'long' as const;
 const SHORT = () => 'short' as const;
+const MANUAL = () => 'manual' as const;
 const byEdition = <T>(modern: T, classic: T) => (edition: string) => (edition === '2024' ? modern : classic);
 const oneIn2024 = (_: number, edition: string) => (edition === '2024' ? 1 : 0);
 const longIn2024 = (_: number, edition: string): Recovery => (edition === '2024' ? 'long' : 'short');
@@ -71,11 +73,21 @@ const once = (key: string, name: string, original: string, from: number, recover
 /** Tantos usos como el modificador, y al menos uno. */
 const byAbility = (key: string, name: string, original: string, from: number, ability: AbilityKey, recovery: Rule['recovery'] = LONG): Rule =>
   ({ key, name, original, max: (level, mod) => (level >= from ? Math.max(1, mod(ability)) : 0), recovery });
+/** Tantos usos como el bono de competencia. */
+const byProficiency = (key: string, name: string, original: string, from: number, recovery: Rule['recovery'] = LONG): Rule =>
+  ({ key, name, original, max: (level, _, __, proficiency) => (level >= from ? proficiency : 0), recovery });
+const superiority: Rule = { key: 'superiority', name: 'Dados de superioridad', original: 'Superiority Dice', max: steps([3, 4], [7, 5], [15, 6]), recovery: SHORT };
+/** En 2014 son el doble de la competencia, y recuperar uno es una acción adicional que se usa una vez por descanso. */
+const psionic2014: Rule[] = [
+  { key: 'psionic', name: 'Dados de energía psiónica', original: 'Psionic Energy Dice', max: (level, _, __, proficiency) => (level >= 3 ? 2 * proficiency : 0) },
+  once('psionicrecovery', 'Recuperar un dado psiónico', 'Psionic Energy: Recovery', 3, SHORT)
+];
 const psionic: Rule = { key: 'psionic', name: 'Dados de energía psiónica', original: 'Psionic Energy Dice', max: steps([3, 4], [5, 6], [9, 8], [13, 10], [17, 12]), short: () => 1 };
 
 /**
  * Los usos propios de cada subclase de 2024, por su nombre en el catálogo. Las que no figuran no tienen contadores
- * aparte: gastan los de la clase o no tienen límite. Salen de dnd2024.wikidot.com, que no es una fuente oficial.
+ * aparte: gastan los de la clase o no tienen límite. Salen de dnd2024.wikidot.com, y las de 2014 de dnd5e.wikidot.com,
+ * que no son fuentes oficiales.
  */
 export const SUBCLASS_RULES: Partial<Record<ClassId, Record<string, Rule[]>>> = {
   artificer: {
@@ -83,14 +95,22 @@ export const SUBCLASS_RULES: Partial<Record<ClassId, Record<string, Rule[]>>> = 
     armorer: [byAbility('giant', 'Estatura de gigante', 'Giant Stature', 3, 'intelligence')],
     artillerist: [once('cannon', 'Cañón arcano', 'Eldritch Cannon', 3)],
     'battle smith': [byAbility('jolt', 'Descarga arcana', 'Arcane Jolt', 9, 'intelligence')],
+    reanimator: [byAbility('skillset', 'Talento del reanimador', "Reanimator's Skill Set", 3, 'intelligence'), once('reanimated', 'Compañero reanimado', 'Reanimated Companion', 3), once('refined', 'Reanimación refinada', 'Refined Reanimation', 15)],
     cartographer: [byAbility('cartography', 'Cartografía iluminada', 'Illuminated Cartography', 3, 'intelligence'), once('path', 'Camino infalible', 'Unerring Path', 15)]
   },
   barbarian: {
     'path of the berserker': [once('presence', 'Presencia intimidante', 'Intimidating Presence', 14)],
     'path of the zealot': [{ key: 'warrior', name: 'Guerrero de los dioses', original: 'Warrior of the Gods', max: steps([3, 4], [6, 5], [12, 6], [17, 7]) }, once('zealous', 'Presencia fanática', 'Zealous Presence', 10), once('ragegods', 'Furia de los dioses', 'Rage of the Gods', 14)]
   },
-  bard: { 'college of glamour': [once('beguiling', 'Magia cautivadora', 'Beguiling Magic', 3), once('majesty', 'Manto de majestad', 'Mantle of Majesty', 6), once('unbreakable', 'Majestad inquebrantable', 'Unbreakable Majesty', 14, SHORT)] },
+  bard: {
+    'college of glamour': [once('beguiling', 'Magia cautivadora', 'Beguiling Magic', 3), once('majesty', 'Manto de majestad', 'Mantle of Majesty', 6), once('unbreakable', 'Majestad inquebrantable', 'Unbreakable Majesty', 14, SHORT)],
+    'college of spirits': [once('manifestation', 'Manifestación espiritual', 'Empowered Channeling: Spiritual Manifestation', 6), once('worldly', 'Manifestación con cobertura', 'Empowered Channeling: Half Cover', 6, SHORT)],
+    'college of the moon': [once('moonblessing', 'Bendición de luz de luna', 'Blessing of Moonlight', 6)]
+  },
   cleric: {
+    'arcana domain': [once('dispelling', 'Recuperación al disipar', 'Dispelling Recovery', 6, SHORT)],
+    'grave domain': [byAbility('sentinel', 'Centinela a las puertas de la muerte', "Sentinel at Death's Door", 6, 'wisdom'), once('reaper', 'Segador divino', 'Divine Reaper', 17, SHORT)],
+    'knowledge domain': [once('foreknowledge', 'Presciencia divina', 'Divine Foreknowledge', 17)],
     'light domain': [byAbility('flare', 'Destello protector', 'Warding Flare', 3, 'wisdom', (level) => (level >= 6 ? 'short' : 'long')), byAbility('corona', 'Corona de luz', 'Corona of Light', 17, 'wisdom')],
     'war domain': [byAbility('warpriest', 'Sacerdote de guerra', 'War Priest', 3, 'wisdom', SHORT)]
   },
@@ -100,7 +120,9 @@ export const SUBCLASS_RULES: Partial<Record<ClassId, Record<string, Rule[]>>> = 
     'circle of the stars': [byAbility('starmap', 'Mapa estelar', 'Star Map', 3, 'wisdom'), byAbility('omen', 'Presagio cósmico', 'Cosmic Omen', 6, 'wisdom')]
   },
   fighter: {
-    'battle master': [{ key: 'superiority', name: 'Dados de superioridad', original: 'Superiority Dice', max: steps([3, 4], [7, 5], [15, 6]), recovery: SHORT }, once('knowenemy', 'Conocer al enemigo', 'Know Your Enemy', 7)],
+    'arcane archer': [byAbility('arcaneshot', 'Disparo arcano', 'Arcane Shot', 3, 'intelligence', SHORT), once('ammunition', 'Munición mágica', 'Magical Ammunition', 7, SHORT)],
+    banneret: [once('grouprecovery', 'Recuperación grupal', 'Group Recovery', 3, SHORT)],
+    'battle master': [superiority, once('knowenemy', 'Conocer al enemigo', 'Know Your Enemy', 7)],
     'psi warrior': [psionic, once('telekinetic', 'Movimiento telequinético', 'Telekinetic Movement', 3, SHORT), once('leap', 'Salto psiónico', 'Psi-Powered Leap', 7, SHORT), once('bulwark', 'Baluarte de fuerza', 'Bulwark of Force', 15), once('telemaster', 'Maestro telequinético', 'Telekinetic Master', 18)]
   },
   monk: {
@@ -111,49 +133,167 @@ export const SUBCLASS_RULES: Partial<Record<ClassId, Record<string, Rule[]>>> = 
     'oath of devotion': [once('nimbus', 'Nimbo sagrado', 'Holy Nimbus', 20)],
     'oath of glory': [byAbility('glorious', 'Defensa gloriosa', 'Glorious Defense', 15, 'charisma'), once('legend', 'Leyenda viviente', 'Living Legend', 20)],
     'oath of the ancients': [once('sentinel', 'Centinela imperecedero', 'Undying Sentinel', 15), once('champion', 'Campeón ancestral', 'Elder Champion', 20)],
+    'oath of the noble genies': [byAbility('rebuke', 'Represalia elemental', 'Elemental Rebuke', 15, 'charisma'), once('scion', 'Vástago noble', 'Noble Scion', 20)],
     'oath of vengeance': [once('angel', 'Ángel vengador', 'Avenging Angel', 20)]
   },
   ranger: {
+    'hollow warden': [once('ancientmight', 'Poder ancestral', 'Ancient Might', 15)],
+    'winter walker': [once('fortifying', 'Alma fortalecida', 'Fortifying Soul', 7), byAbility('chilling', 'Represalia gélida', 'Chilling Retribution', 11, 'wisdom'), once('haunt', 'Espectro helado', 'Frozen Haunt', 15)],
     'fey wanderer': [once('fey', 'Refuerzos feéricos', 'Fey Reinforcements', 11), byAbility('misty', 'Caminante brumoso', 'Misty Wanderer', 15, 'wisdom')],
     'gloom stalker': [byAbility('dreadful', 'Golpe pavoroso', 'Dreadful Strike', 3, 'wisdom')]
   },
   rogue: {
     'arcane trickster': [once('thief', 'Ladrón de conjuros', 'Spell Thief', 17)],
+    phantom: [byAbility('wails', 'Lamentos de la tumba', 'Wails from the Grave', 3, 'dexterity'), once('voice', 'Voz de la muerte', 'Voice of Death', 9, SHORT), once('ghostwalk', 'Andar fantasmal', 'Ghost Walk', 13)],
+    'scion of the three': [{ ...byAbility('bloodthirst', 'Sed de sangre', 'Bloodthirst', 3, 'intelligence'), short: (level) => (level >= 17 ? 1 : 0) }],
     soulknife: [psionic, once('psychicveil', 'Velo psíquico', 'Psychic Veil', 13), once('rend', 'Desgarrar la mente', 'Rend Mind', 17)]
   },
   sorcerer: {
     'aberrant sorcery': [once('warping', 'Implosión deformante', 'Warping Implosion', 18)],
     'clockwork sorcery': [byAbility('balance', 'Restaurar el equilibrio', 'Restore Balance', 3, 'charisma'), once('trance', 'Trance de orden', 'Trance of Order', 14), once('cavalcade', 'Cabalgata mecánica', 'Clockwork Cavalcade', 18)],
     'draconic sorcery': [once('wings', 'Alas de dragón', 'Dragon Wings', 14), once('companion', 'Compañero dragón', 'Dragon Companion', 18)],
+    'shadow sorcery': [once('grave', 'Fuerza de la tumba', 'Power of Shadow: Strength of the Grave', 3), once('umbral', 'Forma umbría', 'Umbral Form', 18)],
+    'spellfire sorcery': [once('crown', 'Corona de fuego mágico', 'Crown of Spellfire', 18)],
     'wild magic sorcery': [once('tides', 'Mareas del caos', 'Tides of Chaos', 3), once('tamed', 'Oleada domada', 'Tamed Surge', 18)]
   },
   warlock: {
     'archfey patron': [byAbility('steps', 'Pasos feéricos', 'Steps of the Fey', 3, 'charisma'), once('defenses', 'Defensas cautivadoras', 'Beguiling Defenses', 10)],
     'celestial patron': [{ key: 'healing', name: 'Luz sanadora', original: 'Healing Light', max: (level) => (level >= 3 ? level + 1 : 0) }, once('searing', 'Venganza abrasadora', 'Searing Vengeance', 14)],
     'fiend patron': [byAbility('darkluck', 'Suerte del oscuro', "Dark One's Own Luck", 6, 'charisma'), once('hurl', 'Arrojar al infierno', 'Hurl Through Hell', 14)],
-    'great old one patron': [once('clairvoyant', 'Combatiente clarividente', 'Clairvoyant Combatant', 6, SHORT)]
+    'great old one patron': [once('clairvoyant', 'Combatiente clarividente', 'Clairvoyant Combatant', 6, SHORT)],
+    'undead patron': [byAbility('dread', 'Forma pavorosa', 'Form of Dread', 3, 'charisma'), once('husk', 'Cáscara necrótica', 'Necrotic Husk', 10, SHORT)],
+    'vestige patron': [once('vestigerecovery', 'Recuperación del vestigio', 'Vestige Recovery', 10), once('semblance', 'Apariencia de vida', 'Semblance of Life', 14)]
   },
   wizard: {
+    bladesinger: [byAbility('bladesong', 'Canción de la hoja', 'Bladesong', 3, 'intelligence')],
+    conjurer: [byAbility('benign', 'Transposición benigna', 'Benign Transposition', 3, 'intelligence'), once('splintered', 'Invocaciones fragmentadas', 'Splintered Summons', 14)],
+    enchanter: [byAbility('hypnotic', 'Presencia hipnótica', 'Hypnotic Presence', 3, 'intelligence'), byAbility('split', 'Encantamiento dividido', 'Split Enchantment', 6, 'intelligence'), once('instinctive', 'Encanto instintivo', 'Instinctive Charm', 10)],
+    necromancer: [once('thralls', 'Siervos no muertos', 'Undead Thralls', 6), once('deathmaster', 'Señor de la muerte', "Death's Master", 14)],
+    transmuter: [once('wondrous', 'Alteración prodigiosa', 'Wondrous Alteration', 3), byAbility('empowered', 'Transmutación potenciada', 'Empowered Transmutation', 6, 'intelligence'), once('shapeshifter', 'Cambiaformas', 'Shape-Shifter', 10)],
     abjurer: [{ key: 'ward', name: 'Vida de la salvaguarda arcana', original: 'Arcane Ward', max: (level, mod) => (level >= 3 ? Math.max(1, level * 2 + mod('intelligence')) : 0) }],
     diviner: [{ key: 'portent', name: 'Portento', original: 'Portent', max: steps([3, 2], [14, 3]) }, once('thirdeye', 'Tercer ojo', 'The Third Eye', 10, SHORT)],
     evoker: [once('overchannel', 'Sobrecanalizar', 'Overchannel', 14)],
     illusionist: [{ key: 'phantasmal', name: 'Criaturas fantasmales', original: 'Phantasmal Creatures', max: steps([6, 2]) }, once('illusoryself', 'Yo ilusorio', 'Illusory Self', 10, SHORT)]
   }
 };
-/** Las del SRD de 2014 que tienen usos aparte, según el texto del catálogo. */
+/** Las de 2014, con los libros oficiales de esa edición. Las que gastan inspiración, ki u otro contador de la clase no figuran. */
 export const SUBCLASS_RULES_2014: typeof SUBCLASS_RULES = {
-  druid: { 'circle of the land': [once('naturalrecovery', 'Recuperación natural', 'Natural Recovery', 2)] },
-  monk: { 'way of the open hand': [once('wholeness', 'Integridad corporal', 'Wholeness of Body', 6)] },
-  paladin: { 'oath of devotion': [once('nimbus', 'Nimbo sagrado', 'Holy Nimbus', 20)] },
-  warlock: { 'the fiend': [once('darkluck', 'Suerte del oscuro', "Dark One's Own Luck", 6, SHORT), once('hurl', 'Arrojar al infierno', 'Hurl Through Hell', 14)] }
+  artificer: {
+    alchemist: [{ key: 'elixir', name: 'Elixir experimental', original: 'Experimental Elixir', max: steps([3, 1], [6, 2], [15, 3]) }, byAbility('reagents', 'Reactivos reparadores', 'Restorative Reagents', 9, 'intelligence'), once('chemicalrestoration', 'Maestría química: Greater Restoration', 'Chemical Mastery: Greater Restoration', 15), once('chemicalheal', 'Maestría química: Heal', 'Chemical Mastery: Heal', 15)],
+    armorer: [byProficiency('field', 'Campo defensivo', 'Defensive Field', 3), byProficiency('perfected', 'Armadura perfeccionada', 'Perfected Armor', 15)],
+    artillerist: [once('cannon', 'Cañón arcano', 'Eldritch Cannon', 3)],
+    'battle smith': [byAbility('jolt', 'Descarga arcana', 'Arcane Jolt', 9, 'intelligence')]
+  },
+  barbarian: {
+    'path of the ancestral guardian': [once('consult', 'Consultar a los espíritus', 'Consult the Spirits', 10, SHORT)],
+    'path of the beast': [byProficiency('fury', 'Furia infecciosa', 'Infectious Fury', 10), byProficiency('hunt', 'Llamar a la cacería', 'Call the Hunt', 14)],
+    'path of wild magic': [byProficiency('awareness', 'Percepción mágica', 'Magic Awareness', 3), byProficiency('bolstering', 'Magia fortalecedora', 'Bolstering Magic', 6)],
+    'path of the zealot': [once('zealous', 'Presencia fanática', 'Zealous Presence', 10)]
+  },
+  bard: {
+    'college of creation': [once('performance', 'Actuación creadora', 'Performance of Creation', 3), once('animating', 'Actuación animadora', 'Animating Performance', 6)],
+    'college of eloquence': [once('speech', 'Habla universal', 'Universal Speech', 6), byAbility('infectious', 'Inspiración contagiosa', 'Infectious Inspiration', 14, 'charisma')],
+    'college of glamour': [once('enthralling', 'Actuación cautivadora', 'Enthralling Performance', 3, SHORT), once('majesty', 'Manto de majestad', 'Mantle of Majesty', 6), once('unbreakable', 'Majestad inquebrantable', 'Unbreakable Majesty', 14, SHORT)],
+    'college of spirits': [once('session', 'Sesión espiritista', 'Spirit Session', 6)],
+    'college of whispers': [once('terror', 'Palabras de terror', 'Words of Terror', 3, SHORT), once('mantle', 'Manto de susurros', 'Mantle of Whispers', 6, SHORT), once('shadowlore', 'Saber sombrío', 'Shadow Lore', 14)]
+  },
+  cleric: {
+    'forge domain': [once('blessing', 'Bendición de la forja', 'Blessing of the Forge', 1)],
+    'grave domain': [byAbility('eyes', 'Ojos de la tumba', 'Eyes of the Grave', 1, 'wisdom'), byAbility('sentinel', 'Centinela a las puertas de la muerte', "Sentinel at Death's Door", 6, 'wisdom')],
+    'knowledge domain': [once('visions', 'Visiones del pasado', 'Visions of the Past', 17, SHORT)],
+    'light domain': [byAbility('flare', 'Destello protector', 'Warding Flare', 1, 'wisdom')],
+    'order domain': [byAbility('embodiment', 'Encarnación de la ley', 'Embodiment of the Law', 6, 'wisdom')],
+    'peace domain': [byProficiency('bond', 'Vínculo alentador', 'Emboldening Bond', 1)],
+    'tempest domain': [byAbility('wrath', 'Ira de la tormenta', 'Wrath of the Storm', 1, 'wisdom')],
+    'twilight domain': [once('nighteyes', 'Ojos de la noche', 'Eyes of Night', 1), byProficiency('steps', 'Pasos de la noche', 'Steps of Night', 6)],
+    'war domain': [byAbility('warpriest', 'Sacerdote de guerra', 'War Priest', 1, 'wisdom')]
+  },
+  druid: {
+    'circle of dreams': [{ key: 'balm', name: 'Bálsamo de la Corte Estival', original: 'Balm of the Summer Court', max: (level) => (level >= 2 ? level : 0) }, byAbility('hidden', 'Sendas ocultas', 'Hidden Paths', 10, 'wisdom'), once('dreams', 'Caminante de los sueños', 'Walker in Dreams', 14)],
+    'circle of the land': [once('naturalrecovery', 'Recuperación natural', 'Natural Recovery', 2)],
+    'circle of the shepherd': [once('totem', 'Tótem espiritual', 'Spirit Totem', 2, SHORT), once('faithful', 'Invocaciones leales', 'Faithful Summons', 14)],
+    'circle of spores': [byAbility('fungal', 'Infestación fúngica', 'Fungal Infestation', 6, 'wisdom')],
+    'circle of stars': [byProficiency('starmap', 'Mapa estelar', 'Star Map', 2), byProficiency('omen', 'Presagio cósmico', 'Cosmic Omen', 6)],
+    'circle of wildfire': [byProficiency('cauterizing', 'Llamas cauterizantes', 'Cauterizing Flames', 10), once('blazing', 'Renacer ardiente', 'Blazing Revival', 14)]
+  },
+  fighter: {
+    'arcane archer': [{ key: 'arcaneshot', name: 'Disparo arcano', original: 'Arcane Shot', max: steps([3, 2]), recovery: SHORT }],
+    'battle master': [superiority],
+    cavalier: [byAbility('mark', 'Marca inquebrantable', 'Unwavering Mark', 3, 'strength'), byAbility('warding', 'Maniobra de protección', 'Warding Maneuver', 7, 'constitution')],
+    'psi warrior': [...psionic2014, once('telekinetic', 'Movimiento telequinético', 'Telekinetic Movement', 3, SHORT), once('leap', 'Salto psiónico', 'Psi-Powered Leap', 7, SHORT), once('bulwark', 'Baluarte de fuerza', 'Bulwark of Force', 15), once('telemaster', 'Maestro telequinético', 'Telekinetic Master', 18)],
+    // Cada runa se invoca una vez, y dos desde el nivel 15: el contador lleva el total de las que conoce.
+    'rune knight': [{ key: 'runes', name: 'Runas invocadas', original: 'Rune Carver', max: steps([3, 2], [7, 3], [10, 4], [15, 10]), recovery: SHORT }, byProficiency('might', 'Poderío de gigante', "Giant's Might", 3), byProficiency('runic', 'Escudo rúnico', 'Runic Shield', 7)],
+    samurai: [{ key: 'spirit', name: 'Espíritu de lucha', original: 'Fighting Spirit', max: steps([3, 3]) }, once('strength', 'Fuerza antes de la muerte', 'Strength before Death', 18)]
+  },
+  monk: {
+    'way of the ascendant dragon': [once('disciple', 'Discípulo dracónico', 'Draconic Disciple', 3), byProficiency('breath', 'Aliento del dragón', 'Breath of the Dragon', 3), byProficiency('wings', 'Alas desplegadas', 'Wings Unfurled', 6), once('aspect', 'Aspecto del wyrm', 'Aspect of the Wyrm', 11)],
+    'way of mercy': [once('mercy', 'Mano de la misericordia suprema', 'Hand of Ultimate Mercy', 17)],
+    'way of the open hand': [once('wholeness', 'Integridad corporal', 'Wholeness of Body', 6)]
+  },
+  paladin: {
+    'oath of conquest': [once('conqueror', 'Conquistador invencible', 'Invincible Conqueror', 20)],
+    'oath of the crown': [once('exalted', 'Campeón exaltado', 'Exalted Champion', 20)],
+    'oath of devotion': [once('nimbus', 'Nimbo sagrado', 'Holy Nimbus', 20)],
+    'oath of glory': [byAbility('glorious', 'Defensa gloriosa', 'Glorious Defense', 15, 'charisma'), once('legend', 'Leyenda viviente', 'Living Legend', 20)],
+    'oath of the ancients': [once('sentinel', 'Centinela imperecedero', 'Undying Sentinel', 15), once('champion', 'Campeón ancestral', 'Elder Champion', 20)],
+    'oath of the watchers': [once('mortalbulwark', 'Baluarte mortal', 'Mortal Bulwark', 20)],
+    'oath of vengeance': [once('angel', 'Ángel vengador', 'Avenging Angel', 20)],
+    oathbreaker: [once('dreadlord', 'Señor del terror', 'Dread Lord', 20)]
+  },
+  ranger: {
+    drakewarden: [once('drake', 'Compañero draco', 'Drake Companion', 3), once('drakebreath', 'Aliento del draco', "Drake's Breath", 11), byProficiency('perfectbond', 'Vínculo perfecto', 'Perfected Bond', 15)],
+    'fey wanderer': [once('fey', 'Refuerzos feéricos', 'Fey Reinforcements', 11), byAbility('misty', 'Caminante brumoso', 'Misty Wanderer', 15, 'wisdom')],
+    'horizon walker': [once('portal', 'Detectar portal', 'Detect Portal', 3, SHORT), once('ethereal', 'Paso etéreo', 'Ethereal Step', 7, SHORT)],
+    'monster slayer': [byAbility('sense', 'Sentido del cazador', "Hunter's Sense", 3, 'wisdom'), once('nemesis', 'Némesis de los magos', "Magic-User's Nemesis", 11, SHORT)],
+    swarmkeeper: [byProficiency('tide', 'Marea serpenteante', 'Writhing Tide', 7), byProficiency('dispersal', 'Dispersión del enjambre', 'Swarming Dispersal', 15)]
+  },
+  rogue: {
+    'arcane trickster': [once('thief', 'Ladrón de conjuros', 'Spell Thief', 17)],
+    inquisitive: [byAbility('eye', 'Ojo infalible', 'Unerring Eye', 13, 'wisdom')],
+    phantom: [byProficiency('wails', 'Lamentos de la tumba', 'Wails from the Grave', 3), once('ghostwalk', 'Andar fantasmal', 'Ghost Walk', 13)],
+    soulknife: [...psionic2014, once('psychicveil', 'Velo psíquico', 'Psychic Veil', 13), once('rend', 'Desgarrar la mente', 'Rend Mind', 17)],
+    swashbuckler: [once('duelist', 'Maestro duelista', 'Master Duelist', 17, SHORT)]
+  },
+  sorcerer: {
+    'aberrant mind': [once('warping', 'Implosión deformante', 'Warping Implosion', 18)],
+    'clockwork soul': [byProficiency('balance', 'Restaurar el equilibrio', 'Restore Balance', 1), once('trance', 'Trance de orden', 'Trance of Order', 14), once('cavalcade', 'Cabalgata mecánica', 'Clockwork Cavalcade', 18)],
+    'divine soul': [once('favoredgods', 'Favorecido por los dioses', 'Favored by the Gods', 1, SHORT), once('unearthly', 'Recuperación sobrenatural', 'Unearthly Recovery', 18)],
+    'shadow magic': [once('grave', 'Fuerza de la tumba', 'Strength of the Grave', 1)],
+    'storm sorcery': [once('windsoul', 'Alma del viento', 'Wind Soul', 18, SHORT)],
+    'wild magic': [once('tides', 'Mareas del caos', 'Tides of Chaos', 1)]
+  },
+  warlock: {
+    'the archfey': [once('presence', 'Presencia feérica', 'Fey Presence', 1, SHORT), once('mistyescape', 'Escape brumoso', 'Misty Escape', 6, SHORT), once('delirium', 'Delirio oscuro', 'Dark Delirium', 14, SHORT)],
+    'the celestial': [{ key: 'healing', name: 'Luz sanadora', original: 'Healing Light', max: (level) => level + 1 }, once('searing', 'Venganza abrasadora', 'Searing Vengeance', 14)],
+    'the fathomless': [byProficiency('tentacle', 'Tentáculo de las profundidades', 'Tentacle of the Deeps', 1), once('grasping', 'Tentáculos apresadores', 'Grasping Tentacles', 10), once('plunge', 'Zambullida insondable', 'Fathomless Plunge', 14, SHORT)],
+    'the fiend': [once('darkluck', 'Suerte del oscuro', "Dark One's Own Luck", 6, SHORT), once('hurl', 'Arrojar al infierno', 'Hurl Through Hell', 14)],
+    // El deseo y la cáscara necrótica vuelven después de 1d4 descansos largos: se devuelven a mano.
+    'the genie': [once('vessel', 'Refugio en el recipiente', 'Bottled Respite', 1), byProficiency('gift', 'Don elemental', 'Elemental Gift', 6), once('wish', 'Deseo limitado', 'Limited Wish', 14, MANUAL)],
+    'the great old one': [once('ward', 'Custodia entrópica', 'Entropic Ward', 6, SHORT)],
+    'the hexblade': [once('curse', 'Maldición de la hoja maléfica', "Hexblade's Curse", 1, SHORT), once('specter', 'Espectro maldito', 'Accursed Specter', 6)],
+    'the undead': [byProficiency('dread', 'Forma pavorosa', 'Form of Dread', 1), once('husk', 'Cáscara necrótica', 'Necrotic Husk', 10, MANUAL), once('projection', 'Proyección espiritual', 'Spirit Projection', 14)],
+    'the undying': [once('defy', 'Desafiar a la muerte', 'Defy Death', 6), once('indestructible', 'Vida indestructible', 'Indestructible Life', 14, SHORT)]
+  },
+  wizard: {
+    bladesinging: [byProficiency('bladesong', 'Canción de la hoja', 'Bladesong', 2)],
+    'order of scribes': [once('awakened', 'Libro despierto: ritual rápido', 'Awakened Spellbook', 2), once('manifest', 'Manifestar la mente', 'Manifest Mind', 6), byProficiency('manifestcast', 'Conjuros desde la mente manifestada', 'Manifest Mind: spells', 6), once('word', 'Uno con la palabra', 'One with the Word', 14)],
+    'school of abjuration': [{ key: 'ward', name: 'Vida de la salvaguarda arcana', original: 'Arcane Ward', max: (level, mod) => (level >= 2 ? Math.max(1, level * 2 + mod('intelligence')) : 0) }],
+    'school of conjuration': [once('benign', 'Transposición benigna', 'Benign Transposition', 6)],
+    'school of divination': [{ key: 'portent', name: 'Portento', original: 'Portent', max: steps([2, 2], [14, 3]) }, once('thirdeye', 'Tercer ojo', 'The Third Eye', 10, SHORT)],
+    'school of evocation': [once('overchannel', 'Sobrecanalizar', 'Overchannel', 14)],
+    'school of illusion': [once('illusoryself', 'Yo ilusorio', 'Illusory Self', 10, SHORT)],
+    'school of transmutation': [once('shapechanger', 'Cambiaformas', 'Shapechanger', 10, SHORT)],
+    // Un descanso largo deja una sola, y se ganan al disipar conjuros: se llevan a mano.
+    'war magic': [byAbility('surge', 'Oleadas de poder', 'Power Surge', 6, 'intelligence', MANUAL)]
+  }
 };
 const subclassRules = (entry: ClassLevel) =>
   (entry.id && (entry.edition === '2024' ? SUBCLASS_RULES : SUBCLASS_RULES_2014)[entry.id]?.[entry.subclass.name.trim().toLowerCase()]) || [];
 
-function classPools(entry: ClassLevel, modifier: (ability: AbilityKey) => number): SuggestedPool[] {
+function classPools(entry: ClassLevel, modifier: (ability: AbilityKey) => number, proficiency: number): SuggestedPool[] {
   if (!entry.id) return [];
   return [...RULES[entry.id], ...subclassRules(entry)].filter(rule => !rule.editions || rule.editions.includes(entry.edition)).flatMap(rule => {
-    const max = rule.max(entry.level, modifier, entry.edition);
+    const max = rule.max(entry.level, modifier, entry.edition, proficiency);
     const short = rule.short?.(entry.level, entry.edition) || 0;
     return max > 0 ? [{ key: `${entry.id}:${rule.key}`, name: `${rule.name} (${rule.original})`, alias: [rule.original, rule.name], max, recovery: (rule.recovery || LONG)(entry.level, entry.edition), ...(short ? { short } : {}) }] : [];
   });
@@ -167,7 +307,8 @@ export function suggestedPools(sheet: Sheet & { abilityScores: AbilityScores }):
   build?.slots.forEach((max, index) => { if (max) result.push({ key: `slot${index + 1}`, name: `Espacios nivel ${index + 1}`, alias: [], max, recovery: 'long' }); });
   if (build?.pactSlots) result.push({ key: 'pact', name: `Pacto · nivel ${build.pactLevel}`, alias: [], max: build.pactSlots, recovery: 'short' });
   const levels = classLevels(sheet);
-  const pools = levels.flatMap(entry => classPools(entry, modifier).map(pool => ({ pool, entry })));
+  const proficiency = getProficiencyBonus(sheet.level);
+  const pools = levels.flatMap(entry => classPools(entry, modifier, proficiency).map(pool => ({ pool, entry })));
   for (const { pool, entry } of pools) {
     const twins = pools.filter(other => other.pool.name === pool.name);
     // Canalizar divinidad puede venir de clérigo y de paladín. En 2024 cada clase tiene sus usos; en 2014 son
