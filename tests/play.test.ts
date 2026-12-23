@@ -137,3 +137,100 @@ describe('Cómo se usa cada objeto', () => {
     login('bruna'); await assertFails(updateDoc(doc(state.db, 'inventory_items', sword.id), { attack: {} }));
   });
 });
+
+describe('Los pasos del DM', () => {
+  const undo = async (encounterId: string) => {
+    const { undoJson } = await api.getEncounterTurn(encounterId); const last = JSON.parse(undoJson || '[]').at(-1);
+    return { label: last?.label as string | undefined, run: () => api.undoCombat(encounterId, last.id) };
+  };
+  const goblins = (encounterId: string, count: number) => api.addCreatureGroup(encounterId, { name: 'Goblin', count, initiative: 5, maxHp: 10, armorClass: 13 });
+  test('a big party and a crowd take the same fireball, and one click takes it back', async () => {
+    const players = Array.from({ length: 9 }, (_, i) => [`j${i}`, `Héroe ${i}`] as [string, string]);
+    const { c, heroes } = await table(...players);
+    const encounter = await api.createEncounter(c.id, 'Emboscada');
+    for (const [index, [uid]] of players.entries()) await join(encounter.id, heroes[uid], 20 - index);
+    await goblins(encounter.id, 12);
+    const all = await api.getCombatants(encounter.id);
+    await api.applyGroupHealth(encounter.id, { type: 'damage', amount: 9, damageType: 'fire' }, all.map((fighter, index) => ({ id: fighter.id, half: index % 2 === 1 })));
+    const after = await api.getCombatants(encounter.id);
+    expect(after.map((fighter) => fighter.maxHp - fighter.currentHp)).toEqual(all.map((_, index) => (index % 2 ? 4 : 9)));
+    for (const [uid] of players) {
+      const fighter = after.find((entry) => entry.characterId === heroes[uid].id)!;
+      expect((await raw(`characters/${heroes[uid].id}`)).currentHp).toBe(fighter.currentHp); expect((await raw(`character_public/${heroes[uid].id}`)).currentHp).toBe(fighter.currentHp);
+      expect((await raw(`combat_public/${fighter.id}`)).currentHp).toBe(fighter.currentHp);
+    }
+    const step = await undo(encounter.id); expect(step.label).toBe('9 de daño (fuego) a 21 combatientes');
+    expect(await step.run()).toEqual([]);
+    expect((await api.getCombatants(encounter.id)).every((fighter) => fighter.currentHp === fighter.maxHp)).toBe(true);
+    for (const [uid] of players) expect((await raw(`characters/${heroes[uid].id}`)).currentHp).toBe(10);
+    expect((await undo(encounter.id)).label).toBeUndefined();
+  }, 30000);
+  test('group damage respects each one’s defenses and waits for a pending save', async () => {
+    const { c, heroes } = await table();
+    const encounter = await api.createEncounter(c.id, 'Emboscada'); const lyra = await join(encounter.id, heroes.lyra, 15);
+    await api.addCreatureGroup(encounter.id, { name: 'Adult Red Dragon', initiative: 5, maxHp: 256, armorClass: 19, monsterSlug: 'srd-2024_adult-red-dragon' });
+    const dragon = (await api.getCombatants(encounter.id)).find((fighter) => fighter.type === 'creature')!;
+    expect(dragon).toMatchObject({ cr: '17', legendaryMax: 3 });
+    const both = [{ id: lyra.id }, { id: dragon.id }];
+    await api.applyGroupHealth(encounter.id, { type: 'damage', amount: 5, damageType: 'fire' }, both);
+    const hp = async () => (await api.getCombatants(encounter.id)).map((fighter) => fighter.currentHp);
+    expect(await hp()).toEqual([5, 256]);
+    await api.applyGroupHealth(encounter.id, { type: 'heal', amount: 3 }, both); expect(await hp()).toEqual([8, 256]);
+    await api.applyCombatantHealth(lyra.id, { type: 'concentration', name: 'Bless' }); await api.applyCombatantHealth(lyra.id, { type: 'damage', amount: 1 });
+    await expect(api.applyGroupHealth(encounter.id, { type: 'damage', amount: 5 }, both)).rejects.toThrow('concentración de Lyra');
+    expect(await hp()).toEqual([7, 256]);
+    await expect(api.applyGroupHealth(encounter.id, { type: 'damage', amount: 5 }, [])).rejects.toThrow('Marcá');
+    login('lyra'); await expect(api.applyGroupHealth(encounter.id, { type: 'damage', amount: 5 }, both)).rejects.toThrow();
+  });
+  test('undoing a turn brings back the effects that ended with it', async () => {
+    const { c, heroes } = await table();
+    const encounter = await api.createEncounter(c.id, 'Emboscada');
+    const lyra = await join(encounter.id, heroes.lyra, 15); const bruna = await join(encounter.id, heroes.bruna, 5);
+    await api.addCondition(lyra.id, 'Poisoned', 'Daga', 1, 'end'); await api.addCondition(bruna.id, 'Prone', '', 1, 'start');
+    await api.spendAction(bruna.id, { reactionUsed: true });
+    await api.nextTurn(encounter.id);
+    expect(await raw(`combatants/${lyra.id}`)).toMatchObject({ conditions: [] }); expect(await raw(`combatants/${bruna.id}`)).toMatchObject({ conditions: [], reactionUsed: false });
+    const step = await undo(encounter.id); expect(step.label).toBe('el paso de turno de Lyra'); expect(await step.run()).toEqual([]);
+    expect(await raw(`combatants/${lyra.id}`)).toMatchObject({ conditions: ['Poisoned'] }); expect(await raw(`combatants/${bruna.id}`)).toMatchObject({ conditions: ['Prone'], reactionUsed: true });
+    expect(await raw(`characters/${heroes.lyra.id}`)).toMatchObject({ conditions: ['Poisoned'] });
+    expect(await api.getEncounterTurn(encounter.id)).toMatchObject({ activeCombatantId: lyra.id, round: 1, started: false });
+    expect(await raw(`encounters/${encounter.id}`)).toMatchObject({ activeCombatantId: lyra.id, round: 1 });
+    // Y desde ahí se sigue como siempre, también al cambiar de ronda.
+    await api.nextTurn(encounter.id); await api.nextTurn(encounter.id); expect(await raw(`encounters/${encounter.id}`)).toMatchObject({ activeCombatantId: lyra.id, round: 2 });
+    await (await undo(encounter.id)).run(); expect(await raw(`encounters/${encounter.id}`)).toMatchObject({ activeCombatantId: bruna.id, round: 1 });
+  });
+  test('it never overwrites what a player did afterwards', async () => {
+    const { c, heroes } = await table();
+    const encounter = await api.createEncounter(c.id, 'Emboscada'); const lyra = await join(encounter.id, heroes.lyra, 15); await goblins(encounter.id, 1);
+    const goblin = (await api.getCombatants(encounter.id)).find((fighter) => fighter.type === 'creature')!;
+    await api.applyCombatantHealth(lyra.id, { type: 'damage', amount: 10 });
+    await api.applyGroupHealth(encounter.id, { type: 'heal', amount: 3 }, [{ id: goblin.id }, { id: lyra.id }]);
+    await api.applyCombatantHealth(lyra.id, { type: 'damage', amount: 3 });
+    login('lyra'); await api.resolveOwnSave(heroes.lyra.id, { type: 'deathSave', roll: 20 });
+    login('dm'); const step = await undo(encounter.id); expect(step.label).toBe('3 de daño a Lyra');
+    expect(await step.run()).toEqual(['Lyra']); expect((await raw(`combatants/${lyra.id}`)).currentHp).toBe(1);
+    // Un paso que ya no es el último no se deshace a ciegas.
+    await expect(step.run()).rejects.toThrow('otro cambio');
+  });
+  test('reactions, legendary actions and armor class belong to the DM and to this combat', async () => {
+    const { c, heroes } = await table();
+    const encounter = await api.createEncounter(c.id, 'Emboscada'); const lyra = await join(encounter.id, heroes.lyra, 15);
+    await api.addCreatureGroup(encounter.id, { name: 'Jefe', initiative: 5, maxHp: 90, armorClass: 17, cr: '9', legendaryMax: 2 });
+    const boss = (await api.getCombatants(encounter.id)).find((fighter) => fighter.type === 'creature')!;
+    await api.spendAction(boss.id, { legendaryUsed: 1 }); await api.spendAction(boss.id, { legendaryUsed: 2 }); await api.spendAction(boss.id, { reactionUsed: true });
+    await expect(api.spendAction(boss.id, { legendaryUsed: 3 })).rejects.toThrow('No le quedan');
+    const step = await undo(encounter.id); expect(step.label).toBe('la reacción de Jefe'); await step.run();
+    expect(await raw(`combatants/${boss.id}`)).toMatchObject({ reactionUsed: false, legendaryUsed: 2 });
+    await api.nextTurn(encounter.id); expect(await raw(`combatants/${boss.id}`)).toMatchObject({ legendaryUsed: 0, legendaryMax: 2, cr: '9' });
+    await api.setCombatVisibility(lyra.id, { hidden: false, hideStats: false, notes: '', armorClass: 15 });
+    expect((await raw(`combat_public/${lyra.id}`)).armorClass).toBe(15); expect((await raw(`characters/${heroes.lyra.id}`)).armorClass).toBe(10);
+    await api.applyCombatantHealth(lyra.id, { type: 'damage', amount: 1 }); await (await undo(encounter.id)).run();
+    expect((await raw(`combat_public/${lyra.id}`)).armorClass).toBe(15);
+    expect(await raw(`combat_public/${boss.id}`)).not.toHaveProperty('legendaryMax');
+    await assertFails(updateDoc(doc(state.db, 'combatants', boss.id), { legendaryUsed: 5 })); await assertFails(updateDoc(doc(state.db, 'combatants', boss.id), { armorClass: 0 }));
+    await api.saveEncounterTemplate(c.id, 'El jefe', [await raw(`combatants/${boss.id}`)].map((entry) => ({ ...entry, initiativeBonus: 0 })));
+    login('lyra'); await assertFails(getDoc(doc(state.db, 'encounter_turns', encounter.id)));
+    await assertFails(updateDoc(doc(state.db, 'combatants', lyra.id), { reactionUsed: true })); await assertFails(updateDoc(doc(state.db, 'combatants', lyra.id), { armorClass: 30 }));
+    await expect(api.undoCombat(encounter.id, 'x')).rejects.toThrow();
+  });
+});

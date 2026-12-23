@@ -6,7 +6,8 @@
   import { formatModifier } from '$lib/types';
   import { randomDie } from '$lib/rules/dice';
   import { initiativeTotal } from '$lib/utils/sheetLabels';
-  import { monsterInitiative } from '$lib/rules/monsters';
+  import { challenge, CHALLENGES, monsterInitiative, monsterLegendary } from '$lib/rules/monsters';
+  import EncounterDifficulty from './EncounterDifficulty.svelte';
   import Dialog from './Dialog.svelte';
   import Icon from './Icon.svelte';
   // ===== IMPORTAR VALIDACIONES =====
@@ -23,12 +24,15 @@
     /** Personajes que todavía no están en el combate. */
     players?: Character[];
     inCombat?: number;
+    /** Las criaturas que ya pelean y los niveles del grupo, para calcular la dificultad. */
+    creatures?: { name: string; cr?: string; monsterSlug?: string }[];
+    levels?: number[];
     onAddCreatures?: (entry: any) => Promise<void>;
     onAddCharacters?: (entries: { character: Character; initiative: number }[]) => Promise<void>;
     onClose?: () => void;
   }
 
-  let { isOpen = false, players = [], inCombat = 0, onAddCreatures, onAddCharacters, onClose }: Props = $props();
+  let { isOpen = false, players = [], inCombat = 0, creatures = [], levels = [], onAddCreatures, onAddCharacters, onClose }: Props = $props();
 
   let activeTab = $state<'player' | 'monster'>('player');
   let saving = $state(false);
@@ -74,7 +78,8 @@
   let name = $state('');
   let maxHp = $state(0);
   let armorClass = $state(10);
-  let cr = '';
+  let cr = $state('');
+  let legendaryMax = $state<number | null>(0);
   let type = '';
   let size = '';
   let alignment = '';
@@ -110,6 +115,7 @@
     maxHp > 0 &&
     armorClass > 0 &&
     validBonus &&
+    Number.isInteger(legendaryMax ?? 0) && (legendaryMax ?? 0) >= 0 && (legendaryMax ?? 0) <= 10 &&
     Number.isInteger(initiative));
 
   function handleBlur(field: keyof typeof touched) {
@@ -180,7 +186,8 @@
       maxHp = selectedMonster.hit_points;
       armorClass = selectedMonster.armor_class;
       initiativeBonus = monsterInitiative(selectedMonster);
-      cr = selectedMonster.challenge_rating;
+      cr = challenge(selectedMonster.challenge_rating);
+      legendaryMax = monsterLegendary(selectedMonster);
       type = selectedMonster.type;
       size = selectedMonster.size;
       alignment = selectedMonster.alignment;
@@ -215,6 +222,7 @@
       maxHp,
       armorClass,
       cr,
+      legendaryMax: legendaryMax ?? 0,
       size,
       alignment,
       creatureSource: selectedMonster ? 'open5e' : '',
@@ -239,6 +247,7 @@
     maxHp = 0;
     armorClass = 10;
     cr = '';
+    legendaryMax = 0;
     type = '';
     size = '';
     alignment = '';
@@ -349,7 +358,10 @@
             <input type="number" min="-100" max="100" bind:value={initiative} onblur={() => handleBlur('initiative')} class="input" aria-invalid={!!validationErrors.initiative} />
             {#if validationErrors.initiative}<span class="field-error">{validationErrors.initiative}</span>{/if}
           </label>{/if}
+          <label class="field">Desafío<select class="select" bind:value={cr}><option value="">Sin dato</option>{#each CHALLENGES as value}<option {value}>{value}</option>{/each}</select></label>
+          <label class="field">Legendarias<input aria-label="Acciones legendarias por ronda" class="input" type="number" inputmode="numeric" min="0" max="10" bind:value={legendaryMax} /></label>
         </div>
+        {#if name.trim() && cr}<EncounterDifficulty {levels} creatures={[...creatures, ...Array.from({ length: Math.min(20, Math.max(1, count || 1)) }, () => ({ name, cr }))]} />{/if}
         <div class="space-y-3">
           <label class="flex items-center gap-2.5"><input class="checkbox" type="checkbox" bind:checked={rollInitiative} />{count > 1 ? 'Tirar su iniciativa, una sola para todas' : 'Tirar su iniciativa'}</label>
           <label class="flex items-center gap-2.5"><input class="checkbox" type="checkbox" bind:checked={hidden} />Ocultar al grupo</label>

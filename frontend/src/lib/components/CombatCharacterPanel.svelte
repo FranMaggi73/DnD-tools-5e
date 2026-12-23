@@ -19,7 +19,7 @@
   import { dice as diceTray } from '$lib/stores/dice.svelte';
   interface Props {
     character: Character;
-    fighter?: (Pick<PublicCombatant, 'id'> & { name?: string }) | null;
+    fighter?: (Pick<PublicCombatant, 'id'> & Partial<Pick<PublicCombatant, 'armorClass'>> & { name?: string }) | null;
     currentId?: string;
     round?: number;
   }
@@ -76,7 +76,7 @@
       <small>Vida</small><strong>{character.currentHp} de {character.maxHp}{#if character.temporaryHp}<span class="text-hero"> +{character.temporaryHp}</span>{/if}</strong>
       <LifeBar current={character.currentHp} max={character.maxHp} />
     </div>
-    <div><small>CA</small><strong>{character.armorClass}</strong></div>
+    <div><small>CA</small><strong>{fighter?.armorClass || character.armorClass}</strong></div>
   </div>
   <div class="flex flex-wrap items-center gap-2">
     <StateChips conditions={character.conditions} rules={character.rules} empty="Sin condiciones" />

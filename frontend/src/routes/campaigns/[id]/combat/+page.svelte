@@ -17,6 +17,9 @@
   import CombatantCard from '$lib/components/CombatantCard.svelte';
   import TurnBar from '$lib/components/TurnBar.svelte';
   import Dialog from '$lib/components/Dialog.svelte';
+  import EncounterDifficulty from '$lib/components/EncounterDifficulty.svelte';
+  import GroupHealthModal from '$lib/components/GroupHealthModal.svelte';
+  import { readUndo } from '$lib/rules/undo';
   import Icon from '$lib/components/Icon.svelte';
   import AddCombatantModal from '$lib/components/AddCombatantModal.svelte';
   import HPModal from '$lib/components/HPModal.svelte';
@@ -54,6 +57,7 @@
   let activityOpen = $state(false);
   let migrationAttempted = '';
   let showOwnSheet = $state(false);
+  let showGroupHealth = $state(false);
 
   let showAddCombatantModal = $state(false);
   let showCreateEncounterModal = $state(false);
@@ -268,6 +272,25 @@
     }
   }
   const quickHealth = (combatant: Combatant, action: HealthAction) => run(() => api.applyCombatantHealth(combatant.id, action));
+  const spend = (combatant: Combatant, change: Parameters<typeof api.spendAction>[1]) => run(() => api.spendAction(combatant.id, change));
+  function undo() {
+    if (!encounter || !undoStep) return;
+    const { id } = encounter;
+    const step = undoStep.id;
+    run(async () => {
+      const skipped = await api.undoCombat(id, step);
+      if (skipped.length) throw new Error(`Cambió algo después y no se pudo volver atrás en: ${skipped.join(', ')}. Acomodalo a mano.`);
+    });
+  }
+  async function applyGroup(...[action, targets]: [Parameters<typeof api.applyGroupHealth>[1], Parameters<typeof api.applyGroupHealth>[2]]) {
+    if (!encounter) return;
+    const { id } = encounter;
+    if (await run(() => api.applyGroupHealth(id, action, targets))) showGroupHealth = false;
+  }
+  // La dificultad se mide con el grupo que está peleando; mientras no haya nadie, con todos los de la campaña.
+  let fighting = $derived(characters.filter((character) => combatants.some((fighter) => fighter.characterId === character.id)));
+  let partyLevels = $derived((fighting.length ? fighting : characters).map((character) => character.level));
+  let creatures = $derived(combatants.filter((fighter) => fighter.type === 'creature'));
   const changeInitiative = (combatant: Combatant, initiative: number) => run(() => api.updateCombatant(combatant.id, { initiative }));
   function restartTurns() {
     if (!encounter || !confirm('¿Volver a la ronda 1, desde la iniciativa más alta? La vida y las condiciones no cambian.')) return;
@@ -353,6 +376,7 @@
       ? ({ id: `${encounter.id}_${myCharacter.id}`, characterId: myCharacter.id } as PublicCombatant)
       : null));
   let isDM = $derived(campaign && $userStore && campaign.dmId === $userStore.uid);
+  let undoStep = $derived(isDM ? readUndo(turn?.undoJson).at(-1) : undefined);
   let combatantCount = $derived(isDM ? combatants.length : publicCombatants.length);
   let currentTurnCombatant = $derived(isDM
     ? combatants.find((c) => c.id === (turn?.activeCombatantId || encounter?.activeCombatantId)) ||
@@ -431,6 +455,7 @@
             <div class="min-w-0 basis-60 grow">
               <h1>{title}</h1>
               <p>{combatantCount} {combatantCount === 1 ? 'combatiente' : 'combatientes'}{#if isDM && title !== encounter.name}. Los jugadores ven «{encounter.name}»{/if}</p>
+              {#if isDM}<EncounterDifficulty {creatures} levels={partyLevels} />{/if}
             </div>
             <div class="flex flex-wrap gap-2">
               {#if myCharacter}<button class="btn-quiet" onclick={() => (showOwnSheet = true)}><Icon name="sheet" />Mi ficha</button>{/if}
@@ -456,6 +481,13 @@
               busy={processing}
               onNext={nextTurn}
             />
+          {/if}
+
+          {#if isDM && combatants.length}
+            <div class="tools">
+              <button type="button" class="btn-quiet" onclick={() => { error = ''; showGroupHealth = true; }}><Icon name="heart" />Daño a varios</button>
+              {#if undoStep}<button type="button" class="btn-quiet min-w-0" disabled={processing} onclick={undo}><Icon name="undo" /><span class="min-w-0 break-words text-left">Deshacer: {undoStep.label}</span></button>{/if}
+            </div>
           {/if}
 
           {#if !isDM && myCharacter && myFighter}
@@ -493,6 +525,7 @@
                   onViewSheet={openSheet}
                   onVisibility={(combatant) => (visibilityCombatant = combatant)}
                   onRemove={handleRemoveCombatant}
+                  onSpend={spend}
                 />
               {/each}
             </ol>
@@ -526,6 +559,8 @@
     {/snippet}
   </Dialog>
 {/if}
+
+{#if showGroupHealth && isDM}<GroupHealthModal {combatants} busy={processing} {error} onApply={applyGroup} onClose={() => { showGroupHealth = false; error = ''; }} />{/if}
 
 <HPModal
   isOpen={showHPModal}
@@ -566,6 +601,8 @@
   isOpen={showAddCombatantModal}
   players={characters.filter((entry) => !combatants.some((combatant) => combatant.characterId === entry.id))}
   inCombat={combatants.filter((combatant) => combatant.characterId).length}
+  {creatures}
+  levels={partyLevels}
   onAddCreatures={handleAddCreatures}
   onAddCharacters={handleAddCharacters}
   onClose={() => (showAddCombatantModal = false)}
@@ -583,5 +620,6 @@
 
 <style>
   .encounter-header { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem; padding-inline: 0.25rem; color: var(--parchment); }
+  .tools { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.75rem; color: var(--parchment); }
   .encounter-header h1 { font-size: clamp(1.375rem, 5vw, 2rem); font-weight: 600; line-height: 1.2; overflow-wrap: break-word; }
 </style>

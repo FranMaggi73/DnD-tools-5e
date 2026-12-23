@@ -185,10 +185,18 @@ export interface EncounterTurn {
   rosterVersion: number;
   /** Falso hasta que alguien pasa el primer turno. */
   started: boolean;
+  /** Los últimos pasos del DM, para deshacerlos. */
+  undoJson?: string;
 }
 
 export interface Combatant {
   hidden?:boolean;hideStats?:boolean;notes?:string;initiativeBonus?:number;
+  /** Lo que ya gastó desde su último turno. Lo lleva el DM y los jugadores no lo ven. */
+  reactionUsed?: boolean;
+  legendaryMax?: number;
+  legendaryUsed?: number;
+  /** Valor de desafío de una criatura: «1/4», «5». */
+  cr?: string;
   monsterSlug?: string;
   characterInstanceId?: string;
   rules: CharacterRules;

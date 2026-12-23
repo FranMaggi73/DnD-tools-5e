@@ -1,12 +1,14 @@
 import {byInitiative,publicCombatant,publicState,publicTurn,stepTurn,creatureSpec,templateCreatures,type CreatureSpec} from '$lib/rules/tablePlay';
-import { monsterDefenses, monsterInitiative, type Defenses } from '$lib/rules/monsters';
+import { challenge, monsterDefenses, monsterInitiative, monsterLegendary, type Defenses } from '$lib/rules/monsters';
 import { catalogApi } from './catalog';
 import {logActivity} from './activity';
 import { collection, deleteField, doc, getDocs, query, runTransaction, Timestamp, serverTimestamp, setDoc, where, type Transaction } from 'firebase/firestore';
 import { db } from '$lib/firebase';
 import { encodeSkills, fromDoc, list, read, writePublicCharacter } from './firestore';
 import type { Campaign, Character, Combatant, Encounter, EncounterTurn } from '$lib/types';
-import { advanceEffects, applyHealthAction, creatureFalls, encodeRules, encodeSheetRules, normalizeHealth, normalizeRules, type HealthAction, type HealthState, type ConditionName, type TimedEffect } from '$lib/rules/2024';
+import { changeOf, conditionStep, healthLabel, pushUndo, readUndo, revert, type Tracked, type UndoChange, type UndoStep } from '$lib/rules/undo';
+import { DAMAGE_LABELS } from '$lib/utils/weaponForm';
+import { advanceEffects, applyHealthAction, creatureFalls, encodeRules, encodeSheetRules, normalizeHealth, normalizeRules, type HealthAction, type HealthState, type ConditionName, type DamageType, type TimedEffect } from '$lib/rules/2024';
 
 const now = () => Timestamp.now();
 /** Título para los jugadores cuando el DM no eligió mostrar el nombre del encuentro. */
@@ -24,8 +26,14 @@ async function active(tx: Transaction, id: string) {
   const turn: EncounterTurn = snapshot.exists() ? fromDoc<EncounterTurn>(snapshot) : {
     id, encounterId: id, title: encounter.name, round: encounter.round, turnIndex: encounter.turnIndex || 0,
     activeCombatantId: encounter.activeCombatantId || '', rosterVersion: encounter.rosterVersion || 0, started: true };
-  return { encounter, turn };
+  return { encounter, turn, saved: snapshot.exists() };
 }
+/** Suma un paso a los que el DM puede deshacer. */
+function remember(tx: Transaction, { turn, saved }: { turn: EncounterTurn; saved: boolean }, step: Omit<UndoStep, 'fighters'> & { fighters: (UndoChange | null)[] }) {
+  const undoJson = pushUndo(turn.undoJson, step);
+  if (saved && undoJson !== (turn.undoJson || '[]')) tx.update(turnRef(turn.encounterId), { undoJson, updatedAt: now() });
+}
+const stepId = () => doc(collection(db, 'encounter_turns')).id;
 async function roster(id: string) {
   // Every roster mutation also writes the turn's rosterVersion. Reading the
   // turn first makes concurrent additions/removals retry the transaction.
@@ -55,7 +63,7 @@ function turnAfter(before: Combatant[], after: Combatant[], turn: EncounterTurn)
 /** Guarda el turno del DM y, solo si cambió, lo que ven los jugadores. Devuelve el turno visible. */
 function writeTurn(tx: Transaction, encounter: Pick<Encounter, 'id' | 'round' | 'activeCombatantId' | 'characterIds' | 'publicVersion'>, fighters: Combatant[], turn: EncounterTurn) {
   tx.set(turnRef(encounter.id), { encounterId: encounter.id, title: turn.title, round: turn.round, turnIndex: turn.turnIndex,
-    activeCombatantId: turn.activeCombatantId, rosterVersion: turn.rosterVersion, started: turn.started, updatedAt: now() });
+    activeCombatantId: turn.activeCombatantId, rosterVersion: turn.rosterVersion, started: turn.started, undoJson: turn.undoJson || '[]', updatedAt: now() });
   const shown = publicTurn(fighters, turn.turnIndex, turn.round);
   const characterIds = [...new Set(fighters.map(entry => entry.characterId).filter(Boolean))] as string[];
   const moved = shown.id !== (encounter.activeCombatantId || '') || shown.round !== encounter.round;
@@ -80,13 +88,16 @@ function healthFields(data: HealthState) {
   return { currentHp: data.currentHp, temporaryHp: data.temporaryHp, deathSaves: data.deathSaves, conditions: data.conditions, rules: encodeRules(data.rules) };
 }
 export const sheetHealth = (data: HealthState) => ({ ...healthFields(data), rules: encodeSheetRules(data.rules) });
+/** Lo que se lleva en el combatiente y no es vida: CA, reacción y acciones legendarias. */
+const tracked = ({ armorClass, reactionUsed, legendaryUsed }: Tracked) => ({ armorClass, reactionUsed: !!reactionUsed, legendaryUsed: legendaryUsed || 0 });
 /** Las defensas y la iniciativa salen de la ficha del catálogo; si no se puede leer, quedan las que ya tenía. */
 async function fromCatalog(spec: CreatureSpec, keepBonus = false): Promise<CreatureSpec & Partial<Defenses>> {
   if (!spec.monsterSlug) return spec;
   try {
     const monster = await catalogApi.getMonster(spec.monsterSlug);
     const plain = Math.floor((monster.dexterity - 10) / 2);
-    return { ...spec, ...monsterDefenses(monster), // Las plantillas viejas guardaron solo la Destreza.
+    return { ...spec, cr: spec.cr || challenge(monster.challenge_rating), legendaryMax: spec.legendaryMax ?? monsterLegendary(monster),
+      ...monsterDefenses(monster), // Las plantillas viejas guardaron solo la Destreza.
       initiativeBonus: !keepBonus && spec.initiativeBonus === plain ? monsterInitiative(monster) : spec.initiativeBonus };
   } catch { return spec; }
 }
@@ -108,18 +119,27 @@ function writeHealth(tx: Transaction, combatant: Combatant, next: HealthState, l
     writePublicCharacter(tx, { ...linked.character, currentHp, temporaryHp, conditions, rules });
   }
 }
-async function mutate(id: string, transform: (combatant: Combatant) => HealthState, extra: Record<string, unknown> = {}) {
+async function mutate(id: string, label: (name: string) => string, transform: (combatant: Combatant) => HealthState) {
+  const step = stepId();
   await runTransaction(db, async tx => {
     const combatant = fromDoc<Combatant>(await tx.get(doc(db, 'combatants', id)));
-    const { encounter } = await active(tx, combatant.encounterId);
+    const state = await active(tx, combatant.encounterId);
     const linked = await characterLink(tx, combatant);
     const changed = transform(combatant);
     const next = combatant.type === 'creature' ? creatureFalls(combatant, changed) : changed;
     writeHealth(tx, combatant, next, linked);
-    logActivity(tx,encounter.campaignId,`${combatant.name}: vida ${combatant.currentHp} → ${next.currentHp}; temporales ${next.temporaryHp}; ${next.conditions.length} condiciones.`,combatant.type==='creature'?'dm':'public');
-    if (Object.keys(extra).length) tx.update(doc(db, 'combatants', id), extra);
+    remember(tx, state, { id: step, label: label(combatant.name), fighters: [changeOf(combatant, { ...combatant, ...next })] });
+    logActivity(tx,state.encounter.campaignId,`${combatant.name}: vida ${combatant.currentHp} → ${next.currentHp}; temporales ${next.temporaryHp}; ${next.conditions.length} condiciones.`,combatant.type==='creature'?'dm':'public');
   });
   return read<Combatant>('combatants', id);
+}
+
+/** Las criaturas juntas y los personajes de a cuatro. */
+function inGroups<T>(list: T[], isCharacter: (entry: T) => boolean): T[][] {
+  const characters = list.filter(isCharacter);
+  const groups = [list.filter(entry => !isCharacter(entry)).concat(characters.slice(0, 4))];
+  for (let index = 4; index < characters.length; index += 4) groups.push(characters.slice(index, index + 4));
+  return groups.filter(group => group.length);
 }
 
 export const combatApi = {
@@ -161,7 +181,7 @@ export const combatApi = {
       const { encounter, turn } = await active(tx, id);
       const fighters=await roster(id);
       const first = fighters.length ? stepTurn(fighters, fighters.length - 1, 0).index : 0;
-      writeTurn(tx, encounter, fighters, { ...turn, round: 1, turnIndex: first, activeCombatantId: fighters[first]?.id || '', started: false });
+      writeTurn(tx, encounter, fighters, { ...turn, round: 1, turnIndex: first, activeCombatantId: fighters[first]?.id || '', started: false, undoJson: '[]' });
     });
     return { message: 'Encuentro reiniciado' };
   },
@@ -200,7 +220,7 @@ export const combatApi = {
   getCombatants: (id: string) => roster(id),
   getPublicCombatants:(id:string)=>list<import('$lib/rules/tablePlay').PublicCombatant>('combat_public',where('encounterId','==',id)),
   async updateCombatant(id: string, data: Partial<Pick<Combatant, 'currentHp' | 'conditions' | 'initiative' | 'deathSaves' | 'temporaryHp'>>) {
-    if (data.initiative === undefined) return mutate(id, fighter => normalizeHealth({ ...fighter, ...data }));
+    if (data.initiative === undefined) return mutate(id, name => `el cambio en ${name}`, fighter => normalizeHealth({ ...fighter, ...data }));
     await runTransaction(db, async tx => {
       const fighter = fromDoc<Combatant>(await tx.get(doc(db, 'combatants', id)));
       const { encounter, turn } = await active(tx, fighter.encounterId);
@@ -216,18 +236,18 @@ export const combatApi = {
     });
     return read<Combatant>('combatants', id);
   },
-  applyCombatantHealth: (id: string, action: HealthAction) => mutate(id, fighter => applyHealthAction(fighter, action)),
+  applyCombatantHealth: (id: string, action: HealthAction) => mutate(id, name => healthLabel(action, name), fighter => applyHealthAction(fighter, action)),
   async addCondition(id: string, condition: ConditionName, source: string, rounds: number | null, expires: 'start' | 'end') {
     if (source.trim().length > 100 || (rounds !== null && (!Number.isInteger(rounds) || rounds < 1 || rounds > 1000000))) throw new Error('Origen o duración del efecto inválidos.');
     const effect: TimedEffect = { id: doc(collection(db, 'combatants')).id, condition, source: source.trim(), rounds, expires };
-    return mutate(id, fighter => {
+    return mutate(id, name => conditionStep(condition, name, true), fighter => {
       if (fighter.rules.effects.length >= 10) throw new Error('Se permiten hasta 10 efectos simultáneos. Quitá uno antes de agregar otro.');
       return normalizeHealth({ ...fighter,
       conditions: [...new Set([...fighter.conditions, condition])], rules: { ...fighter.rules, effects: [...fighter.rules.effects, effect] }
       });
     });
   },
-  removeCondition: (id: string, name: string) => mutate(id, fighter => normalizeHealth({ ...fighter,
+  removeCondition: (id: string, name: string) => mutate(id, fighterName => conditionStep(name, fighterName, false), fighter => normalizeHealth({ ...fighter,
     conditions: fighter.conditions.filter(condition => condition !== name),
     rules: { ...fighter.rules, effects: fighter.rules.effects.filter(effect => effect.condition !== name) }
   })),
@@ -244,11 +264,14 @@ export const combatApi = {
     });
     return { message: 'Combatiente eliminado' };
   },
-  async setCombatVisibility(id:string,settings:{hidden:boolean;hideStats:boolean;notes:string}) {
+  /** Lo que el DM acomoda de un combatiente en este combate. La ficha del personaje no cambia. */
+  async setCombatVisibility(id:string,settings:{hidden:boolean;hideStats:boolean;notes:string;armorClass?:number;legendaryMax?:number;cr?:string}) {
     await runTransaction(db,async tx=>{const fighter=fromDoc<Combatant>(await tx.get(doc(db,'combatants',id)));const {encounter,turn}=await active(tx,fighter.encounterId);const fighters=await roster(encounter.id);
-     const patch={hidden:settings.hidden===true,hideStats:settings.hideStats===true,notes:settings.notes.slice(0,4000)};tx.update(doc(db,'combatants',id),patch);writePublic(tx,{...fighter,...patch});
+     const patch={hidden:settings.hidden===true,hideStats:settings.hideStats===true,notes:settings.notes.slice(0,4000),
+      ...(settings.armorClass!==undefined?{armorClass:settings.armorClass}:{}),...(settings.legendaryMax!==undefined?{legendaryMax:settings.legendaryMax,legendaryUsed:Math.min(fighter.legendaryUsed||0,settings.legendaryMax)}:{}),...(settings.cr!==undefined?{cr:challenge(settings.cr)}:{})};tx.update(doc(db,'combatants',id),patch);writePublic(tx,{...fighter,...patch});
      // Al ocultar o mostrar a quien tiene el turno, también cambia el turno que ven los jugadores.
      writeTurn(tx,encounter,fighters.map(f=>f.id===id?{...f,...patch}:f),{...turn,turnIndex:indexOfTurn(fighters,turn)});
+     if(patch.armorClass!==undefined&&patch.armorClass!==fighter.armorClass)logActivity(tx,encounter.campaignId,`CA de ${fighter.name}: ${fighter.armorClass} → ${patch.armorClass}.`,'dm');
      logActivity(tx,encounter.campaignId,`Cambió la visibilidad o notas de ${fighter.name}.`,'dm');});
   },
   /** Lleva un encuentro anterior al formato actual, cuando el DM lo abre. */
@@ -337,7 +360,110 @@ export const combatApi = {
     });
     return read<Encounter>('encounters', ref.id);
   },
+  /**
+   * El mismo daño, o la misma curación, a varios de una vez. Con `half` recibe la mitad, como quien supera la salvación.
+   * Los personajes van de a pocos por operación: cada uno trae su ficha, y Firestore limita cuántas se pueden comprobar juntas.
+   */
+  async applyGroupHealth(encounterId: string, action: { type: 'damage' | 'heal'; amount: number; damageType?: DamageType }, targets: { id: string; half?: boolean }[]) {
+    if (!Number.isInteger(action.amount) || action.amount < 1 || action.amount > 9999) throw new Error('Usá un entero entre 1 y 9999.');
+    const share = new Map(targets.map(({ id, half }) => [id, half ? Math.floor(action.amount / 2) : action.amount]));
+    const chosen = (await roster(encounterId)).filter(fighter => share.has(fighter.id));
+    if (!chosen.length) throw new Error('Marcá al menos un combatiente.');
+    const waiting = action.type === 'damage' ? chosen.filter(fighter => fighter.rules.concentrationSaveDC !== null) : [];
+    if (waiting.length) throw new Error(`Primero resolvé la salvación de concentración de ${waiting.map(fighter => fighter.name).join(', ')}.`);
+    const step = stepId();
+    const kind = action.type === 'damage' ? `${action.amount} de daño${action.damageType ? ` (${DAMAGE_LABELS[action.damageType].toLowerCase()})` : ''}` : `curar ${action.amount}`;
+    const label = `${kind} a ${chosen.length === 1 ? chosen[0].name : `${chosen.length} combatientes`}`;
+    const done: string[] = [];
+    for (const group of inGroups(chosen, fighter => !!fighter.characterId)) {
+      try {
+        await runTransaction(db, async tx => {
+          const state = await active(tx, encounterId);
+          const fresh = await Promise.all(group.map(async fighter => fromDoc<Combatant>(await tx.get(doc(db, 'combatants', fighter.id)))));
+          const links = await Promise.all(fresh.map(fighter => characterLink(tx, fighter)));
+          const lines = { creature: [] as string[], character: [] as string[] };
+          const changes = fresh.map((fighter, index) => {
+            const changed = applyHealthAction(fighter, { ...action, amount: share.get(fighter.id)! });
+            const next = fighter.type === 'creature' ? creatureFalls(fighter, changed) : changed;
+            writeHealth(tx, fighter, next, links[index]);
+            lines[fighter.type === 'creature' ? 'creature' : 'character'].push(`${fighter.name} ${fighter.currentHp} → ${next.currentHp}`);
+            return changeOf(fighter, { ...fighter, ...next });
+          });
+          remember(tx, state, { id: step, label, fighters: changes });
+          const title = action.type === 'damage' ? 'Daño a varios' : 'Curación a varios';
+          if (lines.character.length) logActivity(tx, state.encounter.campaignId, `${title}. Vida: ${lines.character.join(', ')}.`);
+          if (lines.creature.length) logActivity(tx, state.encounter.campaignId, `${title}. Vida: ${lines.creature.join(', ')}.`, 'dm');
+        });
+      } catch (cause) {
+        const why = cause instanceof Error ? cause.message : 'No se pudo guardar.';
+        throw new Error(done.length ? `Ya se aplicó a ${done.join(', ')}. Falta el resto: ${why}` : why);
+      }
+      done.push(...group.map(fighter => fighter.name));
+    }
+  },
+  /** Marca o devuelve la reacción, y gasta o devuelve acciones legendarias. */
+  async spendAction(id: string, change: { reactionUsed?: boolean; legendaryUsed?: number }) {
+    const step = stepId();
+    await runTransaction(db, async tx => {
+      const fighter = fromDoc<Combatant>(await tx.get(doc(db, 'combatants', id)));
+      const state = await active(tx, fighter.encounterId);
+      const next: Tracked = { ...fighter, ...change };
+      if ((next.legendaryUsed || 0) < 0 || (next.legendaryUsed || 0) > (fighter.legendaryMax || 0)) throw new Error('No le quedan acciones legendarias hasta su próximo turno.');
+      const { reactionUsed, legendaryUsed } = tracked(next);
+      tx.update(doc(db, 'combatants', id), { reactionUsed, legendaryUsed });
+      remember(tx, state, { id: step, label: `${change.legendaryUsed === undefined ? 'la reacción' : 'la acción legendaria'} de ${fighter.name}`, fighters: [changeOf(fighter, next)] });
+    });
+  },
+  /**
+   * Vuelve atrás el último paso del DM. Solo toca a quien sigue como lo dejó ese paso: si después pasó otra cosa,
+   * lo saltea y devuelve su nombre para que el DM lo acomode a mano.
+   */
+  async undoCombat(encounterId: string, id: string): Promise<string[]> {
+    const skipped: string[] = [];
+    for (let pass = 0; ; pass++) {
+      const result = await runTransaction(db, async tx => {
+        const { encounter, turn } = await active(tx, encounterId);
+        const steps = readUndo(turn.undoJson);
+        const step = steps.at(-1);
+        if (!step || step.id !== id) {
+          if (pass) return { left: false, skipped: [] };
+          throw new Error('Hubo otro cambio después. Fijate qué dice ahora el botón de deshacer.');
+        }
+        const [group, ...rest] = inGroups(step.fighters, change => change.id.startsWith(`${encounterId}_`));
+        const missed: string[] = [];
+        const back = step.turn;
+        const fighters = back ? await roster(encounterId) : [];
+        const index = back ? fighters.findIndex(fighter => fighter.id === back[0].activeCombatantId) : -1;
+        if (back && (turn.activeCombatantId !== back[1].activeCombatantId || turn.round !== back[1].round || index < 0)) {
+          tx.update(turnRef(encounterId), { undoJson: JSON.stringify(steps.slice(0, -1)), updatedAt: now() });
+          return { left: false, skipped: ['el turno'] };
+        }
+        const current = await Promise.all((group || []).map(async change => {
+          const snapshot = await tx.get(doc(db, 'combatants', change.id));
+          const fighter = snapshot.exists() ? fromDoc<Combatant>(snapshot) : null;
+          return { change, fighter, linked: fighter && await characterLink(tx, fighter) };
+        }));
+        for (const { change, fighter, linked } of current) {
+          const before = fighter && revert(fighter, change);
+          if (!fighter || !before) { missed.push(change.name); continue; }
+          writeHealth(tx, { ...fighter, armorClass: before.armorClass }, before, linked);
+          tx.update(doc(db, 'combatants', fighter.id), tracked(before));
+          if (before.currentHp !== fighter.currentHp) logActivity(tx, encounter.campaignId, `${fighter.name}: vida ${fighter.currentHp} → ${before.currentHp}. El DM deshizo un paso.`, fighter.type === 'creature' ? 'dm' : 'public');
+        }
+        const undoJson = JSON.stringify(rest.length ? [...steps.slice(0, -1), { ...step, fighters: rest.flat() }] : steps.slice(0, -1));
+        if (back) {
+          const shown = writeTurn(tx, encounter, fighters, { ...turn, ...back[0], turnIndex: index, undoJson });
+          if (shown.moved) logActivity(tx, encounter.campaignId, `Vuelve el turno de ${shown.name}, ronda ${shown.round}.`);
+        } else tx.update(turnRef(encounterId), { undoJson, updatedAt: now() });
+        if (!pass) logActivity(tx, encounter.campaignId, `Deshizo ${step.label}.`, 'dm');
+        return { left: rest.length > 0, skipped: missed };
+      });
+      skipped.push(...result.skipped);
+      if (!result.left) return skipped;
+    }
+  },
   async nextTurn(id: string) {
+    const undoId = stepId();
     await runTransaction(db, async tx => {
       const { encounter, turn } = await active(tx, id);
       const fighters = await roster(id);
@@ -349,16 +475,24 @@ export const combatApi = {
       const next = step.index === index ? previous : fromDoc<Combatant>(await tx.get(doc(db, 'combatants', fighters[step.index].id)));
       const previousLink = await characterLink(tx, previous);
       const nextLink = next === previous ? previousLink : await characterLink(tx, next);
-      const save = (fighter: Combatant, health: HealthState, linked: Awaited<ReturnType<typeof characterLink>>) => {
+      const changes: (UndoChange | null)[] = [];
+      const save = (fighter: Combatant, health: HealthState, linked: Awaited<ReturnType<typeof characterLink>>, starts = false) => {
+        // La reacción y las acciones legendarias vuelven al empezar su propio turno.
+        const spent = starts && (fighter.reactionUsed || !!fighter.legendaryUsed);
+        const next: Tracked = { ...fighter, ...health, ...(spent ? { reactionUsed: false, legendaryUsed: 0 } : {}) };
+        changes.push(changeOf(fighter, next));
+        if (spent) tx.update(doc(db, 'combatants', fighter.id), { reactionUsed: false, legendaryUsed: 0 });
         if (JSON.stringify(healthFields(health)) !== JSON.stringify(healthFields(fighter))) writeHealth(tx, fighter, health, linked);
       };
       const afterEnd = advanceEffects(previous, 'end');
-      if (next === previous) save(previous, advanceEffects(afterEnd, 'start'), previousLink);
+      if (next === previous) save(previous, advanceEffects(afterEnd, 'start'), previousLink, true);
       else {
         save(previous, afterEnd, previousLink);
-        save(next, advanceEffects(next, 'start'), nextLink);
+        save(next, advanceEffects(next, 'start'), nextLink, true);
       }
-      const shown = writeTurn(tx, encounter, fighters, { ...turn, turnIndex: step.index, round: step.round, activeCombatantId: next.id, started: true });
+      const undoJson = pushUndo(turn.undoJson, { id: undoId, label: `el paso de turno de ${previous.name}`, fighters: changes,
+        turn: [{ round: turn.round, activeCombatantId: previous.id, started: turn.started }, { round: step.round, activeCombatantId: next.id, started: true }] });
+      const shown = writeTurn(tx, encounter, fighters, { ...turn, turnIndex: step.index, round: step.round, activeCombatantId: next.id, started: true, undoJson });
       // Un turno que el grupo no ve pasar tampoco queda en la bitácora común.
       if (shown.moved) logActivity(tx, encounter.campaignId, `Turno de ${shown.name}, ronda ${shown.round}.`);
       if (shown.id !== next.id) logActivity(tx, encounter.campaignId, `Turno de ${next.name}, ronda ${step.round}.`, 'dm');

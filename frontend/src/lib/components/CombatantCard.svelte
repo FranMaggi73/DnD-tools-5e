@@ -18,9 +18,11 @@
     onViewSheet?: (combatant: Combatant) => void;
     onVisibility?: (combatant: Combatant) => void;
     onRemove?: (combatant: Combatant) => void;
+    /** Marca la reacción o gasta una acción legendaria. */
+    onSpend?: (combatant: Combatant, change: { reactionUsed?: boolean; legendaryUsed?: number }) => void;
   }
 
-  let { combatant, isCurrentTurn = false, busy = false, onHealth, onInitiative, onUpdateHP, onAddCondition, onViewSheet, onVisibility, onRemove }: Props = $props();
+  let { combatant, isCurrentTurn = false, busy = false, onHealth, onInitiative, onUpdateHP, onAddCondition, onViewSheet, onVisibility, onRemove, onSpend }: Props = $props();
 
   const lifeLabels = { alive: 'Vivo', unconscious: 'Inconsciente', stable: 'Estable', dead: 'Muerto' };
   let amount = $state<number | null>(null);
@@ -45,9 +47,12 @@
     !creature || isDead ? [] : [['Inmune', rules.immunities], ['Resiste', rules.resistances], ['Vulnerable', rules.vulnerabilities]]
       .filter(([, types]) => types.length).map(([label, types]) => `${label}: ${names(types as DamageType[])}`)
   );
+  let legendary = $derived(isDead ? 0 : combatant.legendaryMax || 0);
+  let legendaryLeft = $derived(Math.max(0, legendary - (combatant.legendaryUsed || 0)));
+  let reactionUsed = $derived(!isDead && !!combatant.reactionUsed);
   let deathSaves = $derived(rules.lifeState === 'unconscious' && !creature ? combatant.deathSaves : null);
   let hasChips = $derived(
-    defenses.length > 0 ||
+    defenses.length > 0 || legendary > 0 || reactionUsed ||
     combatant.conditions.length > 0 || rules.lifeState !== 'alive' || !!rules.exhaustion || !!rules.concentration ||
     rules.concentrationSaveDC !== null || rules.heroicInspiration || combatant.hidden || exposed || (!creature && combatant.hideStats) || !!combatant.notes
   );
@@ -110,6 +115,8 @@
   {#each combatant.conditions as condition}<StatusChip label={conditionLabel(condition)} />{/each}
   {#if rules.exhaustion}<StatusChip label={`Agotamiento ${rules.exhaustion}: −${2 * rules.exhaustion} al d20`} />{/if}
   {#if rules.heroicInspiration}<StatusChip label="Inspiración" icon="spark" title="Inspiración heroica disponible" />{/if}
+  {#if legendary}<button type="button" class="spend" disabled={busy || !legendaryLeft} aria-label={`Gastar una acción legendaria de ${combatant.name}. Quedan ${legendaryLeft} de ${legendary}`} title="Tocá para gastar una. Vuelven al empezar su turno." onclick={() => onSpend?.(combatant, { legendaryUsed: (combatant.legendaryUsed || 0) + 1 })}>Legendarias: {legendaryLeft} de {legendary}</button>{/if}
+  {#if reactionUsed}<button type="button" class="spend used" disabled={busy} aria-label={`Devolver la reacción a ${combatant.name}`} title="Tocá si todavía la tiene. Vuelve al empezar su turno." onclick={() => onSpend?.(combatant, { reactionUsed: false })}>Reacción usada</button>{/if}
   {#each defenses as defense}<StatusChip label={defense} icon="shield" title="Para que se aplique sola, elegí el tipo de daño en Vida y estados" />{/each}
   {#if combatant.hidden}<StatusChip label="Oculto al grupo" icon="hidden" />{:else if exposed}<StatusChip label="Los jugadores ven sus números" icon="eye" />{:else if !creature && combatant.hideStats}<StatusChip label="Vida y CA reservadas" icon="hidden" />{/if}
   {#if combatant.notes}<StatusChip label={combatant.notes.length> 40 ? `${combatant.notes.slice(0, 40)}…` : combatant.notes} icon="quill" title={combatant.notes} />{/if}
@@ -145,8 +152,9 @@
         <li><button type="button" onclick={() => choose(onAddCondition)}><Icon name="spark" />Condiciones</button></li>
         <li><button type="button" onclick={() => choose(onUpdateHP)}><Icon name="heart" />Vida y estados</button></li>
       {/if}
+      {#if !isDead}<li><button type="button" onclick={() => choose(() => onSpend?.(combatant, { reactionUsed: !reactionUsed }))}><Icon name="swords" />{reactionUsed ? 'Devolverle la reacción' : 'Usó su reacción'}</button></li>{/if}
       <li><button type="button" onclick={() => choose(openInitiative)}><Icon name="hourglass" />Cambiar iniciativa</button></li>
-      <li><button type="button" onclick={() => choose(onVisibility)}><Icon name="eye" />Visibilidad y notas</button></li>
+      <li><button type="button" onclick={() => choose(onVisibility)}><Icon name="eye" />Ajustes y notas</button></li>
       <li class="danger"><button type="button" onclick={() => choose(onRemove)}><Icon name="trash" />Sacar del combate</button></li>
     </ul>
   </details>
@@ -197,6 +205,11 @@
   .quick-amount::placeholder { color: var(--ink-soft); font-weight: 400; }
   .quick-amount::-webkit-inner-spin-button { appearance: none; margin: 0; }
   @media (min-width: 768px) { .health button { min-height: 2.5rem; } }
+
+  .spend { min-height: 1.75rem; padding: 0.1rem 0.7rem; border: 1px solid var(--ink); border-radius: 999px; background: var(--ink); color: #fff; font-size: 0.875rem; font-weight: 700; }
+  .spend:disabled, .spend.used { background: var(--parchment-light); color: var(--ink); font-weight: 400; }
+  .spend:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  @media (max-width: 1023px) { .spend { min-height: 2.75rem; padding-inline: 1rem; } }
 
   .turn-options { display: flex; gap: 0.5rem; }
   @media (max-width: 479px) {

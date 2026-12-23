@@ -263,7 +263,7 @@ service cloud.firestore {
   }
   // El turno real, con las criaturas ocultas, y el nombre que el DM le puso al encuentro. Los jugadores no lo leen.
   function validTurn(d, id) {
-   return d.keys().hasOnly(['encounterId','title','round','turnIndex','activeCombatantId','rosterVersion','started','updatedAt']) && d.encounterId == id &&
+   return d.keys().hasOnly(['encounterId','title','round','turnIndex','activeCombatantId','rosterVersion','started','undoJson','updatedAt']) && d.encounterId == id && text(d.get('undoJson','[]'),0,60000) &&
     text(d.title,3,100) && integer(d.round,1,1000000) && integer(d.turnIndex,0,10000) && text(d.activeCombatantId,0,200) &&
     integer(d.rosterVersion,0,1000000000) && d.started is bool && d.updatedAt is timestamp;
   }
@@ -272,8 +272,11 @@ service cloud.firestore {
    allow list, delete: if false;
    allow create, update: if encounterWriteDM(id) && activeEncounterAfter(id) && validTurn(request.resource.data, id);
   }
+  function validCombatExtras(d) {
+   return d.get('reactionUsed',false) is bool && integer(d.get('legendaryMax',0),0,10) && integer(d.get('legendaryUsed',0),0,d.get('legendaryMax',0)) && text(d.get('cr',''),0,3);
+  }
   function validCombatant(d) {
-   return d.keys().hasOnly(['id', 'encounterId', 'type', 'characterId', 'name', 'initiative', 'maxHp', 'currentHp', 'armorClass', 'conditions', 'imageUrl', 'isNpc', 'creatureSource', 'temporaryHp', 'deathSaves', 'createdAt', 'rules', 'characterInstanceId', 'monsterSlug', 'hidden','hideStats','notes','initiativeBonus']) &&
+   return d.keys().hasOnly(['id', 'encounterId', 'type', 'characterId', 'name', 'initiative', 'maxHp', 'currentHp', 'armorClass', 'conditions', 'imageUrl', 'isNpc', 'creatureSource', 'temporaryHp', 'deathSaves', 'createdAt', 'rules', 'characterInstanceId', 'monsterSlug', 'hidden','hideStats','notes','initiativeBonus','reactionUsed','legendaryMax','legendaryUsed','cr']) && validCombatExtras(d) &&
     d.get('hidden',false) is bool && d.get('hideStats',false) is bool && text(d.get('notes',''),0,4000) && integer(d.get('initiativeBonus',0),-30,30) && health(d) && (!('rules' in d) || validRules(d.rules, d.currentHp)) && text(d.name, 1, 100) && d.type in ['character', 'creature'] && d.isNpc is bool &&
     text(d.imageUrl, 0, 2000) && text(d.creatureSource, 0, 100) && d.createdAt is timestamp && text(d.get('characterInstanceId', ''), 0, 200) &&
     text(d.get('monsterSlug',''),0,200) && (d.get('monsterSlug','') == '' || d.monsterSlug.matches('[A-Za-z0-9_-]+'));
@@ -281,8 +284,9 @@ service cloud.firestore {
   function validCombatantUpdate() {
    let d = request.resource.data;
    let changed = d.diff(resource.data).affectedKeys();
-   return changed.hasOnly(['currentHp','conditions','initiative','temporaryHp','deathSaves','rules','hidden','hideStats','notes']) &&
-    (!changed.hasAny(['currentHp','conditions','initiative','temporaryHp','deathSaves']) || health(d)) &&
+   return changed.hasOnly(['currentHp','conditions','initiative','temporaryHp','deathSaves','rules','hidden','hideStats','notes','armorClass','reactionUsed','legendaryMax','legendaryUsed','cr']) &&
+    (!changed.hasAny(['reactionUsed','legendaryMax','legendaryUsed','cr']) || validCombatExtras(d)) &&
+    (!changed.hasAny(['currentHp','conditions','initiative','temporaryHp','deathSaves','armorClass']) || health(d)) &&
     (!changed.hasAny(['rules','currentHp']) || !('rules' in d) || validRulesUpdate(resource.data.get('rules',{}), d.rules, d.currentHp)) &&
     (!changed.hasAny(['hidden','hideStats','notes']) || (d.get('hidden',false) is bool && d.get('hideStats',false) is bool && text(d.get('notes',''),0,4000))) &&
     (!changed.hasAny(['initiative']) || rosterChanged(resource.data.encounterId));

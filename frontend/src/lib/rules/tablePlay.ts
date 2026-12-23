@@ -1,5 +1,6 @@
 import type {Character} from '$lib/types';
 import type {LifeState} from './2024';
+import {challenge} from './monsters';
 export type Recovery='short'|'long'|'manual';
 /** `short` son los usos que vuelven en un descanso corto cuando el resto espera al largo. */
 export interface ResourcePool {id:string;name:string;current:number;max:number;recovery:Recovery;short?:number}
@@ -51,7 +52,7 @@ export function publicTurn(fighters:TurnFighter[],index:number,round:number):{id
 }
 
 export interface PublicCombatant {id:string;encounterId:string;name:string;initiative:number;characterId:string;type:string;conditions:string[];currentHp:number|null;maxHp:number|null;armorClass:number|null;state?:PublicState}
-export interface CreatureSpec {name:string;initiative:number;initiativeBonus:number;maxHp:number;armorClass:number;monsterSlug:string;creatureSource:string;hidden:boolean;hideStats:boolean;notes:string}
+export interface CreatureSpec {name:string;initiative:number;initiativeBonus:number;maxHp:number;armorClass:number;monsterSlug:string;creatureSource:string;hidden:boolean;hideStats:boolean;notes:string;cr?:string;legendaryMax?:number}
 const integer=(v:unknown,min:number,max:number)=>typeof v==='number'&&Number.isInteger(v)&&v>=min&&v<=max;
 export function resourcePools(raw:unknown):ResourcePool[] {
  let v:any=raw;if(typeof raw==='string'){try{v=JSON.parse(raw);}catch{return [];}}
@@ -62,7 +63,7 @@ export function encodePools(pools:ResourcePool[]) {const normalized=resourcePool
 export function recoverPools(pools:ResourcePool[],kind:'short'|'long') {return pools.map(p=>({...p,current:p.recovery===kind||(kind==='long'&&p.recovery==='short')?p.max:kind==='short'&&p.short?Math.min(p.max,p.current+p.short):p.current}));}
 export function creatureSpec(value:any):CreatureSpec {
  if(!value||typeof value.name!=='string'||!value.name.trim()||value.name.length>100||!integer(value.initiative,-100,100)||!integer(value.maxHp,1,9999)||!integer(value.armorClass,1,99))throw Error('La plantilla contiene una criatura inválida.');
- return {name:value.name.trim(),initiative:value.initiative,initiativeBonus:integer(value.initiativeBonus,-30,30)?value.initiativeBonus:0,maxHp:value.maxHp,armorClass:value.armorClass,monsterSlug:typeof value.monsterSlug==='string'?value.monsterSlug.slice(0,200):'',creatureSource:typeof value.creatureSource==='string'?value.creatureSource.slice(0,100):'',hidden:value.hidden===true,hideStats:value.hideStats===true,notes:typeof value.notes==='string'?value.notes.slice(0,4000):''};
+ return {name:value.name.trim(),initiative:value.initiative,initiativeBonus:integer(value.initiativeBonus,-30,30)?value.initiativeBonus:0,maxHp:value.maxHp,armorClass:value.armorClass,monsterSlug:typeof value.monsterSlug==='string'?value.monsterSlug.slice(0,200):'',creatureSource:typeof value.creatureSource==='string'?value.creatureSource.slice(0,100):'',hidden:value.hidden===true,hideStats:value.hideStats===true,notes:typeof value.notes==='string'?value.notes.slice(0,4000):'',...(challenge(value.cr)?{cr:challenge(value.cr)}:{}),...(integer(value.legendaryMax,0,10)?{legendaryMax:value.legendaryMax}:{})};
 }
 /** Las plantillas guardadas antes de `showStats` se abren con la vida y la CA reservadas: el DM puede mostrarlas. */
 export const templateSpec=(value:any)=>({...creatureSpec(value),hideStats:value?.showStats!==true});

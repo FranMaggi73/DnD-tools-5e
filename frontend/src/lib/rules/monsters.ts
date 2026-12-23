@@ -148,3 +148,18 @@ export function monsterDefenses(monster: Pick<Monster, 'damage_resistances' | 'd
     immunities: damageTypes(monster.damage_immunities),
   };
 }
+
+export const CHALLENGES = ['0', '1/8', '1/4', '1/2', ...Array.from({ length: 30 }, (_, index) => String(index + 1))];
+/** El valor de desafío como «1/4» o «5»; lo que no sea uno de los del juego queda vacío. */
+export function challenge(value: unknown): string {
+  const text = String(value ?? '').trim();
+  const known = ({ '0.125': '1/8', '0.25': '1/4', '0.5': '1/2' } as Record<string, string>)[text] || text;
+  return CHALLENGES.includes(known) ? known : '';
+}
+/** Acciones legendarias por ronda. Lo habitual son tres; algunas fichas dicen otra cantidad en el texto. */
+export function monsterLegendary(monster: Pick<Monster, 'legendary_actions' | 'legendary_desc'>): number {
+  if (!monster.legendary_actions?.length) return 0;
+  const text = [monster.legendary_desc || '', ...monster.legendary_actions.map((action) => action.desc || '')].join(' ');
+  const stated = Number(/can take (\d) legendary action/i.exec(text)?.[1]);
+  return stated >= 1 && stated <= 10 ? stated : 3;
+}
