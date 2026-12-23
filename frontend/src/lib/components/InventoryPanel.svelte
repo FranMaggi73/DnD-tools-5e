@@ -8,6 +8,7 @@
   import { attunementLimit, attunementTotal } from '$lib/rules/classes';
   import type { Character } from '$lib/types';
   import AddItemModal from './AddItemModal.svelte';
+  import ArmorPanel from './ArmorPanel.svelte';
   import Dialog from './Dialog.svelte';
   import Icon from './Icon.svelte';
   import Menu from './Menu.svelte';
@@ -458,6 +459,8 @@
     </div>
     {#if isOwner}<button type="button" onclick={() => { error = ''; showAddItemModal = true; }} class="btn btn-primary grow sm:grow-0"><Icon name="plus" />Agregar</button>{/if}
   </div>
+
+  <ArmorPanel {character} items={inventory.items} editable={isOwner} />
 
   {#if attunable.length}
     <section class="panel" aria-label="Sintonización">

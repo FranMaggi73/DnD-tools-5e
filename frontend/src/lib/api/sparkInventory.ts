@@ -1,6 +1,8 @@
 import { collection, doc, getDocs, query, runTransaction, Timestamp, where, writeBatch, type QueryDocumentSnapshot } from 'firebase/firestore';
 import { db } from '$lib/firebase';
-import { currentUser, fromDoc, list, ownedCharacter, read } from './firestore';
+import { requireOutOfCombat } from './characterState';
+import { currentUser, fromDoc, list, ownedCharacter, read, writePublicCharacter } from './firestore';
+import { armorClass, isShield } from '$lib/rules/armorClass';
 import type { Currency, InventoryItem, InventoryResponse } from './inventory';
 import { attunementTotal } from '$lib/rules/classes';
 import { isAttuned, needsAttunement } from '$lib/utils/itemLabels';
@@ -141,6 +143,38 @@ export const sparkInventory = {
       tx.set(ref, real ? { ...kept, ...real, ...(equipped && real.armorData ? { equipped } : {}), ...(attack && real.type === 'weapon' ? { attack } : {}), updatedAt: Timestamp.now() } : { ...rest, updatedAt: Timestamp.now() });
       if (secret.exists()) tx.delete(secretRef);
       logActivity(tx, character.campaignId, real ? `${character.name}: «${item.name}» resultó ser ${real.name}.` : `${character.name}: identificó «${item.name}».`);
+    });
+  },
+  /**
+   * Se pone o se quita una armadura o un escudo; de cada uno se lleva uno solo. La CA de la ficha acompaña si venía
+   * siguiendo la cuenta de las reglas. Si alguien la escribió a mano queda como está. En combate la cambia el DM:
+   * `pending` avisa que la ficha quedó distinta por eso.
+   */
+  async equipItem(id: string, equipped: boolean): Promise<{ pending: boolean }> {
+    currentUser();
+    const { characterId } = await read<InventoryItem>('inventory_items', id);
+    const others = (await list<InventoryItem>('inventory_items', where('characterId', '==', characterId))).filter(entry => entry.id !== id && entry.equipped).map(entry => doc(db, 'inventory_items', entry.id));
+    return runTransaction(db, async tx => {
+      const character = await ownedCharacter(tx, characterId);
+      const ref = doc(db, 'inventory_items', id);
+      const item = fromDoc<InventoryItem>(await tx.get(ref));
+      if (!item.armorData) throw new Error('Solo se pueden poner armaduras y escudos.');
+      const current = (await Promise.all(others.map(other => tx.get(other)))).filter(entry => entry.exists()).map(entry => fromDoc<InventoryItem>(entry)).filter(entry => entry.equipped);
+      const off = equipped ? current.filter(entry => isShield(entry) === isShield(item)) : [];
+      const extra = character.build?.armorExtra || 0;
+      const before = armorClass(character, [...current, item], extra).value;
+      const after = armorClass(character, [...current.filter(entry => !off.includes(entry)), { ...item, equipped }], extra).value;
+      const follows = character.armorClass === before && after !== before;
+      const free = !follows || await requireOutOfCombat(tx, character).then(() => true, () => false);
+      const updatedAt = Timestamp.now();
+      for (const entry of off) tx.update(doc(db, 'inventory_items', entry.id), { equipped: false, updatedAt });
+      tx.update(ref, { equipped, updatedAt });
+      if (follows && free) {
+        tx.update(doc(db, 'characters', characterId), { armorClass: after, updatedAt });
+        writePublicCharacter(tx, { ...character, armorClass: after });
+      }
+      logActivity(tx, character.campaignId, `${character.name}: ${equipped ? 'se puso' : 'se quitó'} ${item.name}${follows && free ? `. CA ${before} → ${after}` : ''}.`);
+      return { pending: follows && !free };
     });
   },
   /** Sintoniza o suelta un objeto. `release` es el que se suelta en el mismo paso, cuando ya no queda lugar. */

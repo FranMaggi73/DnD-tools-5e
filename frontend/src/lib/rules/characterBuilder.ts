@@ -20,6 +20,8 @@ export interface CharacterBuild {
   hitDiceSpent:number[];
   /** Cuántos objetos más, o menos, deja sintonizar la mesa. */
   attunementExtra:number;
+  /** Lo que suma a la CA y la app no puede saber: un anillo, la especie, un conjuro largo. */
+  armorExtra:number;
 }
 const txt=(v:unknown,max=2000)=>typeof v==='string'?v.slice(0,max):'';
 const ref=(v:any):BuildRef=>({key:txt(v?.key,200),name:txt(v?.name,100)});
@@ -39,7 +41,7 @@ export function normalizeBuild(input?:unknown):CharacterBuild {
   feats:(Array.isArray(v.feats)?v.feats:[]).slice(0,30).map(ref),customFeatures:(Array.isArray(v.customFeatures)?v.customFeatures:[]).slice(0,30).map((x:any)=>({name:txt(x?.name,100),desc:txt(x?.desc,4000)})),
   spells:(Array.isArray(v.spells)?v.spells:[]).slice(0,200).map((x:any)=>({key:txt(x?.key,200),name:txt(x?.name,100),level:num(x?.level,0,9),prepared:x?.prepared===true,desc:txt(x?.desc,4000),...(txt(x?.from,200)?{from:txt(x.from,200)}:{})})),
   castingAbility:abilities.includes(v.castingAbility)?v.castingAbility:'none',slots:Array.from({length:9},(_,i)=>num(v.slots?.[i],0,20)),pactSlots:num(v.pactSlots,0,20),pactLevel:num(v.pactLevel,0,9),hitDie:[6,8,10,12].includes(v.hitDie)?v.hitDie:8,
-  extraClasses:extraClasses(v.extraClasses),hpPerLevel:num(v.hpPerLevel,0,20),hitDiceSpent:Array.from({length:4},(_,i)=>num(v.hitDiceSpent?.[i],0,20)),attunementExtra:num(v.attunementExtra,-10,20)};
+  extraClasses:extraClasses(v.extraClasses),hpPerLevel:num(v.hpPerLevel,0,20),hitDiceSpent:Array.from({length:4},(_,i)=>num(v.hitDiceSpent?.[i],0,20)),attunementExtra:num(v.attunementExtra,-10,20),armorExtra:num(v.armorExtra,-10,20)};
 }
 // Builder content is bounded, untrusted user text. It never grants permissions or replaces validated combat fields.
 export function encodeBuild(input:unknown) {

@@ -66,6 +66,19 @@ export const characterStateApi = {
       logActivity(tx,character.campaignId,`${character.name}: ${attunementExtra?`puede sintonizar ${Math.abs(attunementExtra)} ${attunementExtra>0?'más':'menos'} de lo que marca la regla`:'vuelve al límite de sintonización de la regla'}.`);
     });
   },
+  /** La CA de la ficha, junto con lo que se le suma aparte de la armadura. */
+  async setArmorClass(id: string, armorClass: number, armorExtra: number) {
+    if (!Number.isInteger(armorExtra) || armorExtra < -10 || armorExtra > 20) throw new Error('El bono va de -10 a 20.');
+    if (!Number.isInteger(armorClass) || armorClass < 1 || armorClass > 99) throw new Error('La CA va de 1 a 99.');
+    await runTransaction(db, async tx => {
+      const ref = doc(db, 'characters', id);
+      const character = fromDoc<Character>(await tx.get(ref));
+      await requireOutOfCombat(tx, character);
+      tx.update(ref, { armorClass, buildJson: encodeBuild({ ...normalizeBuild(character.build), armorExtra }), updatedAt: Timestamp.now() });
+      writePublicCharacter(tx, { ...character, armorClass });
+      if (armorClass !== character.armorClass) logActivity(tx,character.campaignId,`${character.name}: CA ${character.armorClass} → ${armorClass}.`);
+    });
+  },
   /** `count` es cuántos dados gastar, o cuántos de cada tamaño si tiene más de una clase. */
   async restCharacter(id: string, kind: 'short' | 'long', count: number | Record<number, number> = 0) {
     // Generate once, outside the retried callback, so a retry never rerolls the rest.

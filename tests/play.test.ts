@@ -9,6 +9,7 @@ const state = vi.hoisted(() => ({ db: null as any, auth: { currentUser: null as 
 vi.mock('$lib/firebase', () => ({ get db() { return state.db; }, auth: state.auth }));
 import { sparkApi as api } from '../frontend/src/lib/api/spark';
 import { sparkInventory as inventory } from '../frontend/src/lib/api/sparkInventory';
+import { normalizeBuild } from '../frontend/src/lib/rules/characterBuilder';
 import { resourcePools } from '../frontend/src/lib/rules/tablePlay';
 import { createEmptyCharacterForm, type Character } from '../frontend/src/lib/types';
 
@@ -232,5 +233,35 @@ describe('Los pasos del DM', () => {
     login('lyra'); await assertFails(getDoc(doc(state.db, 'encounter_turns', encounter.id)));
     await assertFails(updateDoc(doc(state.db, 'combatants', lyra.id), { reactionUsed: true })); await assertFails(updateDoc(doc(state.db, 'combatants', lyra.id), { armorClass: 30 }));
     await expect(api.undoCombat(encounter.id, 'x')).rejects.toThrow();
+  });
+});
+
+describe('Lo que lleva puesto', () => {
+  const plate = { name: 'Plate Armor', type: 'armor', quantity: 1, value: 1500, armorData: { armorType: 'Heavy Armor', baseAC: 18, magicBonus: 0, isMagical: false, requiresAttunement: false } };
+  const leather = { ...plate, name: 'Leather Armor', value: 10, armorData: { ...plate.armorData, armorType: 'Light Armor', baseAC: 11 } };
+  const shield = { ...plate, name: 'Shield', type: 'shield', value: 10, armorData: { ...plate.armorData, armorType: 'Shield', baseAC: 2 } };
+  const ac = async (id: string) => [(await raw(`characters/${id}`)).armorClass, (await raw(`character_public/${id}`)).armorClass];
+  test('the sheet follows the armor, one of each kind', async () => {
+    const { c, heroes } = await table(); const lyra = heroes.lyra.id; login('lyra');
+    const [p, l, s, rope] = [await inventory.createItem(lyra, plate), await inventory.createItem(lyra, leather), await inventory.createItem(lyra, shield), await inventory.createItem(lyra, { name: 'Soga', type: 'other', quantity: 1, value: 1 })];
+    await inventory.equipItem(l.id, true); expect(await ac(lyra)).toEqual([11, 11]);
+    await inventory.equipItem(s.id, true); expect(await ac(lyra)).toEqual([13, 13]);
+    await inventory.equipItem(p.id, true); expect(await ac(lyra)).toEqual([20, 20]);
+    expect((await inventory.getInventory(lyra)).items.filter((item) => item.equipped).map((item) => item.name).sort()).toEqual(['Plate Armor', 'Shield']);
+    await expect(inventory.equipItem(rope.id, true)).rejects.toThrow('armaduras');
+    login('bruna'); await expect(inventory.equipItem(p.id, false)).rejects.toThrow(); expect((await activity(c.id)).join()).toContain('Lyra: se puso Plate Armor. CA 13 → 20.');
+    login('dm'); await inventory.equipItem(s.id, false); expect(await ac(lyra)).toEqual([18, 18]);
+  });
+  test('a value written by hand stays, and in combat the DM is the one who changes it', async () => {
+    const { c, heroes } = await table(); const lyra = heroes.lyra.id; login('lyra');
+    const p = await inventory.createItem(lyra, plate);
+    await api.setArmorClass(lyra, 14, 0); expect(await inventory.equipItem(p.id, true)).toEqual({ pending: false }); expect(await ac(lyra)).toEqual([14, 14]);
+    // Otros bonos quedan guardados aparte y sobreviven a editar la ficha.
+    await api.setArmorClass(lyra, 19, 1); const extra = async () => JSON.parse((await raw(`characters/${lyra}`)).buildJson).armorExtra; expect(await extra()).toBe(1);
+    await api.updateCharacter(lyra, { ...createEmptyCharacterForm(), name: 'Lyra', armorClass: 19, build: normalizeBuild() }); expect(await extra()).toBe(1);
+    login('dm'); const encounter = await api.createEncounter(c.id, 'Emboscada'); const fighter = await join(encounter.id, heroes.lyra, 15);
+    login('lyra'); expect(await inventory.equipItem(p.id, false)).toEqual({ pending: true }); expect(await ac(lyra)).toEqual([19, 19]);
+    await expect(api.setArmorClass(lyra, 30, 0)).rejects.toThrow('combate'); await expect(api.setArmorClass(lyra, 0, 0)).rejects.toThrow('de 1 a 99');
+    await assertFails(updateDoc(doc(state.db, 'combatants', fighter.id), { armorClass: 30 }));
   });
 });
