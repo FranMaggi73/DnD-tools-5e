@@ -14,6 +14,7 @@
   import HitDiceFields from './HitDiceFields.svelte';
   import { availableDice } from '$lib/rules/classes';
   import CharacterSpellbook from './CharacterSpellbook.svelte';
+  import CharacterAttacks from './CharacterAttacks.svelte';
   import CharacterRolls from './CharacterRolls.svelte';
   import { dice as diceTray } from '$lib/stores/dice.svelte';
   interface Props {
@@ -35,6 +36,18 @@
     error = '';
     try {
       await api.applyCharacterHealth(character.id, action);
+    } catch (cause) {
+      error = cause instanceof Error ? cause.message : 'No se pudo guardar.';
+    } finally {
+      busy = false;
+    }
+  }
+  async function endConcentration() {
+    if (busy || !confirm(`¿Terminar ${character.rules.concentration}?`)) return;
+    busy = true;
+    error = '';
+    try {
+      await api.endConcentration(character.id);
     } catch (cause) {
       error = cause instanceof Error ? cause.message : 'No se pudo guardar.';
     } finally {
@@ -65,7 +78,10 @@
     </div>
     <div><small>CA</small><strong>{character.armorClass}</strong></div>
   </div>
-  <StateChips conditions={character.conditions} rules={character.rules} empty="Sin condiciones" />
+  <div class="flex flex-wrap items-center gap-2">
+    <StateChips conditions={character.conditions} rules={character.rules} empty="Sin condiciones" />
+    {#if character.rules.concentration && character.rules.concentrationSaveDC === null}<button type="button" class="btn-quiet" disabled={busy} onclick={endConcentration}>Dejar de concentrarse</button>{/if}
+  </div>
   {#if fighter}<OwnSaves {character} fighterId={fighter.id} {round} readOnly={character.userId !== $userStore?.uid} canRollDeath={fighter.id === currentId || !fighter.name} />{/if}
   {#if error}<p role="alert" class="notice">{error}</p>{/if}
   {#if !fighter}
@@ -78,7 +94,8 @@
   <div class="grid grid-cols-1 gap-x-8 gap-y-4 md:grid-cols-2">
     {#if diceTray.campaignId}
       <div>
-        <h3 class="group-title">Tirar</h3>
+        <CharacterAttacks {character} />
+        <h3 class="group-title mt-4">Tirar</h3>
         <CharacterRolls {character} />
       </div>
     {/if}
@@ -86,7 +103,7 @@
       <ResourcePanel {character} />
       <details class="fold">
         <summary>Hechizos preparados y trucos ({preparedBuild.spells.length})</summary>
-        <CharacterSpellbook build={preparedBuild} level={character.level} abilityScores={character.abilityScores} editable={false} />
+        <CharacterSpellbook build={preparedBuild} level={character.level} abilityScores={character.abilityScores} editable={false} caster={character} />
       </details>
       <details class="fold">
         <summary>Descansos</summary>

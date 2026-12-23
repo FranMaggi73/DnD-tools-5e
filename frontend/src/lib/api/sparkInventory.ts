@@ -59,12 +59,12 @@ export const sparkInventory = {
         return;
       }
       if (existing) throw new Error('El objeto cambió. Volvé a intentarlo.');
-      const { id, campaignId, createdAt, updatedAt, characterId: ignored, attuned, ...fields } = data;
+      const { id, campaignId, createdAt, updatedAt, characterId: ignored, attuned, equipped, ...fields } = data;
       tx.set(ref, { ...clean(fields), id: ref.id, characterId, campaignId: character.campaignId, createdAt: Timestamp.now(), updatedAt: Timestamp.now() });
     });
     return read<InventoryItem>('inventory_items', savedId);
   },
-  async updateItem(id: string, data: Partial<Pick<InventoryItem, 'name' | 'description' | 'quantity' | 'value' | 'weaponData' | 'armorData'>>) {
+  async updateItem(id: string, data: Partial<Pick<InventoryItem, 'name' | 'description' | 'quantity' | 'value' | 'weaponData' | 'armorData' | 'attack'>>) {
     const result = await runTransaction(db, async tx => {
       const ref = doc(db, 'inventory_items', id);
       const item = fromDoc<InventoryItem>(await tx.get(ref));

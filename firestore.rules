@@ -287,7 +287,7 @@ service cloud.firestore {
     (!changed.hasAny(['hidden','hideStats','notes']) || (d.get('hidden',false) is bool && d.get('hideStats',false) is bool && text(d.get('notes',''),0,4000))) &&
     (!changed.hasAny(['initiative']) || rosterChanged(resource.data.encounterId));
   }
-  // Lo único que un jugador cambia de su combatiente: el resultado de sus propias salvaciones.
+  // Lo único que un jugador cambia de su combatiente: el resultado de sus propias salvaciones y su concentración.
   function ownFighter(f) {
    let c = get(/databases/$(database)/documents/characters/$(f.characterId)).data;
    return signed() && f.type == 'character' && c.userId == request.auth.uid && member(c.campaignId) && activeEncounter(f.encounterId) &&
@@ -306,7 +306,9 @@ service cloud.firestore {
   }
   function concentrationStep(b, a) {
    return a.diff(b).affectedKeys().hasOnly(['rules']) && a.rules.diff(b.rules).affectedKeys().hasOnly(['concentration','concentrationSaveDC']) &&
-    b.rules.concentrationSaveDC != null && a.rules.concentrationSaveDC == null && a.rules.concentration in ['', b.rules.concentration];
+    a.rules.concentrationSaveDC == null && ((b.rules.concentrationSaveDC != null && a.rules.concentration in ['', b.rules.concentration]) ||
+     // Empezar otra, o soltarla, no puede servir para esquivar la salvación que dejó un golpe.
+     (b.rules.concentrationSaveDC == null && text(a.rules.concentration, 0, 150) && (a.rules.concentration == '' || b.rules.lifeState == 'alive')));
   }
   match /combatants/{id} {
    allow read: if encounterDM(resource.data.encounterId);
@@ -397,11 +399,16 @@ service cloud.firestore {
     a.get('isMagical',a.get('magicBonus',0) > 0) is bool && a.get('requiresAttunement',false) is bool &&
     (a.get('isMagical',a.get('magicBonus',0) > 0) || (a.get('magicBonus',0) == 0 && a.get('requiresAttunement',false) == false));
   }
+  function validAttack(a) {
+   return a is map && a.keys().hasOnly(['ability','trained']) && a.get('trained',false) is bool &&
+    a.get('ability','strength') in ['strength','dexterity','constitution','intelligence','wisdom','charisma'];
+  }
   function validItem(d) {
-   return d.keys().hasOnly(['id', 'characterId', 'campaignId', 'name', 'type', 'description', 'quantity', 'value', 'weaponData', 'armorData', 'open5eSlug', 'rarity', 'createdAt', 'updatedAt', 'isMagical', 'requiresAttunement', 'attuned']) &&
+   return d.keys().hasOnly(['id', 'characterId', 'campaignId', 'name', 'type', 'description', 'quantity', 'value', 'weaponData', 'armorData', 'open5eSlug', 'rarity', 'createdAt', 'updatedAt', 'isMagical', 'requiresAttunement', 'attuned', 'equipped', 'attack']) &&
     text(d.name, 1, 100) && text(d.get('description', ''), 0, 1000) && d.type in ['weapon', 'armor', 'shield', 'tool', 'consumable', 'treasure', 'other'] &&
     integer(d.quantity, 1, 999) && d.value is number && d.value >= 0 && d.value <= 999999 &&
     d.get('isMagical',false) is bool && d.get('requiresAttunement',false) is bool && (d.get('isMagical',false) || !d.get('requiresAttunement',false)) &&
+    d.get('equipped',false) is bool && (!d.get('equipped',false) || d.get('armorData',null) != null) && validAttack(d.get('attack',{})) &&
     d.get('attuned',false) is bool && (!d.get('attuned',false) || d.get('requiresAttunement',false) || d.type in ['weapon','armor','shield']) &&
     (d.get('weaponData',null) == null || (d.type == 'weapon' && validWeapon(d.weaponData))) &&
     (d.get('armorData',null) == null || (d.type in ['armor','shield'] && validArmor(d.armorData))) &&
@@ -413,7 +420,7 @@ service cloud.firestore {
    allow list: if owner(resource.data.characterId);
    allow create: if owner(request.resource.data.characterId) && request.resource.data.id == id && validItem(request.resource.data);
    allow update: if owner(resource.data.characterId) && validItem(request.resource.data) &&
-    request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'description', 'quantity', 'value', 'weaponData', 'armorData', 'attuned', 'updatedAt']);
+    request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'description', 'quantity', 'value', 'weaponData', 'armorData', 'attuned', 'equipped', 'attack', 'updatedAt']);
    allow delete: if owner(resource.data.characterId);
   }
   match /currencies/{id} {

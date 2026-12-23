@@ -10,6 +10,10 @@ export interface InventoryItem {
   requiresAttunement?: boolean;
   /** Si el personaje está sintonizado con el objeto. */
   attuned?: boolean;
+  /** Si lo lleva puesto. Hoy cuenta para armaduras y escudos. */
+  equipped?: boolean;
+  /** Cambios de la persona sobre cómo ataca con el arma. Lo que falta sale de las reglas. */
+  attack?: { ability?: import('$lib/types').AbilityKey; trained?: boolean };
   id: string;
   characterId: string;
   campaignId: string;

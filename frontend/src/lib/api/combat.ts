@@ -79,7 +79,7 @@ async function characterLink(tx: Transaction, combatant: Combatant) {
 function healthFields(data: HealthState) {
   return { currentHp: data.currentHp, temporaryHp: data.temporaryHp, deathSaves: data.deathSaves, conditions: data.conditions, rules: encodeRules(data.rules) };
 }
-const sheetHealth = (data: HealthState) => ({ ...healthFields(data), rules: encodeSheetRules(data.rules) });
+export const sheetHealth = (data: HealthState) => ({ ...healthFields(data), rules: encodeSheetRules(data.rules) });
 /** Las defensas y la iniciativa salen de la ficha del catálogo; si no se puede leer, quedan las que ya tenía. */
 async function fromCatalog(spec: CreatureSpec, keepBonus = false): Promise<CreatureSpec & Partial<Defenses>> {
   if (!spec.monsterSlug) return spec;

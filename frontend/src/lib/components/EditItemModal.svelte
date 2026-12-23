@@ -6,6 +6,8 @@
   import Icon from './Icon.svelte';
   import WeaponFields from './WeaponFields.svelte';
   import ArmorFields from './ArmorFields.svelte';
+  import type { AbilityKey } from '$lib/types';
+  import { ABILITY_KEYS, ABILITY_NAMES } from '$lib/utils/sheetLabels';
   import { armorFormFromData, armorDataFromForm, validateArmorForm } from '$lib/utils/armorForm';
   import { weaponFormFromData, weaponDataFromForm, validateWeaponForm } from '$lib/utils/weaponForm';
   import { 
@@ -59,6 +61,10 @@
 
   let weaponForm = $state(weaponFormFromData());
   let armorForm = $state(armorFormFromData());
+  // Vacío es «según las reglas»: la app elige sola la característica y mira las competencias de la ficha.
+  let attackAbility = $state<AbilityKey | ''>('');
+  let attackTrained = $state<'' | 'yes' | 'no'>('');
+  const trainedOf = (value?: boolean) => (value === undefined ? '' : value ? 'yes' : 'no');
   
   // Item con el que se cargó el formulario; null cuando el modal está cerrado
   let loadedItemId: string | null = null;
@@ -92,6 +98,7 @@
 
     if (item?.type === 'weapon') {
       updates.weaponData = weaponDataFromForm(weaponForm, item.weaponData);
+      updates.attack = { ...(attackAbility ? { ability: attackAbility } : {}), ...(attackTrained ? { trained: attackTrained === 'yes' } : {}) };
     }
 
     if (item && ['armor','shield'].includes(item.type)) {
@@ -139,6 +146,8 @@
       };
       weaponForm = weaponFormFromData(item.weaponData);
       armorForm = armorFormFromData(item.armorData, item.type);
+      attackAbility = item.attack?.ability || '';
+      attackTrained = trainedOf(item.attack?.trained);
       resetValidation();
       loadedItemId = item.id;
     }
@@ -164,7 +173,7 @@
       
       let weaponChanged = false;
       if (item.type === 'weapon') {
-        weaponChanged = !item.weaponData || JSON.stringify(weaponForm) !== JSON.stringify(weaponFormFromData(item.weaponData));
+        weaponChanged = !item.weaponData || attackAbility !== (item.attack?.ability || '') || attackTrained !== trainedOf(item.attack?.trained) || JSON.stringify(weaponForm) !== JSON.stringify(weaponFormFromData(item.weaponData));
       }
       
       let armorChanged = false;
@@ -207,7 +216,15 @@
           {#if validationErrors.value}<span class="field-error">{validationErrors.value}</span>{:else if form.quantity > 1}<small>{formatGold(form.value * form.quantity)} po en total</small>{/if}
         </label>
       </div>
-      {#if item.type === 'weapon'}<WeaponFields bind:form={weaponForm} disabled={busy} />{/if}
+      {#if item.type === 'weapon'}<WeaponFields bind:form={weaponForm} disabled={busy} />
+        <details class="fold">
+          <summary>Cómo ataca con esta arma</summary>
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <label class="field">Característica<select class="select" bind:value={attackAbility}><option value="">Según las reglas</option>{#each ABILITY_KEYS as ability}<option value={ability}>{ABILITY_NAMES[ability]}</option>{/each}</select></label>
+            <label class="field">Competencia<select class="select" bind:value={attackTrained}><option value="">Según la ficha</option><option value="yes">La tiene</option><option value="no">No la tiene</option></select></label>
+          </div>
+          <p class="text-ink-soft">Sirve para lo que cambia un conjuro o un rasgo, como atacar con la característica de lanzamiento.</p>
+        </details>{/if}
       {#if item.type === 'armor' || item.type === 'shield'}<ArmorFields bind:form={armorForm} disabled={busy} isShield={item.type === 'shield'} />{/if}
       <label class="field">Descripción
         <textarea bind:value={form.description} onblur={() => handleBlur('description')} rows="5" class="textarea" aria-invalid={!!validationErrors.description}></textarea>

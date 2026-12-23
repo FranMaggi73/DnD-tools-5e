@@ -95,7 +95,8 @@ function readItem(value: unknown): ItemCopy {
       ...(weaponData ? { weaponData } : {}), ...(armorData ? { armorData } : {}),
       ...(value.open5eSlug ? { open5eSlug: text(value.open5eSlug, 200) } : {}), ...(value.rarity ? { rarity: text(value.rarity, 50) } : {}),
       ...(isMagical ? { isMagical } : {}), ...(requiresAttunement ? { requiresAttunement } : {}),
-      ...(attunable && value.attuned === true ? { attuned: true } : {})
+      ...(attunable && value.attuned === true ? { attuned: true } : {}), ...(armorData && value.equipped === true ? { equipped: true } : {}),
+      ...(type === 'weapon' && isMap(value.attack) ? { attack: { ...(abilities.includes(value.attack.ability) ? { ability: value.attack.ability } : {}), ...(typeof value.attack.trained === 'boolean' ? { trained: value.attack.trained } : {}) } } : {})
     };
   } catch (cause) {
     throw new Error(`No se puede cargar «${name}»: ${cause instanceof Error ? cause.message : 'está dañado'}.`);

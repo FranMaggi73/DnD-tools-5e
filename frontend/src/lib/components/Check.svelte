@@ -1,5 +1,6 @@
 <script lang="ts">
   import { formatModifier } from '$lib/types';
+  import type { DiceRoll } from '$lib/rules/dice';
   import { rollCheck } from '$lib/stores/dice.svelte';
   interface Props {
     /** Nombre completo de la tirada, como sale en la bandeja de dados. */
@@ -10,14 +11,19 @@
     trained?: boolean;
     /** Más angosto en el celular, para las listas de dos columnas. */
     compact?: boolean;
+    onRoll?: (result: DiceRoll) => void;
   }
 
-  let { label, bonus, author = null, trained = false, compact = false }: Props = $props();
+  function check() {
+    const result = rollCheck(label, bonus, { author: author! });
+    if (result) onRoll?.(result);
+  }
+  let { label, bonus, author = null, trained = false, compact = false, onRoll }: Props = $props();
 </script>
 
 <!-- El borde avisa que el valor se puede tocar para tirar. -->
 {#if author !== null}
-  <button type="button" class="check" class:trained class:compact data-roll aria-label={`Tirar ${label} (${formatModifier(bonus)})`} onclick={() => rollCheck(label, bonus, { author: author! })}>{formatModifier(bonus)}</button>
+  <button type="button" class="check" class:trained class:compact data-roll aria-label={`Tirar ${label} (${formatModifier(bonus)})`} onclick={check}>{formatModifier(bonus)}</button>
 {:else}<span class="check plain" class:trained class:compact>{formatModifier(bonus)}</span>{/if}
 
 <style>

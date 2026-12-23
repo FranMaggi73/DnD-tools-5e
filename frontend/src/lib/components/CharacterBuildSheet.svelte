@@ -7,9 +7,11 @@
   import CharacterSpellbook from './CharacterSpellbook.svelte';
   interface Props {
     character: Character;
+    /** Puede lanzar hechizos quien maneja la ficha. */
+    canCast?: boolean;
   }
 
-  let { character }: Props = $props();
+  let { character, canCast = false }: Props = $props();
   let build = $derived(normalizeBuild(character.build));
 </script>
 
@@ -24,7 +26,7 @@
   {#if build.spells.length || casters(character).length}
     <details class="fold">
       <summary>Libro de hechizos ({build.spells.length})</summary>
-      <CharacterSpellbook {build} level={character.level} abilityScores={character.abilityScores} editable={false} />
+      <CharacterSpellbook {build} level={character.level} abilityScores={character.abilityScores} editable={false} caster={canCast ? character : null} />
     </details>
   {/if}
   {#each build.customFeatures as feature}

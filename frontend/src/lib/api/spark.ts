@@ -6,6 +6,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '$lib/firebase';
 import { combatApi } from './combat';
+import { spellcastingApi } from './spellcasting';
 import { backupApi } from './backup';
 import { characterFields } from './characterFields';
 import { characterStateApi, requireOutOfCombat } from './characterState';
@@ -209,6 +210,7 @@ export const sparkApi = {
   ...resourceApi,
   ...backupApi,
   ...combatApi,
+  ...spellcastingApi,
   ...characterStateApi,
 
   async createNote(campaignId: string, data: Pick<Note, 'title' | 'content' | 'isShared' | 'category' | 'tags'>) {

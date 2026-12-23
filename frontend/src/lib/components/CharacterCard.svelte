@@ -2,6 +2,7 @@
   import type { Character } from '$lib/types';
   import { formatModifier, getProficiencyBonus } from '$lib/types';
   import AbilityChecks from './AbilityChecks.svelte';
+  import CharacterAttacks from './CharacterAttacks.svelte';
   import CharacterBuildSheet from './CharacterBuildSheet.svelte';
   import CharacterRulesPanel from './CharacterRulesPanel.svelte';
   import Check from './Check.svelte';
@@ -118,12 +119,13 @@
         {#if jackOfAllTrades(character)}<p class="mt-2 text-ink-soft">Suma media competencia en las habilidades sin marcar.</p>{/if}
       </section>
       {#if isOwner}
-        <section>
+        <section class="space-y-5">
+          <CharacterAttacks {character} {canRoll} />
           <ResourcePanel {character} />
           <CharacterRulesPanel {character} editable />
         </section>
       {/if}
-      <section class:wide={!isOwner}><CharacterBuildSheet {character} /></section>
+      <section class:wide={!isOwner}><CharacterBuildSheet {character} canCast={isOwner} /></section>
     </div>
     {#if canRoll}<p class="text-ink-soft">Tocá un valor con borde para tirar el d20 con ese modificador.</p>{/if}
   {/if}

@@ -1,22 +1,26 @@
 <script lang="ts">
   import { onDestroy } from 'svelte';
+  import CastDialog from './CastDialog.svelte';
   import Icon from './Icon.svelte';
   import { catalogApi } from '$lib/api/catalog';
   import { abilities, type CharacterBuild, type CatalogSpell } from '$lib/rules/characterBuilder';
   import { casters, classLevels, spellListKey, spellSlots } from '$lib/rules/classes';
-  import { formatModifier, getAbilityModifier, getProficiencyBonus, type AbilityScores } from '$lib/types';
+  import { formatModifier, getAbilityModifier, getProficiencyBonus, type AbilityScores, type Character } from '$lib/types';
   interface Props {
     build: CharacterBuild;
     level?: number;
     abilityScores: AbilityScores;
     editable?: boolean;
+    /** Quién lanza. Sin esto, el libro es solo de lectura. */
+    caster?: Character | null;
   }
 
   let {
     build = $bindable(),
     level = 1,
     abilityScores,
-    editable = true
+    editable = true,
+    caster = null
   }: Props = $props();
   const abilityNames = {
     strength: 'Fuerza',
@@ -50,6 +54,7 @@
   let customName = $state('');
   let customDesc = $state('');
   let customLevel = $state(0);
+  let toCast = $state<CharacterBuild['spells'][number] | null>(null);
   function schedule(q: string, l: number, e: string, c: string, s: string, visible: boolean) {
     clearTimeout(timer);
     const id = ++generation;
@@ -162,6 +167,7 @@
       {#if detail.higherLevel}<p class="whitespace-pre-wrap">{detail.higherLevel}</p>{/if}
       <p class="text-ink-soft"><a class="link" href={`/sources#${detail.catalogSource.key}`} target="_blank" rel="noreferrer">{detail.catalogSource.name}, {detail.catalogSource.edition}</a>{#if detail.contentMode}. Trae solo los datos; el efecto completo está en la publicación.{/if}</p>
       {#each detail.references || [] as ref}<a class="link block" href={ref.url} target="_blank" rel="noreferrer">Consultar en {ref.provider}{ref.page ? `, página ${ref.page}` : ''}</a>{/each}
+      {#if caster && detail.ritual}<button type="button" class="btn" onclick={() => { const found = build.spells.find((s) => s.key === detail?.slug); if (found) toCast = found; }}>Lanzar como ritual…</button>{/if}
       {#if editable}<button type="button" class="btn btn-primary" disabled={build.spells.length >= 200 || build.spells.some((s) => s.key === detail?.slug)} onclick={add}>{build.spells.some((s) => s.key === detail?.slug) ? 'Ya está en el libro' : 'Agregar al libro'}</button>{/if}
     </div>
   {/if}
@@ -208,6 +214,7 @@
               {#if editable}
                 <label class="flex min-h-11 items-center gap-2"><input type="checkbox" class="checkbox" bind:checked={spell.prepared} />Preparado</label>
                 <button type="button" class="btn-icon" aria-label={`Quitar ${spell.name}`} onclick={() => (build.spells = build.spells.filter((_, index) => index !== i))}><Icon name="close" /></button>
+              {:else if caster && (spell.prepared || !spell.level)}<button type="button" class="btn btn-xs shrink-0" aria-label={`Lanzar ${spell.name}`} onclick={() => (toCast = spell)}>Lanzar</button>
               {:else if spell.prepared && spell.level}<span class="badge">Preparado</span>{/if}
             </div>
             {#if !spell.key && spell.desc}<p class="whitespace-pre-wrap break-words pb-2">{spell.desc}</p>{/if}
@@ -217,3 +224,5 @@
     </div>
   </div>
 </section>
+
+{#if caster && toCast}<CastDialog character={caster} spell={toCast} onClose={() => (toCast = null)} />{/if}
