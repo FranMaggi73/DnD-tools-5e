@@ -1,9 +1,10 @@
-import { collection, deleteField, doc, getDoc, getDocs, query, runTransaction, serverTimestamp, Timestamp, where, writeBatch, type WriteBatch } from 'firebase/firestore';
+import { collection, deleteField, doc, getDoc, getDocs, query, runTransaction, serverTimestamp, Timestamp, where, writeBatch, type QueryDocumentSnapshot, type WriteBatch } from 'firebase/firestore';
 import { db } from '$lib/firebase';
 import { encodePools, publicCharacter, resourcePools, templateCreatures } from '$lib/rules/tablePlay';
 import { encodeSheetRules, normalizeHealth } from '$lib/rules/2024';
-import type { Backup, CampaignCopy, CharacterCopy, ItemCopy, NoteCopy, TemplateCopy } from '$lib/rules/backup';
+import type { Backup, CampaignCopy, CharacterCopy, InventoryCopy, ItemCopy, NoteCopy, TemplateCopy } from '$lib/rules/backup';
 import type { Campaign, CampaignMember, Character, Note } from '$lib/types';
+import { fundId, itemsOf } from './holders';
 import type { InventoryItem } from './inventory';
 import { logActivity } from './activity';
 import { characterFields } from './characterFields';
@@ -18,16 +19,22 @@ const now = () => Timestamp.now();
 function itemCopy({ id, characterId, campaignId, createdAt, updatedAt, ...item }: InventoryItem): ItemCopy {
   return item;
 }
+async function copyInventory(holderId: string, secrets?: Map<string, ItemSecret>): Promise<InventoryCopy> {
+  const { items, currency } = await sparkInventory.getInventory(holderId);
+  return {
+    ...(secrets ? { withSecrets: true } : {}),
+    items: items.map((item) => ({ ...itemCopy(item), ...(secrets?.has(item.id) ? { secret: { ...secrets.get(item.id)!, quantity: item.quantity } } : {}) })), currency
+  };
+}
 async function copyCharacter(character: Character, playerName: string, secrets?: Map<string, ItemSecret>): Promise<CharacterCopy> {
-  const [{ items, currency }, resources] = await Promise.all([sparkInventory.getInventory(character.id), getDoc(doc(db, 'character_resources', character.id))]);
+  const [inventory, resources] = await Promise.all([copyInventory(character.id, secrets), getDoc(doc(db, 'character_resources', character.id))]);
   const { name, level, maxHp, armorClass, initiative, speed, abilityScores, savingThrows, skills, build, currentHp, temporaryHp, conditions, deathSaves, rules } = character;
   const saved = resources.data();
   return {
     userId: character.userId, playerName,
     form: { name, class: character.class, level, maxHp, armorClass, initiative, speed, abilityScores, savingThrows, skills, build },
     health: { currentHp, temporaryHp, conditions, deathSaves, rules },
-    ...(secrets ? { withSecrets: true } : {}),
-    items: items.map((item) => ({ ...itemCopy(item), ...(secrets?.has(item.id) ? { secret: { ...secrets.get(item.id)!, quantity: item.quantity } } : {}) })), currency,
+    ...inventory,
     pools: saved?.instanceId === (character.instanceId || '') ? resourcePools(saved?.poolsJson) : []
   };
 }
@@ -42,11 +49,30 @@ async function inBatches(operations: ((batch: WriteBatch) => void)[]) {
     await batch.commit();
   }
 }
+/** Pone los objetos y las monedas de la copia en lugar de los que había. `more` va en las mismas tandas. */
+async function replaceInventory(holderId: string, campaignId: string, copy: InventoryCopy, previous: QueryDocumentSnapshot[], more: ((batch: WriteBatch) => void)[] = []) {
+  // La copia de un solo personaje no dice qué son los objetos sin identificar. Los que hay se quedan, porque
+  // reemplazarlos borraría lo que reservó el DM; los que ya no están vuelven como objetos comunes.
+  const kept = copy.withSecrets ? [] : previous.filter((entry) => entry.data().unidentified);
+  const items = copy.items.filter((item) => item.secret || !item.unidentified || !kept.some((entry) => entry.data().name === item.name && entry.data().type === item.type));
+  // Los objetos nuevos van antes de quitar los anteriores: si se corta en el medio, sobra algo pero no se pierde nada.
+  await inBatches([
+    ...more,
+    (batch) => batch.set(doc(db, 'currencies', holderId), copy.currency),
+    ...items.map(({ secret, unidentified, ...item }) => (batch: WriteBatch) => {
+      const target = doc(db, 'inventory_items', `${holderId}_${doc(collection(db, 'inventory_items')).id}`);
+      const hides = copy.withSecrets && secret;
+      batch.set(target, { ...item, ...(hides ? { unidentified: true } : {}), id: target.id, characterId: holderId, campaignId, createdAt: now(), updatedAt: now() });
+      if (hides) batch.set(doc(db, 'item_secrets', target.id), secretDoc(target.id, holderId, campaignId, secret));
+    })
+  ]);
+  await deleteItems(previous.filter((entry) => !kept.includes(entry)));
+}
 const templateJson = (template: TemplateCopy) => JSON.stringify(templateCreatures(template.creatures.map((row) => ({ ...row, showStats: !row.hideStats }))).map((row) => ({ ...row, showStats: !row.hideStats })));
 const noteKey = (note: Pick<Note, 'title' | 'content' | 'category' | 'isShared' | 'recipientId'>) => JSON.stringify([note.title, note.content, note.category, note.isShared, note.recipientId || '']);
 
-export interface RestoreChoice { characters: string[]; templates: boolean; notes: boolean }
-export interface RestoreReport { characters: string[]; templates: number; notes: number; failed: { name: string; reason: string }[] }
+export interface RestoreChoice { characters: string[]; fund?: boolean; templates: boolean; notes: boolean }
+export interface RestoreReport { characters: string[]; fund: boolean; templates: number; notes: number; failed: { name: string; reason: string }[] }
 
 export const backupApi = {
   async exportCharacter(id: string): Promise<Backup> {
@@ -73,6 +99,7 @@ export const backupApi = {
       campaign: {
         name: campaign.name, openBestiary: campaign.openBestiary === true,
         characters: await Promise.all(characters.map((character) => copyCharacter(character, members.find((member) => member.userId === character.userId)?.userName || '', secrets))),
+        fund: await copyInventory(fundId(id), secrets),
         templates: templates.map(({ name, creaturesJson }) => ({ name, creatures: templateCreatures(creaturesJson) })),
         notes: notes.map(({ title, content, isShared, recipientId, recipientName, category, tags, createdAt, updatedAt }): NoteCopy => ({ title, content, isShared, ...(recipientId ? { recipientId, recipientName } : {}), category, tags, createdAt, updatedAt }))
       }
@@ -112,23 +139,9 @@ export const backupApi = {
         tx.set(doc(db, 'character_public', id), publicCharacter(summary));
       }
     });
-    // La copia de un solo personaje no dice qué son los objetos sin identificar. Los que hay se quedan, porque
-    // reemplazarlos borraría lo que reservó el DM; los que ya no están vuelven como objetos comunes.
-    const previous = before?.docs || [];
-    const kept = copy.withSecrets ? [] : previous.filter((entry) => entry.data().unidentified);
-    const items = copy.items.filter((item) => item.secret || !item.unidentified || !kept.some((entry) => entry.data().name === item.name && entry.data().type === item.type));
-    // Los objetos nuevos van antes de quitar los anteriores: si se corta en el medio, sobra algo pero no se pierde nada.
-    await inBatches([
-      (batch) => batch.set(doc(db, 'character_resources', id), { characterId: id, campaignId, instanceId, poolsJson: encodePools(copy.pools), revision: revision + 1, updatedAt: serverTimestamp() }),
-      (batch) => batch.set(doc(db, 'currencies', id), copy.currency),
-      ...items.map(({ secret, unidentified, ...item }) => (batch: WriteBatch) => {
-        const target = doc(db, 'inventory_items', `${id}_${doc(collection(db, 'inventory_items')).id}`);
-        const hides = copy.withSecrets && secret;
-        batch.set(target, { ...item, ...(hides ? { unidentified: true } : {}), id: target.id, characterId: id, campaignId, createdAt: now(), updatedAt: now() });
-        if (hides) batch.set(doc(db, 'item_secrets', target.id), secretDoc(target.id, id, campaignId, secret));
-      })
+    await replaceInventory(id, campaignId, copy, before?.docs || [], [
+      (batch) => batch.set(doc(db, 'character_resources', id), { characterId: id, campaignId, instanceId, poolsJson: encodePools(copy.pools), revision: revision + 1, updatedAt: serverTimestamp() })
     ]);
-    await deleteItems(previous.filter((entry) => !kept.includes(entry)));
     return read<Character>('characters', id);
   },
 
@@ -137,13 +150,23 @@ export const backupApi = {
    * iguales. Un personaje que falla no frena a los demás: el informe dice cuál fue y por qué.
    */
   async restoreCampaign(campaignId: string, copy: CampaignCopy, choice: RestoreChoice): Promise<RestoreReport> {
-    const report: RestoreReport = { characters: [], templates: 0, notes: 0, failed: [] };
+    const report: RestoreReport = { characters: [], fund: false, templates: 0, notes: 0, failed: [] };
     for (const character of copy.characters.filter((entry) => choice.characters.includes(entry.userId))) {
       try {
         await backupApi.restoreCharacter(campaignId, character.userId, character);
         report.characters.push(character.form.name);
       } catch (cause) {
         report.failed.push({ name: character.form.name, reason: cause instanceof Error ? cause.message : 'No se pudo cargar.' });
+      }
+    }
+    if (choice.fund && copy.fund) {
+      const fund = fundId(campaignId);
+      try {
+        await replaceInventory(fund, campaignId, copy.fund, (await getDocs(query(collection(db, 'inventory_items'), ...itemsOf(fund)))).docs);
+        await runTransaction(db, async (tx) => logActivity(tx, campaignId, 'El fondo del grupo se volvió a cargar desde una copia.'));
+        report.fund = true;
+      } catch (cause) {
+        report.failed.push({ name: 'El fondo del grupo', reason: cause instanceof Error ? cause.message : 'No se pudo cargar.' });
       }
     }
     if (choice.templates && copy.templates.length) {

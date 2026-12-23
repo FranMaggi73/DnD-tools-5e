@@ -319,8 +319,16 @@ puede mostrar los números de cualquiera. Puede guardar las criaturas de un
 encuentro como plantilla e iniciar otro con vida completa. Las plantillas son
 privadas del DM y no incluyen personajes de jugadores.
 
+El DM le puede pedir una tirada al grupo: una salvación o una prueba. A cada jugador le
+aparece el botón, con su bono ya sumado, y contesta una sola vez. La dificultad la ve
+solo el DM, salvo que la muestre. Con los resultados se reparte el daño: entero, la mitad
+o nada. Al empezar un combate se pide igual la iniciativa, y cada uno entra al orden al
+tirar.
+
 El DM también puede:
 
+- ver a todo el grupo en una sola tabla: vida, CA, pasivas, salvaciones, CD de los
+  conjuros y una habilidad a elección;
 - aplicar daño o curación a varios a la vez, entero o la mitad para quien superó la
   salvación; las resistencias de cada uno se tienen en cuenta;
 - deshacer los últimos cambios de vida, condiciones, CA, reacciones y turnos. Si
@@ -330,6 +338,10 @@ El DM también puede:
   vuelven solas cuando le toca el turno;
 - ver la dificultad del encuentro según el nivel del grupo, con el presupuesto de
   experiencia de 2024. Las criaturas sin desafío cargado se avisan y no se cuentan.
+
+El fondo del grupo guarda el oro y los objetos compartidos. Lo maneja toda la mesa y cada
+movimiento queda en la bitácora; las monedas se pueden repartir en partes iguales. Un
+jugador también le puede pasar objetos o monedas a otro sin ver qué lleva.
 
 Al entregar un objeto, el DM puede marcarlo sin identificar: el jugador ve el nombre y
 la descripción que el DM elija. Lo que es de verdad queda en `item_secrets`, que solo
@@ -401,7 +413,7 @@ también los subfiltros; el importador los regenera desde datos estructurados.
   usá la consola con una cuenta administradora y eliminá los documentos asociados de
   `event_members`, `characters`, `character_public`, `encounter_turns`, `inventory_items`, `item_secrets`, `currencies`, `encounters`,
   `combatants`, `combat_public`, `character_resources`, `campaign_activity`,
-  `encounter_templates`, `notes`, `invitations` e `invitation_links`, y finalmente el documento
+  `encounter_templates`, `roll_requests`, `roll_secrets`, `roll_answers`, `notes`, `invitations` e `invitation_links`, y finalmente el documento
   de `events`. No hay un proceso automático de limpieza ni copias automáticas.
 - El límite de 500 objetos es una ayuda de la interfaz, no una cuota de seguridad
   garantizada por las reglas. Las reglas sí validan cantidades, monedas, HP, roles
@@ -413,9 +425,9 @@ también los subfiltros; el importador los regenera desde datos estructurados.
 un personaje, desde las suyas. **Cargar una copia** muestra qué trae antes de tocar nada.
 
 - La copia de la campaña la hace el DM: personajes con inventario, monedas y contadores,
-  plantillas y las notas que él puede leer. Las notas personales de los jugadores no van.
+  el fondo del grupo, plantillas y las notas que él puede leer. Las notas personales de los jugadores no van.
 - Cargar un personaje reemplaza el que haya; quien lo juega tiene que estar en la campaña
-  y el personaje, fuera de combate. Plantillas y notas se suman sin repetir las iguales.
+  y el personaje, fuera de combate. El fondo del grupo también se reemplaza. Plantillas y notas se suman sin repetir las iguales.
 - La copia de un solo personaje no dice qué son los objetos sin identificar.
 - El archivo se revisa entero antes de guardar: uno cortado o ajeno se rechaza.
 - No incluye combates, bitácora ni invitaciones.

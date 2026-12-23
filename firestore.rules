@@ -457,8 +457,17 @@ service cloud.firestore {
     d.get('attuned',false) is bool && (!d.get('attuned',false) || d.get('requiresAttunement',false) || d.type in ['weapon','armor','shield']) &&
     (d.get('weaponData',null) == null || (d.type == 'weapon' && validWeapon(d.weaponData))) &&
     (d.get('armorData',null) == null || (d.type in ['armor','shield'] && validArmor(d.armorData))) &&
-    d.campaignId == get(/databases/$(database)/documents/characters/$(d.characterId)).data.campaignId &&
-    getAfter(/databases/$(database)/documents/characters/$(d.characterId)).data.get('deleting', false) == false && d.createdAt is timestamp && d.updatedAt is timestamp;
+    (inFund(d) ? !d.get('equipped',false) && !d.get('attuned',false) :
+     (d.campaignId == get(/databases/$(database)/documents/characters/$(d.characterId)).data.campaignId &&
+      getAfter(/databases/$(database)/documents/characters/$(d.characterId)).data.get('deleting', false) == false)) && d.createdAt is timestamp && d.updatedAt is timestamp;
+  }
+  // El fondo del grupo guarda sus objetos como si fuera un personaje más, y lo maneja toda la mesa.
+  function inFund(d) { return d.characterId == 'party_' + d.campaignId; }
+  function keeper(d) { return inFund(d) ? member(d.campaignId) : owner(d.characterId); }
+  // Un objeto cambia de manos entero: quien lo recibe se lo encuentra tal cual, sin sintonizar ni puesto.
+  function handedOver(b, d) {
+   return d.diff(b).affectedKeys().hasOnly(['characterId', 'attuned', 'equipped', 'attack', 'updatedAt']) &&
+    !d.get('attuned',false) && !d.get('equipped',false) && !('attack' in d);
   }
   // Al identificar un objeto, el DM le pone lo que tenía reservado.
   function identified(b, d) {
@@ -471,26 +480,44 @@ service cloud.firestore {
    allow list: if dm(resource.data.campaignId);
    allow create: if dm(request.resource.data.campaignId) && request.resource.data.id == id &&
     request.resource.data.keys().hasOnly(['id', 'characterId', 'campaignId', 'itemJson', 'createdAt']) && text(request.resource.data.itemJson, 2, 8000) &&
-    request.resource.data.campaignId == get(/databases/$(database)/documents/characters/$(request.resource.data.characterId)).data.campaignId && request.resource.data.createdAt is timestamp;
+    (inFund(request.resource.data) || request.resource.data.campaignId == get(/databases/$(database)/documents/characters/$(request.resource.data.characterId)).data.campaignId) &&
+    request.resource.data.createdAt is timestamp;
    // Quien tira el objeto se lleva también su secreto.
    allow delete: if signed() && (!exists(/databases/$(database)/documents/item_secrets/$(id)) || dm(resource.data.campaignId) ||
-    (owner(resource.data.characterId) && !existsAfter(/databases/$(database)/documents/inventory_items/$(id))));
+    (!existsAfter(/databases/$(database)/documents/inventory_items/$(id)) && keeper(get(/databases/$(database)/documents/inventory_items/$(id)).data)));
   }
   match /inventory_items/{id} {
-   allow get: if signed() && (!exists(/databases/$(database)/documents/inventory_items/$(id)) || owner(resource.data.characterId));
-   allow list: if owner(resource.data.characterId);
-   allow create: if owner(request.resource.data.characterId) && request.resource.data.id == id && validItem(request.resource.data) &&
+   allow get: if signed() && (!exists(/databases/$(database)/documents/inventory_items/$(id)) || keeper(resource.data));
+   allow list: if owner(resource.data.characterId) || (inFund(resource.data) && member(resource.data.campaignId));
+   allow create: if keeper(request.resource.data) && request.resource.data.id == id && validItem(request.resource.data) &&
     (request.resource.data.get('unidentified',false) == false || dm(request.resource.data.campaignId));
-   allow update: if owner(resource.data.characterId) && validItem(request.resource.data) &&
+   allow update: if keeper(resource.data) && validItem(request.resource.data) &&
     (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'description', 'quantity', 'value', 'weaponData', 'armorData', 'attuned', 'equipped', 'attack', 'updatedAt']) ||
-     identified(resource.data, request.resource.data));
-   allow delete: if owner(resource.data.characterId);
+     identified(resource.data, request.resource.data) || handedOver(resource.data, request.resource.data));
+   allow delete: if keeper(resource.data);
   }
   match /currencies/{id} {
-   allow read, delete: if owner(id);
-   allow create, update: if owner(id) && getAfter(/databases/$(database)/documents/characters/$(id)).data.get('deleting', false) == false && request.resource.data.keys().hasOnly(['copper', 'silver', 'gold', 'platinum']) &&
+   allow read: if fund(id) || owner(id);
+   allow delete: if owner(id);
+   allow create, update: if request.resource.data.keys().hasOnly(['copper', 'silver', 'gold', 'platinum']) &&
     integer(request.resource.data.copper, 0, 999999999) && integer(request.resource.data.silver, 0, 999999999) &&
-    integer(request.resource.data.gold, 0, 999999999) && integer(request.resource.data.platinum, 0, 999999999);
+    integer(request.resource.data.gold, 0, 999999999) && integer(request.resource.data.platinum, 0, 999999999) &&
+    (fund(id) || ((owner(id) || gifted(id)) && getAfter(/databases/$(database)/documents/characters/$(id)).data.get('deleting', false) == false));
+  }
+  function fund(id) { return id.matches('party_[A-Za-z0-9_-]+') && member(id.split('party_')[1]); }
+  // Monedas para un compañero: a su bolsa solo se le suma, y salen de la propia o del fondo en la misma operación.
+  function gifted(id) {
+   let c = get(/databases/$(database)/documents/characters/$(id)).data;
+   return member(c.campaignId) && (paidBy('party_' + c.campaignId) || paidBy(request.auth.uid + '_' + c.campaignId));
+  }
+  function paidBy(payer) {
+   let had = get(/databases/$(database)/documents/currencies/$(payer)).data;
+   let has = getAfter(/databases/$(database)/documents/currencies/$(payer)).data;
+   let before = resource == null ? {'copper': 0, 'silver': 0, 'gold': 0, 'platinum': 0} : resource.data;
+   let after = request.resource.data;
+   return after.copper >= before.copper && after.silver >= before.silver && after.gold >= before.gold && after.platinum >= before.platinum &&
+    had.copper - has.copper >= after.copper - before.copper && had.silver - has.silver >= after.silver - before.silver &&
+    had.gold - has.gold >= after.gold - before.gold && had.platinum - has.platinum >= after.platinum - before.platinum;
   }
   match /{document=**} { allow read, write: if false; }
  }

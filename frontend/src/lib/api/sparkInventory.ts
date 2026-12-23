@@ -2,23 +2,18 @@ import { collection, doc, getDocs, query, runTransaction, Timestamp, where, writ
 import { db } from '$lib/firebase';
 import { requireOutOfCombat } from './characterState';
 import { currentUser, fromDoc, list, ownedCharacter, read, writePublicCharacter } from './firestore';
+import { holderOf, isFund, itemsOf } from './holders';
+import { stackIdentity } from './stacks';
+import { coinText, noCoins } from '$lib/rules/coins';
 import { armorClass, isShield } from '$lib/rules/armorClass';
 import type { Currency, InventoryItem, InventoryResponse } from './inventory';
 import { attunementTotal } from '$lib/rules/classes';
 import { isAttuned, needsAttunement } from '$lib/utils/itemLabels';
 import { logActivity } from './activity';
 
-const emptyCurrency = (): Currency => ({ copper: 0, silver: 0, gold: 0, platinum: 0 });
 function clean<T>(data: T): T {
   // Open5e optional properties can contain undefined; Firestore rejects them.
   return JSON.parse(JSON.stringify(data));
-}
-function stackIdentity(data: Partial<InventoryItem>): string {
-  const stable = (value: any): any => Array.isArray(value) ? value.map(stable) : value && typeof value === 'object'
-    ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)).map(([key, entry]) => [key, stable(entry)])) : value;
-  return JSON.stringify(stable({ name: data.name?.trim(), type: data.type, description: data.description || '', value: data.value,
-    open5eSlug: data.open5eSlug || '', rarity: data.rarity || 'common', weaponData: data.weaponData || null, armorData: data.armorData || null,
-    ...(data.unidentified ? { unidentified: true } : {}) }));
 }
 /** Lo que se reserva de un objeto sin identificar: qué es, no cuántos hay ni quién lo lleva. */
 export type ItemSecret = Pick<InventoryItem, 'name' | 'type' | 'value'> & Partial<Pick<InventoryItem, 'description' | 'weaponData' | 'armorData' | 'open5eSlug' | 'rarity' | 'isMagical' | 'requiresAttunement'>>;
@@ -39,7 +34,7 @@ export async function deleteItems(items: QueryDocumentSnapshot[]) {
   const hidden = items.filter(entry => entry.data().unidentified);
   const common = items.filter(entry => !entry.data().unidentified);
   const groups = [...Array.from({ length: Math.ceil(common.length / 400) }, (_, index) => common.slice(index * 400, (index + 1) * 400)),
-    ...Array.from({ length: Math.ceil(hidden.length / 8) }, (_, index) => hidden.slice(index * 8, (index + 1) * 8))];
+    ...Array.from({ length: Math.ceil(hidden.length / 5) }, (_, index) => hidden.slice(index * 5, (index + 1) * 5))];
   for (const group of groups) {
     const batch = writeBatch(db);
     for (const entry of group) {
@@ -52,10 +47,10 @@ export async function deleteItems(items: QueryDocumentSnapshot[]) {
 export const sparkInventory = {
   async getInventory(characterId: string): Promise<InventoryResponse> {
     const [items, currency] = await Promise.all([
-      list<InventoryItem>('inventory_items', where('characterId', '==', characterId)),
+      list<InventoryItem>('inventory_items', ...itemsOf(characterId)),
       import('firebase/firestore').then(async ({ getDoc }) => {
         const snapshot = await getDoc(doc(db, 'currencies', characterId));
-        return snapshot.exists() ? snapshot.data() as Currency : emptyCurrency();
+        return snapshot.exists() ? snapshot.data() as Currency : noCoins();
       })
     ]);
     const totalValue = items.reduce((total, item) => total + item.quantity * item.value, 0) +
@@ -66,7 +61,7 @@ export const sparkInventory = {
     currentUser();
     if (!Number.isInteger(data.quantity) || data.quantity < 1 || data.quantity > 999) throw new Error('La cantidad debe ser un entero entre 1 y 999.');
     const identity = stackIdentity(data);
-    const items = await getDocs(query(collection(db, 'inventory_items'), where('characterId', '==', characterId)));
+    const items = await getDocs(query(collection(db, 'inventory_items'), ...itemsOf(characterId)));
     const existing = items.docs.find(entry => stackIdentity(entry.data()) === identity);
     if (!existing && items.size >= 500) throw new Error('El inventario alcanzó el límite de 500 objetos.');
     const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(identity));
@@ -74,8 +69,7 @@ export const sparkInventory = {
     const initialRef = existing?.ref || doc(db, 'inventory_items', `${characterId}_${key}`);
     let savedId = initialRef.id;
     await runTransaction(db, async tx => {
-      const character = await ownedCharacter(tx, characterId);
-      if ((character as any).deleting) throw new Error('El personaje está siendo eliminado.');
+      const holder = await holderOf(tx, characterId);
       let ref = initialRef;
       let snapshot = await tx.get(ref);
       // An edited stack keeps its ID, but must never receive items with its old stats.
@@ -86,13 +80,14 @@ export const sparkInventory = {
         snapshot = await tx.get(ref);
       }
       savedId = ref.id;
+      if (!holder.character) logActivity(tx, holder.campaignId, `Sumó al fondo del grupo ${data.name.trim()}${data.quantity > 1 ? ` × ${data.quantity}` : ''}.`);
       if (snapshot.exists()) {
         tx.update(ref, { quantity: snapshot.data().quantity + data.quantity, updatedAt: Timestamp.now() });
         return;
       }
       if (existing) throw new Error('El objeto cambió. Volvé a intentarlo.');
       const { id, campaignId, createdAt, updatedAt, characterId: ignored, attuned, equipped, unidentified, ...fields } = data;
-      tx.set(ref, { ...clean(fields), id: ref.id, characterId, campaignId: character.campaignId, createdAt: Timestamp.now(), updatedAt: Timestamp.now() });
+      tx.set(ref, { ...clean(fields), id: ref.id, characterId, campaignId: holder.campaignId, createdAt: Timestamp.now(), updatedAt: Timestamp.now() });
     });
     return read<InventoryItem>('inventory_items', savedId);
   },
@@ -100,6 +95,7 @@ export const sparkInventory = {
     const result = await runTransaction(db, async tx => {
       const ref = doc(db, 'inventory_items', id);
       const item = fromDoc<InventoryItem>(await tx.get(ref));
+      if (isFund(item.characterId) && data.quantity !== undefined && data.quantity !== item.quantity) logActivity(tx, item.campaignId, `Fondo del grupo: ${item.name}, de ${item.quantity} a ${Math.max(0, data.quantity)}.`);
       if (data.quantity !== undefined && data.quantity <= 0) {
         tx.delete(ref);
         if (item.unidentified) tx.delete(doc(db, 'item_secrets', id));
@@ -115,14 +111,13 @@ export const sparkInventory = {
     currentUser();
     if (!shown.name.trim()) throw new Error('Poné cómo lo ve el jugador.');
     if (!Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 999) throw new Error('La cantidad debe ser un entero entre 1 y 999.');
-    if ((await getDocs(query(collection(db, 'inventory_items'), where('characterId', '==', characterId)))).size >= 500) throw new Error('El inventario alcanzó el límite de 500 objetos.');
+    if ((await getDocs(query(collection(db, 'inventory_items'), ...itemsOf(characterId)))).size >= 500) throw new Error('El inventario alcanzó el límite de 500 objetos.');
     const ref = doc(db, 'inventory_items', `${characterId}_${doc(collection(db, 'inventory_items')).id}`);
     await runTransaction(db, async tx => {
-      const character = await ownedCharacter(tx, characterId);
-      if ((character as any).deleting) throw new Error('El personaje está siendo eliminado.');
-      tx.set(ref, { ...disguise(item, shown), id: ref.id, characterId, campaignId: character.campaignId, quantity: item.quantity, createdAt: Timestamp.now(), updatedAt: Timestamp.now() });
-      tx.set(doc(db, 'item_secrets', ref.id), secretDoc(ref.id, characterId, character.campaignId, item));
-      logActivity(tx, character.campaignId, `Entregó a ${character.name} «${shown.name.trim()}» sin identificar. Es ${item.name}.`, 'dm');
+      const { campaignId, character } = await holderOf(tx, characterId);
+      tx.set(ref, { ...disguise(item, shown), id: ref.id, characterId, campaignId, quantity: item.quantity, createdAt: Timestamp.now(), updatedAt: Timestamp.now() });
+      tx.set(doc(db, 'item_secrets', ref.id), secretDoc(ref.id, characterId, campaignId, item));
+      logActivity(tx, campaignId, `${character ? `Entregó a ${character.name}` : 'Dejó en el fondo del grupo'} «${shown.name.trim()}» sin identificar. Es ${item.name}.`, 'dm');
     });
     return read<InventoryItem>('inventory_items', ref.id);
   },
@@ -136,13 +131,14 @@ export const sparkInventory = {
       const secret = await tx.get(secretRef);
       const item = snapshot.data();
       if (!item?.unidentified) throw new Error('Ese objeto ya está identificado.');
-      const character = await ownedCharacter(tx, item.characterId);
+      const { campaignId, character } = await holderOf(tx, item.characterId);
+      const who = character?.name || 'Fondo del grupo';
       const real = secret.exists() ? readSecret(secret.data().itemJson) : null;
       const { unidentified, ...rest } = item;
       const { name, type, description, value, weaponData, armorData, equipped, attack, ...kept } = rest;
       tx.set(ref, real ? { ...kept, ...real, ...(equipped && real.armorData ? { equipped } : {}), ...(attack && real.type === 'weapon' ? { attack } : {}), updatedAt: Timestamp.now() } : { ...rest, updatedAt: Timestamp.now() });
       if (secret.exists()) tx.delete(secretRef);
-      logActivity(tx, character.campaignId, real ? `${character.name}: «${item.name}» resultó ser ${real.name}.` : `${character.name}: identificó «${item.name}».`);
+      logActivity(tx, campaignId, real ? `${who}: «${item.name}» resultó ser ${real.name}.` : `${who}: identificó «${item.name}».`);
     });
   },
   /**
@@ -208,7 +204,9 @@ export const sparkInventory = {
     await runTransaction(db, async tx => {
       const ref = doc(db, 'inventory_items', id);
       const snapshot = await tx.get(ref);
-      if (snapshot.data()?.unidentified) tx.delete(doc(db, 'item_secrets', id));
+      const item = snapshot.data();
+      if (item?.unidentified) tx.delete(doc(db, 'item_secrets', id));
+      if (item && isFund(item.characterId)) logActivity(tx, item.campaignId, `Eliminó del fondo del grupo ${item.name}${item.quantity > 1 ? ` × ${item.quantity}` : ''}.`);
       tx.delete(ref);
     });
     return { message: 'Objeto eliminado' };
@@ -218,10 +216,12 @@ export const sparkInventory = {
     return runTransaction(db, async tx => {
       const ref = doc(db, 'currencies', characterId);
       const snapshot = await tx.get(ref);
-      const currency = { ...emptyCurrency(), ...(snapshot.exists() ? snapshot.data() : {}), ...data } as Currency;
+      const before = { ...noCoins(), ...(snapshot.exists() ? snapshot.data() : {}) } as Currency;
+      const currency = { ...before, ...data };
       for (const amount of Object.values(currency)) {
         if (!Number.isInteger(amount) || amount < 0 || amount > 999999999) throw new Error('Las monedas deben ser enteros entre 0 y 999999999.');
       }
+      if (isFund(characterId)) logActivity(tx, (await holderOf(tx, characterId)).campaignId, `Monedas del fondo del grupo: antes ${coinText(before)}, ahora ${coinText(currency)}.`);
       tx.set(ref, currency);
       return currency;
     });

@@ -17,15 +17,18 @@ export type ItemCopy = Omit<InventoryItem, 'id' | 'characterId' | 'campaignId' |
   /** Qué es de verdad un objeto sin identificar. Va solo en la copia de la campaña, que descarga el DM. */
   secret?: ItemCopy;
 };
-export interface CharacterCopy {
-  userId: string;
-  playerName: string;
-  form: CharacterForm;
-  health: { currentHp: number; temporaryHp: number; conditions: string[]; deathSaves: DeathSaves; rules: CharacterRules };
+/** Lo que lleva un personaje, o lo que hay en el fondo del grupo. */
+export interface InventoryCopy {
   /** La copia trae también lo reservado de los objetos sin identificar. */
   withSecrets?: boolean;
   items: ItemCopy[];
   currency: Currency;
+}
+export interface CharacterCopy extends InventoryCopy {
+  userId: string;
+  playerName: string;
+  form: CharacterForm;
+  health: { currentHp: number; temporaryHp: number; conditions: string[]; deathSaves: DeathSaves; rules: CharacterRules };
   pools: ResourcePool[];
 }
 export type NoteCopy = Pick<Note, 'title' | 'content' | 'isShared' | 'recipientId' | 'recipientName' | 'category' | 'tags' | 'createdAt' | 'updatedAt'>;
@@ -34,6 +37,8 @@ export interface CampaignCopy {
   name: string;
   openBestiary: boolean;
   characters: CharacterCopy[];
+  /** Las copias de antes de que existiera el fondo no lo traen. */
+  fund: InventoryCopy | null;
   templates: TemplateCopy[];
   notes: NoteCopy[];
 }
@@ -109,6 +114,15 @@ function readItem(value: unknown, nested = false): ItemCopy {
     throw new Error(`No se puede cargar «${name}»: ${cause instanceof Error ? cause.message : 'está dañado'}.`);
   }
 }
+function readInventory(value: Record<string, any>): InventoryCopy {
+  const purse = isMap(value.currency) ? value.currency : {};
+  const coins = (key: string) => whole(purse[key], 0, 999999999, 0);
+  return {
+    ...(value.withSecrets === true ? { withSecrets: true } : {}),
+    items: list(value.items, 500).map((item) => readItem(item)),
+    currency: { copper: coins('copper'), silver: coins('silver'), gold: coins('gold'), platinum: coins('platinum') }
+  };
+}
 function readCharacter(value: unknown): CharacterCopy {
   const form = isMap(value) && isMap(value.form) ? value.form : null;
   const name = text(form?.name, 50).trim();
@@ -136,8 +150,6 @@ function readCharacter(value: unknown): CharacterCopy {
   };
   const conditions = CONDITION_NAMES.filter((entry) => list(health.conditions, 14).includes(entry));
   const state = normalizeHealth({ maxHp, currentHp, temporaryHp: whole(health.temporaryHp, 0, 9999, 0), deathSaves, conditions, rules });
-  const purse = isMap(value.currency) ? value.currency : {};
-  const coins = (key: string) => whole(purse[key], 0, 999999999, 0);
   return {
     userId: text(value.userId, 128), playerName: text(value.playerName, 200),
     form: {
@@ -146,9 +158,7 @@ function readCharacter(value: unknown): CharacterCopy {
       build: normalizeBuild(form.build)
     },
     health: { currentHp: state.currentHp, temporaryHp: state.temporaryHp, conditions: state.conditions, deathSaves: state.deathSaves, rules: state.rules },
-    ...(value.withSecrets === true ? { withSecrets: true } : {}),
-    items: list(value.items, 500).map((item) => readItem(item)),
-    currency: { copper: coins('copper'), silver: coins('silver'), gold: coins('gold'), platinum: coins('platinum') },
+    ...readInventory(value),
     pools: resourcePools(value.pools)
   };
 }
@@ -179,6 +189,7 @@ export function parseBackup(source: string): Backup {
     campaign: {
       name: text(campaign.name, 100), openBestiary: campaign.openBestiary === true,
       characters: list(campaign.characters, 100).map(readCharacter),
+      fund: isMap(campaign.fund) ? readInventory(campaign.fund) : null,
       templates: list(campaign.templates, 200).map((entry) => {
         const name = isMap(entry) ? text(entry.name, 100).trim() : '';
         if (name.length < 3) throw new Error('El archivo tiene una plantilla de encuentro sin nombre.');

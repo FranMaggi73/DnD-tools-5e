@@ -8,6 +8,7 @@ import { collection, doc, getDoc, getDocs, query, setDoc, Timestamp, where, type
 const state = vi.hoisted(() => ({ db: null as any, auth: { currentUser: null as any } }));
 vi.mock('$lib/firebase', () => ({ get db() { return state.db; }, auth: state.auth }));
 import { sparkApi as api } from '../frontend/src/lib/api/spark';
+import { fundId } from '../frontend/src/lib/api/holders';
 import { sparkInventory as inventory } from '../frontend/src/lib/api/sparkInventory';
 import { backupFileName, encodeBackup, parseBackup, type Backup } from '../frontend/src/lib/rules/backup';
 import { normalizeBuild } from '../frontend/src/lib/rules/characterBuilder';
@@ -143,6 +144,10 @@ describe('La campaña', () => {
     await api.createNote(first.id, { title: 'La posadera miente', content: 'Es una súcubo', isShared: false, category: 'npc', tags: ['phandalin'] });
     await api.createNote(first.id, { title: 'Sesión 1', content: 'Llegaron', isShared: true, category: 'session', tags: [] });
     await api.saveEncounterTemplate(first.id, 'Emboscada', [{ name: 'Goblin', initiative: 12, maxHp: 7, armorClass: 15, hideStats: true, notes: 'Huye' }, { name: 'Jefe', initiative: 8, maxHp: 30, armorClass: 16, hideStats: false }]);
+    const rope = { name: 'Rope', type: 'tool', quantity: 2, value: 1 };
+    await inventory.createItem(fundId(first.id), rope);
+    await inventory.createUnidentified(fundId(first.id), { ...rope, name: 'Rope of Climbing', quantity: 1 }, { name: 'Soga que brilla', description: '' });
+    await inventory.updateCurrency(fundId(first.id), { gold: 300 });
     const backup = (await api.exportCampaign(first.id)) as Extract<Backup, { kind: 'campaign' }>;
     // El DM no puede leer las notas personales de un jugador, así que tampoco salen en su archivo.
     expect(encodeBackup(backup)).not.toContain('No confío');
@@ -151,13 +156,17 @@ describe('La campaña', () => {
 
     const second = await campaign('Aventura, otra vez', ['lyra']);
     const file = throughFile(backup);
-    const everything = { characters: ['lyra', 'bruna'], templates: true, notes: true };
+    const everything = { characters: ['lyra', 'bruna'], fund: true, templates: true, notes: true };
+    await inventory.createItem(fundId(second.id), { ...rope, name: 'Lo que había' });
     const report = await api.restoreCampaign(second.id, file.campaign, everything);
-    expect(report).toMatchObject({ characters: ['Lyra'], templates: 1, notes: 2 });
+    expect(report).toMatchObject({ characters: ['Lyra'], fund: true, templates: 1, notes: 2 });
     // Bruna no está en la mesa: su ficha no se puede crear en su nombre.
     expect(report.failed.map((entry) => entry.name)).toEqual(['Bruna']);
     const again = (await api.exportCampaign(second.id)) as typeof backup;
     expect(plain(again.campaign.characters[0])).toEqual(plain(file.campaign.characters.find((copy) => copy.userId === 'lyra')));
+    const byName = (rows: any[]) => [...rows].sort((a, b) => a.name.localeCompare(b.name));
+    expect({ ...again.campaign.fund, items: byName(again.campaign.fund!.items) }).toEqual({ ...file.campaign.fund, items: byName(file.campaign.fund!.items) });
+    expect(byName(again.campaign.fund!.items).map((item) => [item.name, item.secret?.name])).toEqual([['Rope', undefined], ['Soga que brilla', 'Rope of Climbing']]);
     expect(again.campaign.templates).toEqual(file.campaign.templates);
     const byTitle = (rows: any[]) => [...rows].sort((a, b) => a.title.localeCompare(b.title));
     expect(byTitle(again.campaign.notes)).toEqual(byTitle(file.campaign.notes));

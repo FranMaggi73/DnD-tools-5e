@@ -13,6 +13,7 @@
   import CharacterFormModal from '$lib/components/CharacterFormModal.svelte';
   import CharacterRow from '$lib/components/CharacterRow.svelte';
   import Icon, { type IconName } from '$lib/components/Icon.svelte';
+  import InventoryPanel from '$lib/components/InventoryPanel.svelte';
   import PartySummary from '$lib/components/PartySummary.svelte';
   import RestoreDialog from '$lib/components/RestoreDialog.svelte';
   import { headerTitle } from '$lib/stores/uiStore';
@@ -109,15 +110,17 @@
 
   let myCharacter = $derived(characters.find(c => c.userId === $userStore?.uid));
   let isDM = $derived(!!campaign && campaign.dmId === $userStore?.uid);
-  let tab = $state<'sheets' | 'summary'>('sheets');
+  type Tab = 'sheets' | 'summary' | 'fund';
+  let tab = $state<Tab>('sheets');
   let companions = $state<PublicCharacter[]>([]);
   let companionsUnsubscribe: (() => void) | null = null;
   let otherCharacters = $derived<(Character | PublicCharacter)[]>(isDM ? characters.filter(c => c.userId !== $userStore?.uid) : companions);
 
-  let tabs = $derived<['sheets' | 'summary', string, IconName][]>([
+  let tabs = $derived([
     ['sheets', 'Fichas', 'sheet'],
-    ...(isDM && characters.length ? [['summary', 'Resumen', 'users'] as ['summary', string, IconName]] : [])
-  ]);
+    ...(isDM && characters.length ? [['summary', 'Resumen', 'users']] : []),
+    ['fund', 'Fondo', 'coins']
+  ] as [Tab, string, IconName][]);
 
   onMount(async () => {
     await loadCampaign();
@@ -239,13 +242,16 @@
   {#if loading}
     <p class="flex items-center justify-center gap-3 py-20" role="status"><span class="loading loading-spinner loading-md"></span>Cargando personajes…</p>
   {:else}
-    {#if tabs.length > 1}
-      <div class="segmented on-leather mb-4 max-w-2xl" role="tablist" aria-label="Qué se ve del grupo">
-        {#each tabs as [id, label, icon]}<button type="button" role="tab" aria-selected={tab === id} onclick={() => (tab = id)}><Icon name={icon} />{label}</button>{/each}
-      </div>
-    {/if}
+    <div class="segmented on-leather mb-4 max-w-2xl" role="tablist" aria-label="Qué se ve del grupo">
+      {#each tabs as [id, label, icon] (id)}<button type="button" role="tab" aria-selected={tab === id} onclick={() => (tab = id)}><Icon name={icon} />{label}</button>{/each}
+    </div>
     {#if tab === 'summary' && isDM && characters.length}
       <section class="parchment-sheet p-4 sm:p-6" aria-label="Resumen del grupo"><PartySummary {characters} /></section>
+    {:else if tab === 'fund'}
+      <section class="parchment-sheet space-y-4 p-4 sm:p-6" aria-labelledby="fund">
+        <div><h2 id="fund" class="text-2xl">Fondo del grupo</h2><p class="text-ink-soft">Lo maneja toda la mesa. Cada movimiento queda en la bitácora.</p></div>
+        <InventoryPanel {campaignId} isOwner dm={isDM} />
+      </section>
     {:else}
     {#if myCharacter}
       <CharacterSheet character={myCharacter} isOwner showInventory onEdit={openEditModal} onDelete={handleDelete} onRestore={openRestore} />

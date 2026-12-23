@@ -3,7 +3,9 @@
   import { inventoryApi, type InventoryItem, type InventoryResponse } from '$lib/api/inventory';
   import { formatGold, isAttuned, itemSummary, itemType, ITEM_TYPES, needsAttunement } from '$lib/utils/itemLabels';
   import { api } from '$lib/api/api';
+  import { fundId, itemsOf } from '$lib/api/holders';
   import { readSecret, type ItemSecret } from '$lib/api/sparkInventory';
+  import { COINS } from '$lib/rules/coins';
   import { userStore } from '$lib/stores/authStore';
   import { attunementLimit, attunementTotal } from '$lib/rules/classes';
   import type { Character } from '$lib/types';
@@ -14,6 +16,8 @@
   import Menu from './Menu.svelte';
   import ItemDetailModal from './ItemDetailModal.svelte';
   import EditItemModal from './EditItemModal.svelte';
+  import PassDialog from './PassDialog.svelte';
+  import SplitFundDialog from './SplitFundDialog.svelte';
   import { validateCurrency } from '$lib/utils/validation';
   
   // ===== NUEVO: Importar Firestore =====
@@ -28,12 +32,20 @@
   import { app } from '$lib/firebase';
 
   interface Props {
-    character: Character;
+    /** De quién es. Sin personaje, es el fondo del grupo de esa campaña. */
+    character?: Character | null;
+    campaignId?: string;
     isOwner?: boolean;
+    /** Hace falta solo en el fondo: en una ficha se sabe por quién la juega. */
+    dm?: boolean;
   }
 
-  let { character, isOwner = false }: Props = $props();
-  const characterId = untrack(() => character.id);
+  let { character = null, campaignId = '', isOwner = false, dm = false }: Props = $props();
+  const campaign = untrack(() => character?.campaignId ?? campaignId);
+  const holderId = untrack(() => character?.id ?? fundId(campaignId));
+  /** Lo que se está por pasar: un objeto, o las monedas. */
+  let passing = $state.raw<{ item: InventoryItem | null } | null>(null);
+  let splitting = $state(false);
 
   let inventory = $state<InventoryResponse | null>(null);
   let loading = $state(true);
@@ -67,10 +79,10 @@
   let currencyUnsubscribe: (() => void) | null = null;
   // Qué son de verdad los objetos sin identificar. Las reglas solo se lo dejan leer al DM.
   let secrets = $state<Record<string, ItemSecret>>({});
-  let isDM = $derived(isOwner && !!$userStore && $userStore.uid !== character.userId);
+  let isDM = $derived(character ? isOwner && !!$userStore && $userStore.uid !== character.userId : dm);
   $effect(() => {
     if (!isDM) return;
-    return onSnapshot(query(collection(db, 'item_secrets'), where('campaignId', '==', character.campaignId), where('characterId', '==', characterId)),
+    return onSnapshot(query(collection(db, 'item_secrets'), where('campaignId', '==', campaign)),
       (snapshot) => (secrets = Object.fromEntries(snapshot.docs.flatMap((entry) => { const secret = readSecret(entry.data().itemJson); return secret ? [[entry.id, secret]] : []; }))),
       (cause) => (error = cause.message));
   });
@@ -81,7 +93,7 @@
   const typeOrder = Object.keys(ITEM_TYPES);
   let currentPage = $state<Record<string, number>>((() => {
     if (typeof window === 'undefined') return {};
-    const saved = sessionStorage.getItem(`inventory-pages-${characterId}`);
+    const saved = sessionStorage.getItem(`inventory-pages-${holderId}`);
     return saved ? JSON.parse(saved) : {};
   })());
 
@@ -107,7 +119,7 @@
       const itemsRef = collection(db, 'inventory_items');
       const itemsQuery = query(
         itemsRef,
-        where('characterId', '==', characterId)
+        ...itemsOf(holderId)
       );
 
       itemsUnsubscribe = onSnapshot(
@@ -153,7 +165,7 @@
       );
 
       // ===== LISTENER: Currency =====
-      const currencyRef = doc(db, 'currencies', characterId);
+      const currencyRef = doc(db, 'currencies', holderId);
 
       currencyUnsubscribe = onSnapshot(
         currencyRef,
@@ -203,8 +215,8 @@
     try {
       creatingItem = true;
       error = '';
-      if (shown) await inventoryApi.createUnidentified(characterId, item, shown);
-      else await inventoryApi.createItem(characterId, item);
+      if (shown) await inventoryApi.createUnidentified(holderId, item, shown);
+      else await inventoryApi.createItem(holderId, item);
       showAddItemModal = false;
       // ✅ El listener actualizará automáticamente
     } catch (err: any) {
@@ -271,7 +283,7 @@
 
     try {
       error = '';
-      await inventoryApi.updateCurrency(characterId, currencyForm);
+      await inventoryApi.updateCurrency(holderId, currencyForm);
       showCurrencyModal = false;
       resetCurrencyValidation();
       // ✅ El listener actualizará automáticamente
@@ -296,10 +308,10 @@
   }
 
   // ===== Sintonización =====
-  let attunable = $derived((inventory?.items ?? []).filter(needsAttunement).sort((a, b) => Number(isAttuned(b)) - Number(isAttuned(a)) || a.name.localeCompare(b.name, 'es')));
+  let attunable = $derived((character ? inventory?.items ?? [] : []).filter(needsAttunement).sort((a, b) => Number(isAttuned(b)) - Number(isAttuned(a)) || a.name.localeCompare(b.name, 'es')));
   let attuned = $derived(attunable.filter(isAttuned));
-  let attunementRule = $derived(attunementLimit(character));
-  let attunementMax = $derived(attunementTotal(character));
+  let attunementRule = $derived(character ? attunementLimit(character) : { limit: 0, reason: '' });
+  let attunementMax = $derived(character ? attunementTotal(character) : 0);
   let editingLimit = $state(false);
   let limitDraft = $state(3);
   /** El objeto que espera lugar: hay que elegir cuál se suelta. */
@@ -326,7 +338,7 @@
   async function saveLimit() {
     try {
       error = '';
-      await api.setAttunementExtra(characterId, limitDraft - attunementRule.limit);
+      await api.setAttunementExtra(holderId, limitDraft - attunementRule.limit);
       editingLimit = false;
     } catch (cause) {
       error = cause instanceof Error ? cause.message : 'No se pudo guardar el límite.';
@@ -383,7 +395,7 @@
     currencyTouched[field] = true;
   }
   $effect(() => {
-    sessionStorage.setItem(`inventory-pages-${characterId}`, JSON.stringify(currentPage));
+    sessionStorage.setItem(`inventory-pages-${holderId}`, JSON.stringify(currentPage));
   });
   // Validación reactiva de currency
   const currencyError = (coin: keyof typeof currencyForm) => {
@@ -430,7 +442,7 @@
   });
   let itemTypes = $derived(Object.keys(itemsByTypeFiltered).sort((a, b) => typeOrder.indexOf(a) - typeOrder.indexOf(b)));
   // Solo las monedas que tiene, de la más valiosa a la menos.
-  let coins = $derived(([['platinum', 'platino'], ['gold', 'oro'], ['silver', 'plata'], ['copper', 'cobre']] as const).map(([key, label]) => ({ key, label })).filter(({ key }) => (inventory?.currency[key] ?? 0) > 0));
+  let coins = $derived(COINS.map(([key, label]) => ({ key, label })).filter(({ key }) => (inventory?.currency[key] ?? 0) > 0));
   let totalItems = $derived(inventory?.items.reduce((sum, item) => sum + item.quantity, 0) || 0);
   // Cada búsqueda nueva vuelve a la primera página.
   $effect(() => {
@@ -457,10 +469,18 @@
       </div>
       <p class="text-ink-soft">{totalItems} {totalItems === 1 ? 'objeto' : 'objetos'}. En total vale {formatGold(inventory.totalValue)} {inventory.totalValue === 1 ? 'pieza' : 'piezas'} de oro.</p>
     </div>
-    {#if isOwner}<button type="button" onclick={() => { error = ''; showAddItemModal = true; }} class="btn btn-primary grow sm:grow-0"><Icon name="plus" />Agregar</button>{/if}
+    {#if isOwner}
+      <div class="flex grow flex-wrap gap-2 sm:grow-0">
+        {#if coins.length}
+          {#if !character}<button type="button" class="btn grow" onclick={() => (splitting = true)}><Icon name="users" />Repartir</button>{/if}
+          <button type="button" class="btn grow" onclick={() => (passing = { item: null })}><Icon name="coins" />Pasar monedas</button>
+        {/if}
+        <button type="button" onclick={() => { error = ''; showAddItemModal = true; }} class="btn btn-primary grow"><Icon name="plus" />Agregar</button>
+      </div>
+    {/if}
   </div>
 
-  <ArmorPanel {character} items={inventory.items} editable={isOwner} />
+  {#if character}<ArmorPanel {character} items={inventory.items} editable={isOwner} />{/if}
 
   {#if attunable.length}
     <section class="panel" aria-label="Sintonización">
@@ -520,6 +540,7 @@
             {#if isOwner}
               <Menu label={`Opciones de ${item.name}`}>
                 {#if isDM && item.unidentified}<button type="button" disabled={!!processingItem} onclick={() => identify(item)}><Icon name="eye" />Identificar</button>{/if}
+                <button type="button" disabled={!!processingItem} onclick={() => (passing = { item })}><Icon name="users" />Pasar a alguien…</button>
                 <button type="button" disabled={!!processingItem} onclick={() => { error = ''; openEditModal(item); }}><Icon name="edit" />Modificar</button>
                 <button type="button" class="danger" disabled={!!processingItem} onclick={() => handleDeleteItem(item)}><Icon name="trash" />Eliminar</button>
               </Menu>
@@ -529,12 +550,14 @@
       </ul>
     </section>
   {:else}
-    <p class="border-t border-ink/20 py-6 text-center lg:col-span-2">{searchLocalQuery ? `Nada coincide con «${searchLocalQuery}».` : isOwner ? 'La mochila está vacía. Agregá el primer objeto.' : 'Este personaje todavía no tiene objetos.'}</p>
+    <p class="border-t border-ink/20 py-6 text-center lg:col-span-2">{searchLocalQuery ? `Nada coincide con «${searchLocalQuery}».` : !character ? 'El fondo está vacío. Acá va el botín que todavía no se repartió.' : isOwner ? 'La mochila está vacía. Agregá el primer objeto.' : 'Este personaje todavía no tiene objetos.'}</p>
   {/each}
   </div>
 {/if}
 
-<AddItemModal isOpen={showAddItemModal} {characterId} canHide={isDM} busy={creatingItem} {error} onAdd={handleAddItem} onClose={() => (showAddItemModal = false)} />
+{#if passing && inventory}<PassDialog from={holderId} campaignId={campaign} item={passing.item} purse={inventory.currency} onClose={() => (passing = null)} />{/if}
+{#if splitting && inventory}<SplitFundDialog campaignId={campaign} purse={inventory.currency} onClose={() => (splitting = false)} />{/if}
+<AddItemModal isOpen={showAddItemModal} characterId={holderId} canHide={isDM} busy={creatingItem} {error} onAdd={handleAddItem} onClose={() => (showAddItemModal = false)} />
 <ItemDetailModal isOpen={showDetailModal} item={selectedItem} onClose={() => { showDetailModal = false; selectedItem = null; }} />
 <EditItemModal isOpen={showEditModal} item={selectedItem} {isOwner} busy={processingItem !== null} {error} onUpdate={handleUpdateItem} onClose={() => { showEditModal = false; selectedItem = null; }} />
 
@@ -542,7 +565,7 @@
   <Dialog title="No queda lugar" size="sm" closeOnBackdrop onClose={() => { waiting = null; error = ''; }}>
     <div class="space-y-3">
       {#if error}<p class="notice" role="alert">{error}</p>{/if}
-      <p>{character.name} ya tiene {attuned.length} de {attunementMax}. ¿Cuál suelta para sintonizar <strong>{waiting.name}</strong>?</p>
+      <p>{character?.name} ya tiene {attuned.length} de {attunementMax}. ¿Cuál suelta para sintonizar <strong>{waiting.name}</strong>?</p>
       <ul>
         {#each attuned as item (item.id)}
           <li class="border-t border-ink/20"><button type="button" class="row-button" disabled={!!processingItem} onclick={() => { if (waiting) attune(waiting, true, item.id); }}><strong>{item.name}</strong></button></li>
