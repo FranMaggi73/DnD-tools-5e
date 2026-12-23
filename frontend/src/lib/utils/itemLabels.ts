@@ -38,6 +38,10 @@ export const isMagicalItem = (item: Magical) =>
 export const needsAttunement = (item: Magical) =>
   !!(item.requiresAttunement || item.weaponData?.requiresAttunement || item.armorData?.requiresAttunement);
 
+/** Un arma editada puede dejar de pedir sintonización: ahí la marca guardada ya no cuenta. */
+export const isAttuned = (item: Magical & Pick<InventoryItem, 'attuned'>) => !!item.attuned && needsAttunement(item);
+export const attunementText = (item: Magical & Pick<InventoryItem, 'attuned'>) => (!needsAttunement(item) ? '' : item.attuned ? 'sintonizado' : 'requiere sintonización');
+
 const plus = (bonus?: number) => (bonus ? ` + ${bonus}` : '');
 export const weaponDamage = (weapon: NonNullable<InventoryItem['weaponData']>, dice = weapon.damageDice) =>
   `${dice}${plus(weapon.magicBonus)} ${damageLabel(weapon.damageType).toLowerCase()}`;
@@ -52,7 +56,7 @@ export function itemSummary(item: InventoryItem) {
     item.armorData && `CA ${armorValue(item.armorData)}`,
     item.rarity && !/^(common|none)$/i.test(item.rarity) && rarityLabel(item.rarity).toLowerCase(),
     isMagicalItem(item) && 'mágico',
-    needsAttunement(item) && 'requiere sintonización',
+    attunementText(item),
     item.value > 0 && `${formatGold(item.value * item.quantity)} po`
   ].filter(Boolean).join(', ');
 }

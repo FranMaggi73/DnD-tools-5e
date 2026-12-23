@@ -4,6 +4,7 @@
   import type { CharacterForm } from '$lib/types';
   import { catalogApi } from '$lib/api/catalog';
   import { classSkillChoice } from '$lib/rules/characterBuilder';
+  import { classLevels, gainsLabel } from '$lib/rules/classes';
   interface Props {
     form: CharacterForm;
   }
@@ -68,6 +69,7 @@
 {#if form.build}
   <h3 class="group-title">Entrenamiento e idiomas</h3>
   {#if classAdvice}<p class="mb-3">Habilidades de clase: {classAdvice}</p>{/if}
+  {#each classLevels(form).slice(1) as entry}{#if entry.id && entry.edition === '2024'}<p class="mb-3">Por sumar {entry.name}: {gainsLabel(entry.id) || 'ninguna competencia'}.</p>{/if}{/each}
   <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
     {#each training as [key, label]}<label class="field">{label}<input aria-label={label} class="input" maxlength="2000" bind:value={form.build[key]} /></label>{/each}
   </div>

@@ -1,6 +1,7 @@
 import type { AbilityKey, Character, Skill } from '$lib/types';
 import { getAbilityModifier, getProficiencyBonus } from '$lib/types';
-import { hasJackOfAllTrades, skillBonus } from '$lib/rules/2024';
+import { skillBonus } from '$lib/rules/2024';
+import { jackOfAllTrades } from '$lib/rules/classes';
 
 export const ABILITY_KEYS: AbilityKey[] = ['strength', 'dexterity', 'constitution', 'intelligence', 'wisdom', 'charisma'];
 export const ABILITY_SHORT: Record<AbilityKey, string> = {
@@ -34,7 +35,7 @@ export function translateSkills(text: string): string {
 // Bonos de la ficha. Son los mismos para mostrar y para tirar, así nunca difieren.
 export function skillTotal(character: Character, skill: Skill): number {
   return skillBonus(character.abilityScores[skill.ability], skill, getProficiencyBonus(character.level),
-    hasJackOfAllTrades(character.class, character.level), character.rules.exhaustion);
+    jackOfAllTrades(character), character.rules.exhaustion);
 }
 export function saveTotal(character: Character, ability: AbilityKey): number {
   return getAbilityModifier(character.abilityScores[ability]) +

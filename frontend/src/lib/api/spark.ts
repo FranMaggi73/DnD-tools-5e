@@ -1,4 +1,6 @@
-import {resourceApi} from './resources';
+import {readResources,resourceApi,writeResources} from './resources';
+import {classLevels,classTitle} from '$lib/rules/classes';
+import {followLevel,suggestedPools} from '$lib/rules/classResources';
 import {encodeBuild} from '$lib/rules/characterBuilder';
 import {
   arrayRemove, arrayUnion, collection, deleteDoc, deleteField, doc, getDoc, getDocs, query,
@@ -37,13 +39,14 @@ function newCode() {
 
 function characterFields(data: Partial<CharacterForm>) {
   const defaults = createEmptyCharacterForm();
+  const level = data.level || 1;
   return {
-    name: data.name?.trim() || '', class: data.class?.trim() || '', level: data.level || 1,
+    name: data.name?.trim() || '', class: classTitle(classLevels({ class: data.class?.trim() || '', level, build: data.build })), level,
     maxHp: data.maxHp ?? 10, armorClass: data.armorClass ?? 10, initiative: data.initiativeBonus !== undefined ? initiativeModifier(data.abilityScores || defaults.abilityScores, data.initiativeBonus) : data.initiative ?? 0,
     speed: data.speed ?? 30, abilityScores: data.abilityScores || defaults.abilityScores,
     savingThrows: data.savingThrows || defaults.savingThrows, skills: data.skills || defaults.skills,
     ...(data.build ? {buildJson:encodeBuild(data.build)} : {}),
-    proficiencyBonus: getProficiencyBonus(data.level || 1)
+    proficiencyBonus: getProficiencyBonus(level)
   };
 }
 
@@ -148,15 +151,17 @@ export const sparkApi = {
     const ref = doc(db, 'characters', `${user.uid}_${campaignId}`);
     const fields = characterFields(data);
     const rules = { ...normalizeRules({ currentHp: fields.maxHp, class: fields.class }), ...(data.build ? { hitDieSize: data.build.hitDie } : {}) };
-    const batch = writeBatch(db);
-    batch.set(ref, {
-      ...Object.fromEntries(Object.entries(fields).filter(([key]) => key !== 'skills')), skillRanks: encodeSkills(fields.skills), id: ref.id, campaignId, userId: user.uid, instanceId: doc(collection(db, 'characters')).id,
-      rules: encodeSheetRules(rules),
-      currentHp: fields.maxHp, conditions: [], temporaryHp: 0, deathSaves: { successes: 0, failures: 0 },
-      imageUrl: data.imageUrl || '', createdAt: now(), updatedAt: now()
+    // Una transacción no se adelanta a mostrar la ficha en pantalla: si lo hiciera, los paneles que dependen de ella
+    // pedirían sus datos antes de que exista en el servidor, y quedarían rechazados hasta recargar.
+    await runTransaction(db, async tx => {
+      tx.set(ref, {
+        ...Object.fromEntries(Object.entries(fields).filter(([key]) => key !== 'skills')), skillRanks: encodeSkills(fields.skills), id: ref.id, campaignId, userId: user.uid, instanceId: doc(collection(db, 'characters')).id,
+        rules: encodeSheetRules(rules),
+        currentHp: fields.maxHp, conditions: [], temporaryHp: 0, deathSaves: { successes: 0, failures: 0 },
+        imageUrl: data.imageUrl || '', createdAt: now(), updatedAt: now()
+      });
+      tx.set(doc(db, 'character_public', ref.id), publicCharacter({ ...fields, id: ref.id, campaignId, userId: user.uid, currentHp: fields.maxHp, temporaryHp: 0, conditions: [], rules }));
     });
-    batch.set(doc(db, 'character_public', ref.id), publicCharacter({ ...fields, id: ref.id, campaignId, userId: user.uid, currentHp: fields.maxHp, temporaryHp: 0, conditions: [], rules }));
-    await batch.commit();
     return read<Character>('characters', ref.id);
   },
   /** Las fichas completas: solo el DM puede pedir las de toda la campaña. */
@@ -176,10 +181,17 @@ export const sparkApi = {
       const ref = doc(db, 'characters', id);
       const previous = fromDoc<Character>(await tx.get(ref));
       await requireOutOfCombat(tx, previous);
-      const fields = characterFields(data);
+      const resources = await readResources(tx, previous);
+      // Lo que se gasta o se ajusta jugando no sale del formulario: podría haberse abierto antes del cambio.
+      const build = data.build && { ...data.build, hitDiceSpent: previous.build?.hitDiceSpent || [], attunementExtra: previous.build?.attunementExtra || 0 };
+      const fields = characterFields({ ...data, build });
       const rules = { ...previous.rules, hitDiceSpent: Math.min(previous.rules.hitDiceSpent, fields.level), hitDieSize: data.build?.hitDie || (previous.class === fields.class ? previous.rules.hitDieSize : defaultHitDie(fields.class)) };
-      tx.update(ref, { ...fields, skills: deleteField(), skillRanks: encodeSkills(fields.skills), rules: encodeSheetRules(rules), currentHp: Math.min(previous.currentHp, fields.maxHp), updatedAt: now(), ...(data.imageUrl !== undefined ? { imageUrl: data.imageUrl } : {}) });
-      writePublicCharacter(tx, { ...previous, ...fields, rules, currentHp: Math.min(previous.currentHp, fields.maxHp) });
+      // Al subir la vida máxima, la actual sube lo mismo: el daño recibido no cambia.
+      const currentHp = previous.currentHp > 0 ? Math.min(fields.maxHp, previous.currentHp + Math.max(0, fields.maxHp - previous.maxHp)) : 0;
+      tx.update(ref, { ...fields, skills: deleteField(), skillRanks: encodeSkills(fields.skills), rules: encodeSheetRules(rules), currentHp, updatedAt: now(), ...(data.imageUrl !== undefined ? { imageUrl: data.imageUrl } : {}) });
+      writePublicCharacter(tx, { ...previous, ...fields, rules, currentHp });
+      const pools = followLevel(resources.pools, suggestedPools(previous), suggestedPools({ ...fields, build: build || previous.build }), resourceApi.newResourceId);
+      if (JSON.stringify(pools) !== JSON.stringify(resources.pools)) writeResources(tx, previous, resources, pools);
     });
     return read<Character>('characters', id);
   },

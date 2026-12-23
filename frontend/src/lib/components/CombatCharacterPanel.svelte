@@ -11,6 +11,8 @@
   import OwnSaves from './OwnSaves.svelte';
   import { userStore } from '$lib/stores/authStore';
   import HealthControls from './HealthControls.svelte';
+  import HitDiceFields from './HitDiceFields.svelte';
+  import { availableDice } from '$lib/rules/classes';
   import CharacterSpellbook from './CharacterSpellbook.svelte';
   import CharacterRolls from './CharacterRolls.svelte';
   import { dice as diceTray } from '$lib/stores/dice.svelte';
@@ -24,7 +26,7 @@
   let { character, fighter = null, currentId = '', round = 0 }: Props = $props();
   let busy = $state(false);
   let error = $state('');
-  let dice = $state(1);
+  let dice = $state<Record<number, number>>({});
   let build = $derived(normalizeBuild(character.build));
   let preparedBuild = $derived({ ...build, spells: build.spells.filter((s) => s.prepared || s.level === 0) });
   async function health(action: HealthAction) {
@@ -45,7 +47,7 @@
     busy = true;
     error = '';
     try {
-      await api.restCharacter(character.id, kind, kind === 'short' ? dice : 0);
+      await api.restCharacter(character.id, kind, kind === 'short' ? availableDice(character, dice) : 0);
     } catch (cause) {
       error = cause instanceof Error ? cause.message : 'No se pudo descansar.';
     } finally {
@@ -90,7 +92,7 @@
         <summary>Descansos</summary>
         <div class="space-y-3">
           <p class="text-ink-soft">Fuera del combate. Recupera la vida, los dados de golpe y los recursos que correspondan a cada descanso.</p>
-          <label class="field">Dados a gastar en un descanso corto<input type="number" class="input" min="0" max="20" bind:value={dice} /></label>
+          <HitDiceFields {character} bind:dice />
           <div class="flex gap-2">
             <button type="button" class="btn flex-1" disabled={busy || !!fighter} onclick={() => rest('short')}>Descanso corto</button>
             <button type="button" class="btn flex-1" disabled={busy || !!fighter} onclick={() => rest('long')}>Descanso largo</button>

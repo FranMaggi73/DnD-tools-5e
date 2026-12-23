@@ -1,7 +1,10 @@
 <script lang="ts">
   import { onMount, onDestroy, untrack } from 'svelte';
   import { inventoryApi, type InventoryItem, type InventoryResponse } from '$lib/api/inventory';
-  import { formatGold, itemSummary, itemType, ITEM_TYPES } from '$lib/utils/itemLabels';
+  import { formatGold, isAttuned, itemSummary, itemType, ITEM_TYPES, needsAttunement } from '$lib/utils/itemLabels';
+  import { api } from '$lib/api/api';
+  import { attunementLimit, attunementTotal } from '$lib/rules/classes';
+  import type { Character } from '$lib/types';
   import AddItemModal from './AddItemModal.svelte';
   import Dialog from './Dialog.svelte';
   import Icon from './Icon.svelte';
@@ -22,11 +25,12 @@
   import { app } from '$lib/firebase';
 
   interface Props {
-    characterId: string;
+    character: Character;
     isOwner?: boolean;
   }
 
-  let { characterId, isOwner = false }: Props = $props();
+  let { character, isOwner = false }: Props = $props();
+  const characterId = untrack(() => character.id);
 
   let inventory = $state<InventoryResponse | null>(null);
   let loading = $state(true);
@@ -265,6 +269,44 @@
     resetCurrencyValidation();
   }
 
+  // ===== Sintonización =====
+  let attunable = $derived((inventory?.items ?? []).filter(needsAttunement).sort((a, b) => Number(isAttuned(b)) - Number(isAttuned(a)) || a.name.localeCompare(b.name, 'es')));
+  let attuned = $derived(attunable.filter(isAttuned));
+  let attunementRule = $derived(attunementLimit(character));
+  let attunementMax = $derived(attunementTotal(character));
+  let editingLimit = $state(false);
+  let limitDraft = $state(3);
+  /** El objeto que espera lugar: hay que elegir cuál se suelta. */
+  let waiting = $state<InventoryItem | null>(null);
+
+  async function attune(item: InventoryItem, value: boolean, release = '') {
+    if (processingItem) return;
+    if (value && !release && attuned.length >= attunementMax) {
+      error = '';
+      waiting = item;
+      return;
+    }
+    try {
+      processingItem = item.id;
+      error = '';
+      await inventoryApi.attuneItem(item.id, value, release);
+      waiting = null;
+    } catch (cause) {
+      error = cause instanceof Error ? cause.message : 'No se pudo guardar la sintonización.';
+    } finally {
+      processingItem = null;
+    }
+  }
+  async function saveLimit() {
+    try {
+      error = '';
+      await api.setAttunementExtra(characterId, limitDraft - attunementRule.limit);
+      editingLimit = false;
+    } catch (cause) {
+      error = cause instanceof Error ? cause.message : 'No se pudo guardar el límite.';
+    }
+  }
+
   function openDetailModal(item: InventoryItem) {
     selectedItem = item;
     showDetailModal = true;
@@ -370,7 +412,7 @@
   });
 </script>
 
-{#if error && !showAddItemModal && !showEditModal && !showCurrencyModal}
+{#if error && !showAddItemModal && !showEditModal && !showCurrencyModal && !waiting}
   <p class="notice" role="alert">{error}<button type="button" class="btn-icon -my-1.5 -mr-2 shrink-0" aria-label="Cerrar aviso" onclick={() => (error = '')}><Icon name="close" /></button></p>
 {/if}
 
@@ -387,10 +429,37 @@
       </p>
       {#if isOwner}<button type="button" class="btn-icon -my-2 shrink-0" aria-label="Cambiar monedas" title="Cambiar monedas" onclick={() => { error = ''; showCurrencyModal = true; }}><Icon name="edit" /></button>{/if}
       </div>
-      <p class="text-ink-soft">{totalItems} {totalItems === 1 ? 'objeto' : 'objetos'}. En total vale {formatGold(inventory.totalValue)} piezas de oro.</p>
+      <p class="text-ink-soft">{totalItems} {totalItems === 1 ? 'objeto' : 'objetos'}. En total vale {formatGold(inventory.totalValue)} {inventory.totalValue === 1 ? 'pieza' : 'piezas'} de oro.</p>
     </div>
     {#if isOwner}<button type="button" onclick={() => { error = ''; showAddItemModal = true; }} class="btn btn-primary grow sm:grow-0"><Icon name="plus" />Agregar</button>{/if}
   </div>
+
+  {#if attunable.length}
+    <section class="panel" aria-label="Sintonización">
+      <div class="flex items-center gap-2">
+        <h3 class="group-title mb-0 grow">Sintonización: {attuned.length} de {attunementMax}</h3>
+        {#if isOwner}<button type="button" class="btn-icon -my-2 -mr-1" aria-label="Cambiar el límite de sintonización" title="Cambiar el límite" aria-expanded={editingLimit} onclick={() => { limitDraft = attunementMax; editingLimit = !editingLimit; }}><Icon name="edit" /></button>{/if}
+      </div>
+      <p class="text-ink-soft">{attunementRule.reason ? `${attunementRule.limit} por ${attunementRule.reason}` : 'Tres para todos los personajes'}{attunementMax !== attunementRule.limit ? `, y ${Math.abs(attunementMax - attunementRule.limit)} ${attunementMax > attunementRule.limit ? 'más' : 'menos'} por acuerdo de la mesa` : ''}. Sintonizar lleva un descanso corto.</p>
+      {#if attuned.length > attunementMax}<p class="notice my-2">Pasa el límite por {attuned.length - attunementMax}: hay que soltar.</p>{/if}
+      {#if editingLimit}
+        <form class="my-2 flex flex-wrap items-end gap-2" onsubmit={(event) => { event.preventDefault(); saveLimit(); }}>
+          <label class="field w-40">Límite de esta mesa<input type="number" inputmode="numeric" min="0" max="20" class="input" bind:value={limitDraft} /></label>
+          <button type="submit" class="btn btn-primary" disabled={!Number.isInteger(limitDraft) || limitDraft < 0 || limitDraft > 20}>Guardar</button>
+          {#if attunementMax !== attunementRule.limit}<button type="button" class="btn" onclick={() => { limitDraft = attunementRule.limit; saveLimit(); }}>Volver a {attunementRule.limit}</button>{/if}
+        </form>
+      {/if}
+      <ul class="mt-1">
+        {#each attunable as item (item.id)}
+          <li class={['flex items-center justify-between gap-2 border-t border-ink/20 py-1', processingItem === item.id && 'opacity-50']}>
+            <span class={['min-w-0 break-words', isAttuned(item) && 'font-bold']}>{item.name}</span>
+            {#if isOwner}<button type="button" class="btn btn-xs shrink-0" aria-pressed={isAttuned(item)} aria-label={`${isAttuned(item) ? 'Soltar' : 'Sintonizar'} ${item.name}`} disabled={!!processingItem} onclick={() => attune(item, !isAttuned(item))}>{isAttuned(item) ? 'Soltar' : 'Sintonizar'}</button>
+            {:else}<span class="shrink-0 text-ink-soft">{isAttuned(item) ? 'Sintonizado' : 'Sin sintonizar'}</span>{/if}
+          </li>
+        {/each}
+      </ul>
+    </section>
+  {/if}
 
   {#if inventory.items.length > 5 || searchLocalQuery}
     <input type="search" bind:value={searchLocalQuery} aria-label="Buscar en el inventario" placeholder="Buscar en el inventario…" class="input w-full" />
@@ -438,6 +507,21 @@
 <AddItemModal isOpen={showAddItemModal} {characterId} busy={creatingItem} {error} onAdd={handleAddItem} onClose={() => (showAddItemModal = false)} />
 <ItemDetailModal isOpen={showDetailModal} item={selectedItem} onClose={() => { showDetailModal = false; selectedItem = null; }} />
 <EditItemModal isOpen={showEditModal} item={selectedItem} {isOwner} busy={processingItem !== null} {error} onUpdate={handleUpdateItem} onClose={() => { showEditModal = false; selectedItem = null; }} />
+
+{#if waiting}
+  <Dialog title="No queda lugar" size="sm" closeOnBackdrop onClose={() => { waiting = null; error = ''; }}>
+    <div class="space-y-3">
+      {#if error}<p class="notice" role="alert">{error}</p>{/if}
+      <p>{character.name} ya tiene {attuned.length} de {attunementMax}. ¿Cuál suelta para sintonizar <strong>{waiting.name}</strong>?</p>
+      <ul>
+        {#each attuned as item (item.id)}
+          <li class="border-t border-ink/20"><button type="button" class="row-button" disabled={!!processingItem} onclick={() => { if (waiting) attune(waiting, true, item.id); }}><strong>{item.name}</strong></button></li>
+        {:else}<li>No hay ninguno para soltar: el límite de la mesa es {attunementMax}.</li>{/each}
+      </ul>
+    </div>
+    {#snippet footer()}<button type="button" class="btn" onclick={() => { waiting = null; error = ''; }}>Cancelar</button>{/snippet}
+  </Dialog>
+{/if}
 
 {#if showCurrencyModal && inventory}
   <Dialog title="Monedas" size="sm" onClose={closeCurrency}>

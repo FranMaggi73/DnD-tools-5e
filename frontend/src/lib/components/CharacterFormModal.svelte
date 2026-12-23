@@ -8,14 +8,15 @@
   import CharacterSpellbook from './CharacterSpellbook.svelte';
   import CharacterTrainingFields from './CharacterTrainingFields.svelte';
   import AbilityScoreSetup from './AbilityScoreSetup.svelte';
-  import { normalizeBuild, averageHp } from '$lib/rules/characterBuilder';
+  import LevelChanges from './LevelChanges.svelte';
+  import { normalizeBuild } from '$lib/rules/characterBuilder';
+  import { averageHitPoints, classLevels, classTitle, jackOfAllTrades, spellSlots, type SpellSlots } from '$lib/rules/classes';
   import type { CharacterForm, Skill, AbilityKey } from '$lib/types';
   import { getAbilityModifier, formatModifier, getProficiencyBonus, DND_SKILLS } from '$lib/types';
   import { validateCharacterName, validateHP, validateArmorClass, validateLevel } from '$lib/utils/validation';
   import debounce from 'lodash/debounce';
-  import { skillBonus, hasJackOfAllTrades, initiativeModifier } from '$lib/rules/2024';
+  import { skillBonus, initiativeModifier } from '$lib/rules/2024';
 
-  let hpExtraPerLevel = $state(0);
   interface Props {
     busy?: boolean;
     submitError?: string;
@@ -37,13 +38,42 @@
   }: Props = $props();
 
   let currentStep = $state(1);
-  // Al crear, la vida se calcula sola hasta que alguien la escribe a mano.
-  let hpEdited = $state(false);
+  // La vida y los espacios de conjuro acompañan al nivel, a las clases y a la Constitución. Al editar se suma la
+  // diferencia sobre lo que ya tenía, así se respetan los dados tirados y los bonos cargados a mano.
+  let levels = $derived(classLevels(form));
+  let averageHp = $derived(averageHitPoints(levels, form.abilityScores.constitution, form.build?.hpPerLevel || 0));
+  let tableSlots = $derived(spellSlots(levels));
+  let hpFrom: { value: number; average: number } | null = null;
+  // Sin definir hasta la primera cuenta; `null` cuando la clase es propia y la app no sabe qué espacios da.
+  let slotsFrom: string | null | undefined;
+  let before = $state.raw<CharacterForm | null>(null);
+  const slotsKey = (value: SpellSlots) => JSON.stringify([value.slots, value.pactSlots, value.pactLevel]);
+  const NO_SLOTS = slotsKey({ slots: Array(9).fill(0), pactSlots: 0, pactLevel: 0 });
   function calculateHp() {
-    form.maxHp = averageHp(form.build?.hitDie || 8, form.level, form.abilityScores.constitution, hpExtraPerLevel);
+    form.maxHp = averageHp;
+    hpFrom = { value: averageHp, average: averageHp };
   }
   $effect(() => {
-    if (isOpen && !isEdit && currentStep === 3 && !hpEdited) calculateHp();
+    const average = averageHp;
+    const table = tableSlots;
+    if (!isOpen || !form.build || validateLevel(form.level).error) return;
+    untrack(() => {
+      if (!form.build) return;
+      before ||= $state.snapshot(form) as CharacterForm;
+      if (!hpFrom && isEdit) hpFrom = { value: form.maxHp, average };
+      else if (!hpFrom) calculateHp();
+      else form.maxHp = Math.min(999, Math.max(1, hpFrom.value + average - hpFrom.average));
+      const next = table && slotsKey(table);
+      if (next && next !== slotsFrom && !(isEdit && slotsFrom === undefined)) {
+        // Los que se cargaron a mano quedan como están: se completan desde el libro de hechizos.
+        const current = slotsKey(form.build);
+        if (current === slotsFrom || current === NO_SLOTS) Object.assign(form.build, structuredClone(table));
+      }
+      slotsFrom = next;
+    });
+  });
+  $effect.pre(() => {
+    if (form.build?.class.name.trim()) form.class = classTitle(levels);
   });
   const STEPS = ['Origen', 'Características', 'Combate', 'Competencias', 'Rasgos', 'Hechizos'];
   const totalSteps = STEPS.length;
@@ -149,7 +179,7 @@
 
   function getSkillBonus(skill: Skill | undefined): number {
     return skill
-      ? skillBonus(form.abilityScores[skill.ability], skill, proficiencyBonus, hasJackOfAllTrades(form.class, form.level))
+      ? skillBonus(form.abilityScores[skill.ability], skill, proficiencyBonus, jackOfAllTrades(form))
       : 0;
   }
 
@@ -185,8 +215,9 @@
       touched[key as keyof typeof touched] = false;
     });
     currentStep = 1;
-    hpEdited = false;
-    hpExtraPerLevel = 0;
+    hpFrom = null;
+    slotsFrom = undefined;
+    before = null;
   }
 
   // Al cerrarse, también después de guardar, queda listo para abrirse en el primer paso.
@@ -249,11 +280,13 @@
   let errors = $derived({
     name: validateCharacterName(form.name).error || '',
     class:
-      !form.class || form.class.trim().length < 2
-        ? 'La clase debe tener al menos 2 caracteres'
-        : form.class.trim().length > 50
+      levels.some((entry) => entry.name.length < 2)
+        ? levels.length > 1 ? 'Elegí cada clase, o quitá la que no uses.' : 'La clase debe tener al menos 2 caracteres'
+        : levels.some((entry) => entry.name.length > 50)
           ? 'La clase no puede tener más de 50 caracteres'
-          : '',
+          : new Set(levels.map((entry) => entry.name.toLowerCase())).size < levels.length
+            ? 'Hay una clase repetida: sumale los niveles a la que ya tenés.'
+            : '',
     level: validateLevel(form.level).error || '',
     maxHp: validateHP(form.maxHp).error || '',
     armorClass: validateArmorClass(form.armorClass).error || '',
@@ -269,7 +302,7 @@
     switch (currentStep) {
       case 1: {
         const nameValid = form.name.trim() !== '' && !errors.name;
-        const classValid = form.class.trim() !== '' && form.class.trim().length >= 2 && !errors.class;
+        const classValid = !errors.class;
         const levelValid = form.level >= 1 && form.level <= 20 && !errors.level;
 
         const valid = nameValid && classValid && levelValid;
@@ -319,13 +352,18 @@
             <input type="text" bind:value={form.name} placeholder="Ej: Gandalf el Gris" onblur={() => handleBlur('name')} class="input" aria-invalid={!!errors.name && touched.name} />
             {#if errors.name && touched.name}<span class="field-error">{errors.name}</span>{/if}
           </label>
-          <label class="field">Nivel
-            <input type="number" inputmode="numeric" min="1" max="20" bind:value={form.level} onblur={() => handleBlur('level')} class="input" aria-invalid={!!errors.level && touched.level} />
-            {#if errors.level && touched.level}<span class="field-error">{errors.level}</span>{/if}
-          </label>
+          {#if levels.length > 1}
+            <p class="field">Nivel total<strong class="text-2xl leading-tight">{form.level}</strong></p>
+          {:else}
+            <label class="field">Nivel
+              <input type="number" inputmode="numeric" min="1" max="20" bind:value={form.level} onblur={() => handleBlur('level')} class="input" aria-invalid={!!errors.level && touched.level} />
+              {#if errors.level && touched.level}<span class="field-error">{errors.level}</span>{/if}
+            </label>
+          {/if}
         </div>
+        {#if isEdit && before}<LevelChanges {before} {form} />{/if}
         <CharacterOriginFields bind:form />
-        {#if errors.class}<p class="field-error">{errors.class}</p>{/if}
+        {#if errors.class && (touched.class || levels.length > 1)}<p class="field-error" role="alert">{errors.class}</p>{/if}
         <p class="text-ink-soft">Con el nivel {form.level}, el bono de competencia es +{proficiencyBonus}.</p>
       </div>
     {:else if currentStep === 2}
@@ -346,7 +384,7 @@
       <div class="space-y-4">
         <div class="grid grid-cols-2 gap-3">
           <label class="field">Vida máxima
-            <input type="number" inputmode="numeric" min="1" max="999" bind:value={form.maxHp} oninput={() => (hpEdited = true)} onblur={() => handleBlur('maxHp')} class="input" aria-invalid={!!errors.maxHp && touched.maxHp} />
+            <input type="number" inputmode="numeric" min="1" max="999" bind:value={form.maxHp} oninput={(event) => (hpFrom = { value: event.currentTarget.valueAsNumber || 1, average: averageHp })} onblur={() => handleBlur('maxHp')} class="input" aria-invalid={!!errors.maxHp && touched.maxHp} />
             {#if errors.maxHp && touched.maxHp}<span class="field-error">{errors.maxHp}</span>{/if}
           </label>
           <label class="field">Clase de armadura
@@ -366,11 +404,12 @@
           <div class="border-t border-ink/20 pt-4 space-y-3">
             <h3 class="group-title">Cómo se calcula la vida</h3>
             <div class="grid grid-cols-2 gap-3">
-              <label class="field">Dado de golpe<select aria-label="Dado de golpe" class="select" bind:value={form.build.hitDie}>{#each [6, 8, 10, 12] as die}<option value={die}>d{die}</option>{/each}</select></label>
-              <label class="field">Vida extra por nivel<input class="input" type="number" min="0" max="20" bind:value={hpExtraPerLevel} /></label>
+              <label class="field">Dado de golpe{levels.length > 1 ? ` de ${levels[0].name}` : ''}<select aria-label="Dado de golpe" class="select" bind:value={form.build.hitDie}>{#each [6, 8, 10, 12] as die}<option value={die}>d{die}</option>{/each}</select></label>
+              {#each form.build.extraClasses as extra}<label class="field">Dado de golpe de {extra.class.name}<select class="select" bind:value={extra.hitDie}>{#each [6, 8, 10, 12] as die}<option value={die}>d{die}</option>{/each}</select></label>{/each}
+              <label class="field">Vida extra por nivel<input class="input" type="number" min="0" max="20" bind:value={() => form.build?.hpPerLevel ?? 0, (value) => { if (form.build) form.build.hpPerLevel = value || 0; }} /></label>
             </div>
-            <p class="text-ink-soft">El primer nivel suma el dado completo y los siguientes, el promedio; siempre más Constitución. {isEdit ? 'Revisá la vida si cambiás la Constitución.' : 'Si escribís otro valor, se respeta el tuyo.'}</p>
-            <button type="button" class="btn" onclick={() => { hpEdited = false; calculateHp(); }}>Volver a calcular</button>
+            <p class="text-ink-soft">El primer nivel suma el dado completo y los siguientes, el promedio; siempre más Constitución. Con el promedio serían {averageHp}. Si escribís otro valor, se respeta el tuyo y al subir de nivel se le suma lo que corresponda.</p>
+            <button type="button" class="btn" onclick={calculateHp}>Usar el promedio</button>
           </div>
         {/if}
       </div>
@@ -400,7 +439,7 @@
       <CharacterChoicesChecklist bind:form />
       <CharacterBuildDetails bind:form />
     {:else if form.build}
-      <p class="mb-4"><strong>{form.name}</strong>, {form.class} de nivel {form.level}{#if form.build.species.name}, {form.build.species.name}{/if}. Vida {form.maxHp}, CA {form.armorClass}.</p>
+      <p class="mb-4"><strong>{form.name}</strong>, {form.class}, nivel {form.level}{#if form.build.species.name}, {form.build.species.name}{/if}. Vida {form.maxHp}, CA {form.armorClass}.</p>
       <CharacterSpellbook bind:build={form.build} level={form.level} abilityScores={form.abilityScores} />
     {/if}
 

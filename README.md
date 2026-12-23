@@ -87,7 +87,8 @@ Fuera del combate, los descansos cortos gastan dados de golpe y los largos
 recuperan vida y dados, eliminan HP temporales y reducen un nivel de agotamiento.
 Ambos requieren al menos 1 HP al iniciarse. El DM confirma el tiempo transcurrido,
 las interrupciones y los requisitos narrativos; no se controla el calendario de la
-campaña ni se automatizan recursos específicos de clase, conjuros o multiclase.
+campaña. Con dos o más clases, los dados de golpe se juntan por tamaño y se elige
+cuántos gastar de cada uno.
 Un descanso no elimina condiciones indefinidas.
 
 Las fichas anteriores se leen con valores iniciales y se actualizan al guardarlas,
@@ -158,7 +159,28 @@ el asistente separa base y aumentos y verifica los aumentos del trasfondo 2024.
 El cálculo opcional de vida usa el dado máximo al primer nivel y el promedio
 posterior, con mínimo 1 por nivel. Los bonos de rasgos se ingresan explícitamente.
 No es un motor que resuelva automáticamente todas las interacciones de rasgos,
-requisitos de dotes, equipo inicial o multiclase.
+requisitos de dotes o equipo inicial.
+
+### Multiclase y subida de nivel
+
+Sumar otra clase agrega una fila con su nivel y su subclase; la primera es la del
+nivel 1. El nivel total define el bono de competencia, y el nivel en cada clase, sus
+rasgos, sus usos y su subclase. La app suma los niveles de lanzador para los espacios
+(en 2024, la mitad de paladín, explorador y artificiero se redondea hacia arriba),
+deja aparte la magia de pacto y muestra CD, ataque y lista de hechizos por clase.
+Los requisitos de 13 en la característica principal se avisan, pero no bloquean.
+
+Al editar el nivel, el formulario muestra qué cambia: rasgos, vida, espacios y usos.
+La vida suma el promedio del dado sobre la que ya tenía la ficha, así no se pierden
+los dados tirados ni los ajustes a mano. Los contadores que siguen a la regla cambian
+su máximo al guardar; los que la persona modificó o quitó quedan como estaban.
+
+### Sintonización
+
+Cada objeto que la pide se sintoniza o se suelta desde el inventario. El límite es 3;
+el artificiero llega a 4, 5 y 6 en los niveles 10, 14 y 18 de su clase, y el ladrón de
+2024 a 4 en el nivel 13 de pícaro. No se suman entre sí: vale el mayor. La mesa puede
+ajustarlo. Sin lugar, la app pregunta cuál soltar, y nunca suelta nada sola.
 
 El libro permite buscar por clase y nivel, consultar componentes, ritual,
 concentración, duración, alcance y escalado; guarda hechizos, trucos y preparados
@@ -201,7 +223,10 @@ las referencias y se detiene ante discrepancias. No verifica todas las reglas
 ni interacciones. `corrections.mjs` documenta la corrección de cinco tablas de
 2014 donde Open5e duplicaba el nivel 4 y omitía el nivel 3 para espacios de nivel
 2. También se eliminan filas completamente idénticas. Una corrección rechaza
-cambios inesperados de la entrada para no esconder errores nuevos.
+cambios inesperados de la entrada para no esconder errores nuevos. También corrige
+salvaciones, niveles y nombres de rasgos de clase que Open5e publica distinto del SRD.
+Para 2024, `tests/support/classReference2024.ts` tiene las tablas de las 13 clases
+cargadas a mano, y los tests comparan con ellas el catálogo y la ficha en los 20 niveles.
 
 El manifiesto y `/sources` muestran los controles y correcciones. Los informes
 locales están en `.tools/catalog-raw/reference-report.json` e `import-report.json`.
@@ -254,8 +279,8 @@ Combate; ya no hay una pestaña En mesa independiente.
 Los contadores se configuran desde Ver ficha o el desplegable Recursos de Personajes,
 con máximo y recuperación manual, corta
 o larga. Sus cambios se guardan en `character_resources`, separados de la ficha;
-los descansos recuperan salud y recursos juntos. Las sugerencias requieren revisar
-la recuperación de cada rasgo. No hay consumo automático al lanzar hechizos ni
+los descansos recuperan salud y recursos juntos. Las sugerencias salen de las clases
+y su nivel, con su recuperación, y se pueden agregar todas juntas. No hay consumo automático al lanzar hechizos ni
 bonos automáticos de equipo. La revisión del creador señala elecciones pendientes
 y permite confirmar las elecciones manuales al subir de nivel.
 

@@ -33,7 +33,8 @@ export function fromDoc<T>(snapshot: DocumentSnapshot): T {
   }
   if ('abilityScores' in data) {
     data.build = normalizeBuild(data.buildJson);
-    if(!data.buildJson)data.build.hitDie=data.rules?.hitDieSize||8;
+    // El dado de golpe también se puede cambiar desde la ficha, así que manda el que está en las reglas.
+    if(data.rules)data.build.hitDie=data.rules.hitDieSize;
     data.skills = DND_SKILLS.map(def => {
       const saved = data.skillRanks ? { proficient: data.skillRanks[def.name] >= 1, expertise: data.skillRanks[def.name] === 2 } :
         (Array.isArray(data.skills) ? data.skills : []).find((entry: any) => entry?.name === def.name);

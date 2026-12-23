@@ -8,6 +8,8 @@ import { plainText } from '$lib/utils/plainText';
 export interface InventoryItem {
   isMagical?: boolean;
   requiresAttunement?: boolean;
+  /** Si el personaje está sintonizado con el objeto. */
+  attuned?: boolean;
   id: string;
   characterId: string;
   campaignId: string;

@@ -2,6 +2,7 @@
   import Icon from './Icon.svelte';
   import type { CharacterForm } from '$lib/types';
   import { normalizeBuild, type BuildRef } from '$lib/rules/characterBuilder';
+  import { sheetOptions } from '$lib/rules/classes';
   import CatalogChoice from './CatalogChoice.svelte';
   import OptionReference from './OptionReference.svelte';
   interface Props {
@@ -24,7 +25,7 @@
 {#if form.build}
   <h3 class="group-title mt-5">Dotes y elecciones</h3>
   <p class="mb-3 text-ink-soft">Acá van las reglas de tu nivel. Anotá lo que elegiste: linajes, invocaciones, maestrías, estilos de combate, equipo inicial.</p>
-  {#each [form.build.class, form.build.subclass, form.build.species, form.build.variant, form.build.background, ...form.build.feats] as ref}{#if ref.key}<OptionReference optionKey={ref.key} level={form.level} />{/if}{/each}
+  {#each sheetOptions(form) as { key, level }}<OptionReference optionKey={key} {level} />{/each}
   <div class="space-y-4 border-t border-ink/20 pt-4">
     <div class="space-y-2">
       <CatalogChoice label="Dote" type="feat" edition={form.build.edition} scope={form.build.scope} bind:value={feat} />

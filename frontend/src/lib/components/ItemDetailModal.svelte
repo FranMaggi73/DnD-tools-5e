@@ -4,7 +4,7 @@
   import type { CatalogSource } from '$lib/types';
   import { catalogApi } from '$lib/api/catalog';
   import { open5eInventoryApi, type Open5eItem } from '$lib/api/inventory';
-  import { armorDexterity, armorValue, categoryLabel, formatGold, isMagicalItem, itemType, needsAttunement, rarityLabel, weaponDamage } from '$lib/utils/itemLabels';
+  import { armorDexterity, armorValue, attunementText, categoryLabel, formatGold, isMagicalItem, itemType, rarityLabel, weaponDamage } from '$lib/utils/itemLabels';
   import Dialog from './Dialog.svelte';
   let catalogSource:CatalogSource|null=$state(null);
   let sourceRecord:Open5eItem|null=$state(null);
@@ -41,7 +41,7 @@
 {#if isOpen && item}
   {const weapon = $derived(item.weaponData)}
   {const armor = $derived(item.armorData)}
-  <Dialog title={item.name} subtitle={[itemType(item.type).one, item.rarity && rarityLabel(item.rarity).toLowerCase(), isMagicalItem(item) && 'mágico', needsAttunement(item) && 'requiere sintonización'].filter(Boolean).join(', ')} closeOnBackdrop {onClose}>
+  <Dialog title={item.name} subtitle={[itemType(item.type).one, item.rarity && rarityLabel(item.rarity).toLowerCase(), isMagicalItem(item) && 'mágico', attunementText(item)].filter(Boolean).join(', ')} closeOnBackdrop {onClose}>
     <div class="space-y-4">
       <div class="figures">
         {#if weapon}

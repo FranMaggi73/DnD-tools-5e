@@ -2,6 +2,7 @@
   import CharacterChoicesChecklist from './CharacterChoicesChecklist.svelte';
   import type { Character } from '$lib/types';
   import { normalizeBuild } from '$lib/rules/characterBuilder';
+  import { casters, classLevels, sheetOptions } from '$lib/rules/classes';
   import OptionReference from './OptionReference.svelte';
   import CharacterSpellbook from './CharacterSpellbook.svelte';
   interface Props {
@@ -13,14 +14,14 @@
 </script>
 
 {#if build.species.name || build.class.name || build.background.name || build.spells.length || build.customFeatures.length || build.tools || build.weapons || build.armor || build.languages || build.lineage || build.choices || build.feats.length}
-  {@const origin = [build.species, build.variant, build.subclass, build.background, ...build.feats].filter((ref) => ref.name).map((ref) => ref.name)}
+  {@const origin = [build.species, build.variant, ...classLevels(character).map((entry) => entry.subclass), build.background, ...build.feats].filter((ref) => ref.name).map((ref) => ref.name)}
   <h3 class="group-title">Origen, rasgos y magia</h3>
   <dl class="mb-3 space-y-1">
     {#each [['Origen', origin.join(', ')], ['Linaje', build.lineage], ['Armas', build.weapons], ['Armaduras', build.armor], ['Herramientas', build.tools], ['Idiomas', build.languages]] as [label, value]}
       {#if value}<div><dt class="inline font-bold">{label}:</dt> <dd class="inline">{value}</dd></div>{/if}
     {/each}
   </dl>
-  {#if build.spells.length || build.castingAbility !== 'none'}
+  {#if build.spells.length || casters(character).length}
     <details class="fold">
       <summary>Libro de hechizos ({build.spells.length})</summary>
       <CharacterSpellbook {build} level={character.level} abilityScores={character.abilityScores} editable={false} />
@@ -32,7 +33,7 @@
       <p class="whitespace-pre-wrap break-words">{feature.desc}</p>
     </details>
   {/each}
-  {#each [build.class, build.subclass, build.species, build.variant, build.background, ...build.feats] as ref}{#if ref.key}<OptionReference optionKey={ref.key} level={character.level} />{/if}{/each}
+  {#each sheetOptions(character) as { key, level }}<OptionReference optionKey={key} {level} />{/each}
   {#if build.choices}
     <details class="fold">
       <summary>Elecciones y notas</summary>

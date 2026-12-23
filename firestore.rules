@@ -395,10 +395,11 @@ service cloud.firestore {
     (a.get('isMagical',a.get('magicBonus',0) > 0) || (a.get('magicBonus',0) == 0 && a.get('requiresAttunement',false) == false));
   }
   function validItem(d) {
-   return d.keys().hasOnly(['id', 'characterId', 'campaignId', 'name', 'type', 'description', 'quantity', 'value', 'weaponData', 'armorData', 'open5eSlug', 'rarity', 'createdAt', 'updatedAt', 'isMagical', 'requiresAttunement']) &&
+   return d.keys().hasOnly(['id', 'characterId', 'campaignId', 'name', 'type', 'description', 'quantity', 'value', 'weaponData', 'armorData', 'open5eSlug', 'rarity', 'createdAt', 'updatedAt', 'isMagical', 'requiresAttunement', 'attuned']) &&
     text(d.name, 1, 100) && text(d.get('description', ''), 0, 1000) && d.type in ['weapon', 'armor', 'shield', 'tool', 'consumable', 'treasure', 'other'] &&
     integer(d.quantity, 1, 999) && d.value is number && d.value >= 0 && d.value <= 999999 &&
     d.get('isMagical',false) is bool && d.get('requiresAttunement',false) is bool && (d.get('isMagical',false) || !d.get('requiresAttunement',false)) &&
+    d.get('attuned',false) is bool && (!d.get('attuned',false) || d.get('requiresAttunement',false) || d.type in ['weapon','armor','shield']) &&
     (d.get('weaponData',null) == null || (d.type == 'weapon' && validWeapon(d.weaponData))) &&
     (d.get('armorData',null) == null || (d.type in ['armor','shield'] && validArmor(d.armorData))) &&
     d.campaignId == get(/databases/$(database)/documents/characters/$(d.characterId)).data.campaignId &&
@@ -409,7 +410,7 @@ service cloud.firestore {
    allow list: if owner(resource.data.characterId);
    allow create: if owner(request.resource.data.characterId) && request.resource.data.id == id && validItem(request.resource.data);
    allow update: if owner(resource.data.characterId) && validItem(request.resource.data) &&
-    request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'description', 'quantity', 'value', 'weaponData', 'armorData', 'updatedAt']);
+    request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'description', 'quantity', 'value', 'weaponData', 'armorData', 'attuned', 'updatedAt']);
    allow delete: if owner(resource.data.characterId);
   }
   match /currencies/{id} {

@@ -2,7 +2,8 @@
   import { onDestroy } from 'svelte';
   import Icon from './Icon.svelte';
   import { catalogApi } from '$lib/api/catalog';
-  import { abilities, tableAtLevel, type CharacterBuild, type CatalogSpell } from '$lib/rules/characterBuilder';
+  import { abilities, type CharacterBuild, type CatalogSpell } from '$lib/rules/characterBuilder';
+  import { casters, classLevels, spellListKey, spellSlots } from '$lib/rules/classes';
   import { formatModifier, getAbilityModifier, getProficiencyBonus, type AbilityScores } from '$lib/types';
   interface Props {
     build: CharacterBuild;
@@ -28,6 +29,8 @@
   let query = $state('');
   let spellLevel = $state(-1);
   let onlyClass = $state(true);
+  /** Con varias clases, de cuál es la lista que se mira y por cuál se aprende el hechizo. */
+  let chosen = $state('');
   let rows: Array<{
     key: string;
     name: string;
@@ -79,32 +82,24 @@
     if (!detail || build.spells.some((s) => s.key === detail?.slug)) return;
     build.spells = [
       ...build.spells,
-      { key: detail.slug, name: detail.name, level: detail.level, prepared: detail.level === 0, desc: '' },
+      { key: detail.slug, name: detail.name, level: detail.level, prepared: detail.level === 0, desc: '', ...learnedFrom },
     ];
   }
-  async function fillSlots() {
-    error = '';
-    if (!build.class.key) return;
-    try {
-      const option = await catalogApi.getOption(build.class.key);
-      const rows = tableAtLevel(option, level);
-      build.slots = Array(9).fill(0);
-      for (const feature of option.features.filter((v) => v.type === 'SPELL_SLOTS')) {
-        const n = Number(/^[1-9]/.exec(feature.name)?.[0]);
-        const value = Number(feature.table.find((v) => v.level === level)?.column_value);
-        if (n && Number.isInteger(value)) build.slots[n - 1] = value;
-      }
-      build.pactSlots = Number(rows.find((v) => v.name === 'Spell Slots')?.value) || 0;
-      build.pactLevel = Number.parseInt(rows.find((v) => v.name === 'Slot Level')?.value || '0') || 0;
-    } catch {
-      error = 'No se pudo cargar la progresión de espacios.';
-    }
+  let levels = $derived(classLevels({ class: '', level, build }));
+  let casting = $derived(casters({ class: '', level, build }));
+  let several = $derived(levels.length > 1);
+  let table = $derived(spellSlots(levels));
+  let listing = $derived(casting.find((entry) => entry.key === chosen) || casting[0]);
+  let learnedFrom = $derived(several && onlyClass && listing?.key ? { from: listing.key } : {});
+  const classNameOf = (key = '') => (several && key ? levels.find((entry) => entry.key === key)?.name : '');
+  function fillSlots() {
+    if (table) Object.assign(build, structuredClone(table));
   }
   function addCustom() {
     if (!customName.trim() || build.spells.length >= 200) return;
     build.spells = [
       ...build.spells,
-      { key: '', name: customName.trim(), level: customLevel, prepared: customLevel === 0, desc: customDesc },
+      { key: '', name: customName.trim(), level: customLevel, prepared: customLevel === 0, desc: customDesc, ...learnedFrom },
     ];
     customName = '';
     customDesc = '';
@@ -114,21 +109,22 @@
     clearTimeout(timer);
     generation++;
   });
-  let modifier = $derived(build.castingAbility === 'none' ? null : getAbilityModifier(abilityScores[build.castingAbility]));
+  let powers = $derived(casting.flatMap((entry) => (entry.castingAbility === 'none' ? [] : [{ name: entry.name, bonus: getProficiencyBonus(level) + getAbilityModifier(abilityScores[entry.castingAbility]) }])));
   $effect(() => {
-    schedule(query, spellLevel, build.edition, onlyClass ? build.class.key : '', build.scope, editable);
+    schedule(query, spellLevel, build.edition, onlyClass ? (listing ? spellListKey(listing) : build.class.key) : '', build.scope, editable);
   });
 </script>
 
 <section class="space-y-4">
   <div class="flex flex-wrap items-end gap-x-6 gap-y-3">
     {#if editable}
-      <label class="field w-full sm:w-64">Característica de lanzamiento<select class="select" bind:value={build.castingAbility}><option value="none">Sin lanzamiento</option>{#each abilities as ability}<option value={ability}>{abilityNames[ability]}</option>{/each}</select></label>
+      <label class="field w-full sm:w-64">{several ? `Lanzamiento de ${levels[0].name}` : 'Característica de lanzamiento'}<select class="select" bind:value={build.castingAbility}><option value="none">Sin lanzamiento</option>{#each abilities as ability}<option value={ability}>{abilityNames[ability]}</option>{/each}</select></label>
+      {#each build.extraClasses as extra}<label class="field w-full sm:w-64">Lanzamiento de {extra.class.name}<select class="select" bind:value={extra.castingAbility}><option value="none">Sin lanzamiento</option>{#each abilities as ability}<option value={ability}>{abilityNames[ability]}</option>{/each}</select></label>{/each}
     {/if}
-    {#if modifier !== null}
-      <p>CD de salvación <strong class="text-xl">{8 + getProficiencyBonus(level) + modifier}</strong></p>
-      <p>Ataque mágico <strong class="text-xl">{formatModifier(getProficiencyBonus(level) + modifier)}</strong></p>
-    {/if}
+    {#each powers as { name, bonus }}
+      <p>{powers.length > 1 ? `${name}: CD` : 'CD de salvación'} <strong class="text-xl">{8 + bonus}</strong>{#if powers.length > 1}, ataque <strong class="text-xl">{formatModifier(bonus)}</strong>{/if}</p>
+      {#if powers.length === 1}<p>Ataque mágico <strong class="text-xl">{formatModifier(bonus)}</strong></p>{/if}
+    {/each}
   </div>
   {#if error}<p class="notice" role="alert">{error}</p>{/if}
 
@@ -136,7 +132,7 @@
     <summary>Espacios de hechizo máximos</summary>
     {#if editable}
       <div class="space-y-3">
-        <button type="button" class="btn" onclick={fillSlots} disabled={!build.class.key}>Completar con la tabla de la clase, nivel {level}</button>
+        <button type="button" class="btn" onclick={fillSlots} disabled={!table}>{casting.length > 1 ? 'Completar con la tabla de multiclase' : `Completar con la tabla de la clase, nivel ${casting[0]?.level ?? level}`}</button>
         <div class="grid grid-cols-3 gap-2 sm:grid-cols-5">
           {#each build.slots as _, i}<label class="field">Nivel {i + 1}<input aria-label={`Espacios nivel ${i + 1}`} type="number" min="0" max="20" class="input text-center" bind:value={build.slots[i]} /></label>{/each}
         </div>
@@ -179,6 +175,7 @@
           <select aria-label="Nivel de hechizo" class="select flex-1 min-w-0" bind:value={spellLevel}><option value={-1}>Todos los niveles</option><option value={0}>Trucos</option>{#each Array(9) as _, i}<option value={i + 1}>Nivel {i + 1}</option>{/each}</select>
           <label class="flex items-center gap-2"><input type="checkbox" class="checkbox" bind:checked={onlyClass} />Solo mi clase</label>
         </div>
+        {#if several && onlyClass && casting.length > 1}<label class="field">Lista de<select class="select" bind:value={() => listing?.key || '', (value) => (chosen = value)}>{#each casting as entry}<option value={entry.key}>{entry.name}</option>{/each}</select></label>{/if}
         {#if loading}<p role="status">Cargando…</p>{/if}
         <ul class="max-h-72 overflow-y-auto">
           {#each rows as row}
@@ -207,7 +204,7 @@
         {#each build.spells as spell, i}
           <li class="border-t border-ink/20">
             <div class="flex items-center gap-2">
-              <button type="button" class="row-button flex-1 min-w-0 px-0" disabled={!spell.key} onclick={() => (spell.key ? preview(spell.key) : undefined)}><strong>{spell.name}</strong> <span class="text-ink-soft">{spell.level === 0 ? 'Truco' : `Nivel ${spell.level}`}</span></button>
+              <button type="button" class="row-button flex-1 min-w-0 px-0" disabled={!spell.key} onclick={() => (spell.key ? preview(spell.key) : undefined)}><strong>{spell.name}</strong> <span class="text-ink-soft">{spell.level === 0 ? 'Truco' : `Nivel ${spell.level}`}{classNameOf(spell.from) ? `, ${classNameOf(spell.from)}` : ''}</span></button>
               {#if editable}
                 <label class="flex min-h-11 items-center gap-2"><input type="checkbox" class="checkbox" bind:checked={spell.prepared} />Preparado</label>
                 <button type="button" class="btn-icon" aria-label={`Quitar ${spell.name}`} onclick={() => (build.spells = build.spells.filter((_, index) => index !== i))}><Icon name="close" /></button>

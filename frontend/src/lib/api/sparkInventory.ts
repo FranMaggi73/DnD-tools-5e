@@ -2,6 +2,9 @@ import { collection, deleteDoc, doc, getDocs, query, runTransaction, Timestamp, 
 import { db } from '$lib/firebase';
 import { currentUser, fromDoc, list, ownedCharacter, read } from './firestore';
 import type { Currency, InventoryItem, InventoryResponse } from './inventory';
+import { attunementTotal } from '$lib/rules/classes';
+import { isAttuned, needsAttunement } from '$lib/utils/itemLabels';
+import { logActivity } from './activity';
 
 const emptyCurrency = (): Currency => ({ copper: 0, silver: 0, gold: 0, platinum: 0 });
 function clean<T>(data: T): T {
@@ -56,7 +59,7 @@ export const sparkInventory = {
         return;
       }
       if (existing) throw new Error('El objeto cambió. Volvé a intentarlo.');
-      const { id, campaignId, createdAt, updatedAt, characterId: ignored, ...fields } = data;
+      const { id, campaignId, createdAt, updatedAt, characterId: ignored, attuned, ...fields } = data;
       tx.set(ref, { ...clean(fields), id: ref.id, characterId, campaignId: character.campaignId, createdAt: Timestamp.now(), updatedAt: Timestamp.now() });
     });
     return read<InventoryItem>('inventory_items', savedId);
@@ -73,6 +76,32 @@ export const sparkInventory = {
       return { ...item, ...data, updatedAt: new Date().toISOString() };
     });
     return result;
+  },
+  /** Sintoniza o suelta un objeto. `release` es el que se suelta en el mismo paso, cuando ya no queda lugar. */
+  async attuneItem(id: string, attuned: boolean, release = '') {
+    currentUser();
+    const { characterId } = await read<InventoryItem>('inventory_items', id);
+    const saved = await list<InventoryItem>('inventory_items', where('characterId', '==', characterId));
+    const others = saved.filter(entry => entry.id !== id && isAttuned(entry)).map(entry => doc(db, 'inventory_items', entry.id));
+    await runTransaction(db, async tx => {
+      const character = await ownedCharacter(tx, characterId);
+      const ref = doc(db, 'inventory_items', id);
+      const item = fromDoc<InventoryItem>(await tx.get(ref));
+      const current = (await Promise.all(others.map(other => tx.get(other)))).filter(entry => entry.exists()).map(entry => fromDoc<InventoryItem>(entry)).filter(isAttuned);
+      const updatedAt = Timestamp.now();
+      if (attuned) {
+        if (!needsAttunement(item)) throw new Error('Este objeto no pide sintonización.');
+        const kept = current.filter(entry => entry.id !== release);
+        const same = (entry: InventoryItem) => (item.open5eSlug ? entry.open5eSlug === item.open5eSlug : entry.name.trim().toLowerCase() === item.name.trim().toLowerCase());
+        if (kept.some(same)) throw new Error('No se puede sintonizar dos copias del mismo objeto.');
+        const limit = attunementTotal(character);
+        if (kept.length >= limit) throw new Error(`Ya no queda lugar: tiene ${kept.length} de ${limit}. Soltá uno primero.`);
+        const freed = current.find(entry => entry.id === release);
+        if (freed) tx.update(doc(db, 'inventory_items', freed.id), { attuned: false, updatedAt });
+      }
+      tx.update(ref, { attuned, updatedAt });
+      logActivity(tx, character.campaignId, `${character.name}: ${attuned ? 'se sintonizó con' : 'soltó la sintonización con'} ${item.name}.`);
+    });
   },
   async deleteItem(id: string) {
     currentUser();

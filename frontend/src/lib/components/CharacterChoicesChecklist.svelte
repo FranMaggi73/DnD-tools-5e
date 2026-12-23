@@ -3,6 +3,7 @@
   import type { CharacterForm } from '$lib/types';
   import { normalizeBuild, type CharacterOption } from '$lib/rules/characterBuilder';
   import { creationTasks } from '$lib/rules/creationChoices';
+  import { sheetOptions } from '$lib/rules/classes';
   interface Props {
     form: CharacterForm;
     readonly?: boolean;
@@ -36,11 +37,7 @@
     const checks = form.build.choiceChecks || [];
     form.build.choiceChecks = checks.includes(id) ? checks.filter((key) => key !== id) : [...checks, id].slice(0, 200);
   }
-  let build = $derived(normalizeBuild(form.build));
-  let keys = $derived([build.class, build.subclass, build.species, build.variant, build.background, ...build.feats]
-    .map((v) => v.key)
-    .filter(Boolean)
-    .join('|'));
+  let keys = $derived(sheetOptions({ ...form, build: normalizeBuild(form.build) }).map(({ key }) => key).join('|'));
   $effect(() => {
     load(keys);
   });

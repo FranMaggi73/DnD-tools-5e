@@ -206,7 +206,8 @@ export function advanceEffects(state: HealthState, boundary: 'start' | 'end') {
   return normalizeHealth({ ...state, conditions, rules: { ...state.rules, effects } });
 }
 
-export function rest(state: HealthState, level: number, constitution: number, kind: 'short' | 'long', rolls: number[] = []) {
+/** `sizes` es el tamaño del dado de cada tirada, para quien tiene más de una clase. */
+export function rest(state: HealthState, level: number, constitution: number, kind: 'short' | 'long', rolls: number[] = [], sizes: number[] = []) {
   let next = normalizeHealth(state);
   if (next.rules.lifeState === 'dead') throw new Error('Un descanso no revive a una criatura muerta.');
   if (next.currentHp === 0) throw new Error('Para iniciar un descanso se requiere al menos 1 HP.');
@@ -217,8 +218,8 @@ export function rest(state: HealthState, level: number, constitution: number, ki
     next.rules.concentration = ''; next.rules.concentrationSaveDC = null;
   } else {
     if (rolls.length > level - next.rules.hitDiceSpent) throw new Error('No quedan suficientes dados de golpe.');
-    for (const roll of rolls) {
-      if (!Number.isInteger(roll) || roll < 1 || roll > next.rules.hitDieSize) throw new Error('Resultado de dado de golpe inválido.');
+    for (const [index, roll] of rolls.entries()) {
+      if (!Number.isInteger(roll) || roll < 1 || roll > (sizes[index] ?? next.rules.hitDieSize)) throw new Error('Resultado de dado de golpe inválido.');
       next = applyHealthAction(next, { type: 'heal', amount: Math.max(1, roll + Math.floor((constitution - 10) / 2)) });
     }
     next.rules.hitDiceSpent += rolls.length;

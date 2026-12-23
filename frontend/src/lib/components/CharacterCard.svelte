@@ -12,7 +12,8 @@
   import ResourcePanel from './ResourcePanel.svelte';
   import SkillChecks from './SkillChecks.svelte';
   import StateChips from './StateChips.svelte';
-  import { hasJackOfAllTrades, effectiveSpeed } from '$lib/rules/2024';
+  import { effectiveSpeed } from '$lib/rules/2024';
+  import { hitDicePools, jackOfAllTrades } from '$lib/rules/classes';
   import { dice } from '$lib/stores/dice.svelte';
   import { initiativeTotal, skillTotal } from '$lib/utils/sheetLabels';
 
@@ -74,7 +75,7 @@
   {/if}
 
   {#if activeTab === 'inventory' && showInventory}
-    <InventoryPanel characterId={character.id} {isOwner} />
+    <InventoryPanel {character} {isOwner} />
   {:else}
     <div class="numbers">
       <div class="life">
@@ -87,7 +88,7 @@
       <div><small>Velocidad</small><p><strong>{effectiveSpeed(character.speed, character.rules, character.conditions)}</strong> pies</p></div>
       <div><small>Competencia</small><strong>{formatModifier(getProficiencyBonus(character.level))}</strong></div>
       <div><small>Percepción pasiva</small><strong>{passivePerception}</strong></div>
-      <div><small>Dados de golpe</small><p><strong>{Math.max(0, character.level - character.rules.hitDiceSpent)}</strong> d{character.rules.hitDieSize}</p></div>
+      <div><small>Dados de golpe</small>{#each hitDicePools(character) as { size, left }}<p><strong>{left}</strong> d{size}</p>{/each}</div>
     </div>
     {#if !embedded}<StateChips conditions={character.conditions} rules={character.rules} />{/if}
 
@@ -99,7 +100,7 @@
       <section>
         <h3 class="group-title">Habilidades</h3>
         <SkillChecks {character} {canRoll} />
-        {#if hasJackOfAllTrades(character.class, character.level)}<p class="mt-2 text-ink-soft">Suma media competencia en las habilidades sin marcar.</p>{/if}
+        {#if jackOfAllTrades(character)}<p class="mt-2 text-ink-soft">Suma media competencia en las habilidades sin marcar.</p>{/if}
       </section>
       {#if isOwner}
         <section>

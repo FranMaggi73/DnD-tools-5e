@@ -4,7 +4,9 @@
   import { api } from '$lib/api/api';
   import { DAMAGE_TYPES, type DamageType, type HealthAction } from '$lib/rules/2024';
   import { DAMAGE_LABELS } from '$lib/utils/weaponForm';
+  import { availableDice, classLevels } from '$lib/rules/classes';
   import HealthControls from './HealthControls.svelte';
+  import HitDiceFields from './HitDiceFields.svelte';
   interface Props {
     character: Character;
     editable?: boolean;
@@ -14,7 +16,8 @@
   let busy = $state(false);
   let error = $state('');
   let result = $state('');
-  let dice = $state(1);
+  let dice = $state<Record<number, number>>({});
+  let several = $derived(classLevels(character).length > 1);
   // Valores iniciales de campos editables: a propósito no siguen los cambios de la prop.
   const initial = untrack(() => character.rules);
   let dieSize = $state(initial.hitDieSize);
@@ -30,7 +33,7 @@
   function health(action: HealthAction) { return run(() => api.applyCharacterHealth(character.id, action)); }
   function takeRest(kind: 'short' | 'long') {
     return run(async () => {
-      const response = await api.restCharacter(character.id, kind, kind === 'short' ? dice : 0);
+      const response = await api.restCharacter(character.id, kind, kind === 'short' ? availableDice(character, dice) : 0);
       result = kind === 'long' ? 'Descanso largo aplicado.' : `Descanso corto aplicado. Dados: ${response.rolls.join(', ') || 'ninguno'}.`;
     });
   }
@@ -46,8 +49,7 @@
   <details class="fold">
     <summary>Descansos</summary>
     <fieldset disabled={busy} class="space-y-3">
-      <p>Quedan <strong>{Math.max(0, character.level - character.rules.hitDiceSpent)} de {character.level}</strong> dados de golpe d{character.rules.hitDieSize}.</p>
-      <label class="field">Dados a gastar en un descanso corto <input type="number" inputmode="numeric" min="0" max={Math.max(0, character.level - character.rules.hitDiceSpent)} bind:value={dice} class="input" /></label>
+      <HitDiceFields {character} bind:dice />
       <div class="flex flex-wrap gap-2">
         <button type="button" class="btn flex-1" onclick={() => takeRest('short')}>Descanso corto</button>
         <button type="button" class="btn flex-1" onclick={() => takeRest('long')}>Descanso largo</button>
@@ -56,7 +58,7 @@
     </fieldset>
   </details>
   <details class="fold">
-    <summary>Defensas y dado de golpe</summary>
+    <summary>{several ? 'Defensas' : 'Defensas y dado de golpe'}</summary>
     <fieldset disabled={busy} class="space-y-3">
       {#each [
         { title: 'Resistencias', get: () => resistances, set: (value: DamageType[]) => (resistances = value) },
@@ -74,8 +76,8 @@
         </div>
       {/each}
       <div class="flex items-end gap-2">
-        <label class="field flex-1">Dado de golpe <select bind:value={dieSize} class="select">{#each [6,8,10,12] as size}<option value={size}>d{size}</option>{/each}</select></label>
-        <button type="button" class="btn btn-primary" onclick={() => run(() => api.updateCharacterRules(character.id, { hitDieSize: dieSize, resistances, vulnerabilities, immunities }))}>Guardar</button>
+        {#if !several}<label class="field flex-1">Dado de golpe <select bind:value={dieSize} class="select">{#each [6,8,10,12] as size}<option value={size}>d{size}</option>{/each}</select></label>{/if}
+        <button type="button" class="btn btn-primary" onclick={() => run(() => api.updateCharacterRules(character.id, { ...(several ? {} : { hitDieSize: dieSize }), resistances, vulnerabilities, immunities }))}>Guardar</button>
       </div>
     </fieldset>
   </details>
