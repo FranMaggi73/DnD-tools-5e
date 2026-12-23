@@ -76,6 +76,7 @@ export function mergeReferences(facts,options,spells,sources) {
    existing.references=references;
    if(row.kind==='class'){
     if(existing.hitDie&&row.hitDie){report.mechanicalChecks++;if(existing.hitDie!==row.hitDie)report.conflicts.push({key:existing.slug,field:'hitDie',open:existing.hitDie,reference:row.hitDie});}
+    if(existing.saves?.length&&row.saves?.length){report.mechanicalChecks++;if([...existing.saves].sort().join()!==[...row.saves].sort().join())report.conflicts.push({key:existing.slug,field:'saves',open:existing.saves,reference:row.saves});}
     if(row.training)existing.training=row.training;if(row.castingAbility)existing.castingAbility=row.castingAbility;
     for(const table of (row.tables||[]).filter(v=>v.spellSlots))for(let n=0;n<table.labels.length;n++) {
      const feature=existing.features.find(v=>v.type==='SPELL_SLOTS'&&Number.parseInt(v.name)===n+1);

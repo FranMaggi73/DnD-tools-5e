@@ -1,5 +1,5 @@
 import {test,expect,vi,afterEach} from 'vitest';import {readFile} from 'node:fs/promises';import {resolve} from 'node:path';
-import {extractFacts,sourceStatus,mergeReferences} from '../scripts/catalog/reference.mjs';import {correctKnownTables} from '../scripts/catalog/corrections.mjs';
+import {extractFacts,sourceStatus,mergeReferences} from '../scripts/catalog/reference.mjs';import {correctKnownFacts,correctKnownTables} from '../scripts/catalog/corrections.mjs';
 import {applyClass,normalizeBuild,tableAtLevel} from '../frontend/src/lib/rules/characterBuilder';import {createEmptyCharacterForm} from '../frontend/src/lib/types';import {fixedChoices} from '../frontend/src/lib/utils/catalogLabels';
 afterEach(()=>vi.unstubAllGlobals());
 async function catalog(){vi.stubGlobal('fetch',async(path:string)=>{if(!path.startsWith('/catalog/'))throw Error('External network disabled');return new Response(await readFile(resolve('frontend/static',`.${path}`),'utf8'));});return (await import('../frontend/src/lib/api/catalog')).catalogApi;}
@@ -34,6 +34,13 @@ test('all five legacy full-caster tables have unique level 3 and 4 spell-slot va
 test('known correction accepts an upstream fix, rejects new ambiguity and is idempotent',()=>{
  const options=[{slug:'srd_wizard',features:[{type:'SPELL_SLOTS',name:'2nd',table:[{level:4,column_value:'2'},{level:4,column_value:'3'}]}]}];expect(correctKnownTables(options)).toHaveLength(1);expect(correctKnownTables(options)).toHaveLength(0);
  options[0].features[0].table.push({level:4,column_value:'7'});expect(()=>correctKnownTables(options)).toThrow('cambió');
+});
+test('class facts are corrected once and stop the import if the origin changes',()=>{
+ const fighter=()=>({slug:'srd-2024_fighter',saves:['dexterity','strength'],features:[{type:'CLASS_LEVEL_FEATURE',name:'Studdied Attacks',levels:[13],table:[]}]});
+ const options=[fighter()];expect(correctKnownFacts(options)).toHaveLength(2);expect(options[0].saves).toEqual(['strength','constitution']);expect(options[0].features[0].name).toBe('Studied Attacks');
+ expect(correctKnownFacts(options)).toHaveLength(0);
+ expect(()=>correctKnownFacts([{...fighter(),saves:['wisdom','charisma']}])).toThrow('cambió');
+ expect(()=>correctKnownFacts([{...fighter(),features:[]}])).toThrow('Falta el rasgo');
 });
 test('audit reports scalar disagreements instead of silently overwriting licensed data',()=>{
  const option={slug:'srd-2024_wizard',name:'Wizard',type:'class',catalogSource:{key:'srd-2024'},hitDie:8,features:[]};

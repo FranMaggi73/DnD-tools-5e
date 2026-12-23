@@ -1,4 +1,4 @@
-import {correctKnownTables} from './corrections.mjs';
+import {correctKnownFacts,correctKnownTables} from './corrections.mjs';
 import {libraryFields} from './library-filters.mjs';
 import {referenceFacts,mergeReferences} from './reference.mjs';
 import {characterOption,characterSpell} from './characters.mjs';
@@ -85,7 +85,7 @@ for(const endpoint of ['species','classes','backgrounds','feats','spells']) for(
  if(!source) {skipped.push({key:raw.key,reason:'Fuente sin licencia compatible registrada'});continue;}
  if(endpoint==='spells') spells.push(characterSpell(raw,source));else options.push(characterOption(raw,source,endpoint));
 }
-const corrections=correctKnownTables(options);
+const corrections=[...correctKnownTables(options),...correctKnownFacts(options)];
 const supplemental=await referenceFacts(cache,refresh);
 const referenceReport=mergeReferences(supplemental,options,spells,sources);
 await writeFile(join(cache,'reference-report.json'),JSON.stringify(referenceReport,null,2));
