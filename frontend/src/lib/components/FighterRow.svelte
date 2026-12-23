@@ -112,7 +112,8 @@
 
   .who { grid-area: who; min-width: 0; }
   .name { display: flex; flex-wrap: wrap; align-items: center; column-gap: 0.5rem; font-family: inherit; font-size: 1.25rem; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
-  .name button { text-align: left; text-decoration: underline transparent; text-underline-offset: 0.2em; transition: text-decoration-color 0.15s; }
+  /* El margen negativo agranda la zona para tocar sin correr lo de alrededor. */
+  .name button { min-width: 2.75rem; margin-block: -0.5rem; padding-block: 0.5rem; text-align: left; text-decoration: underline transparent; text-underline-offset: 0.2em; transition: text-decoration-color 0.15s; }
   .name button:hover { text-decoration-color: currentColor; }
   .name button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 0.25rem; }
   .mine { padding: 0.05rem 0.5rem; border-radius: 999px; background: var(--hero); color: #fff; font-size: 0.875rem; }
