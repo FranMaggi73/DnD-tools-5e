@@ -2,6 +2,7 @@ import type { AbilityKey, Character, Skill } from '$lib/types';
 import { getAbilityModifier, getProficiencyBonus } from '$lib/types';
 import { skillBonus } from '$lib/rules/2024';
 import { casters, jackOfAllTrades } from '$lib/rules/classes';
+import { bestBonus, scoresOf } from '$lib/rules/forms';
 
 export const ABILITY_KEYS: AbilityKey[] = ['strength', 'dexterity', 'constitution', 'intelligence', 'wisdom', 'charisma'];
 export const ABILITY_SHORT: Record<AbilityKey, string> = {
@@ -34,18 +35,26 @@ export function translateSkills(text: string): string {
 
 // Bonos de la ficha. Son los mismos para mostrar y para tirar, así nunca difieren.
 export function skillTotal(character: Character, skill: Skill): number {
-  return skillBonus(character.abilityScores[skill.ability], skill, getProficiencyBonus(character.level),
-    jackOfAllTrades(character), character.rules.exhaustion);
+  const score = scoresOf(character)[skill.ability];
+  const own = skillBonus(score, skill, getProficiencyBonus(character.level), jackOfAllTrades(character));
+  const form = character.build?.form;
+  return bestBonus(form, own, form?.skills[skill.name.toLowerCase().replace(/ /g, '_')], getAbilityModifier(score)) - 2 * character.rules.exhaustion;
 }
 export function saveTotal(character: Character, ability: AbilityKey): number {
-  return getAbilityModifier(character.abilityScores[ability]) +
-    (character.savingThrows[ability] ? getProficiencyBonus(character.level) : 0) - 2 * character.rules.exhaustion;
+  const plain = getAbilityModifier(scoresOf(character)[ability]);
+  const own = plain + (character.savingThrows[ability] ? getProficiencyBonus(character.level) : 0);
+  const form = character.build?.form;
+  return bestBonus(form, own, form?.saves[ability], plain) - 2 * character.rules.exhaustion;
 }
 export function abilityTotal(character: Character, ability: AbilityKey): number {
-  return getAbilityModifier(character.abilityScores[ability]) - 2 * character.rules.exhaustion;
+  return getAbilityModifier(scoresOf(character)[ability]) - 2 * character.rules.exhaustion;
 }
 export function initiativeTotal(character: Character): number {
-  return character.initiative - 2 * character.rules.exhaustion;
+  const form = character.build?.form;
+  // Con Forma salvaje conserva lo que suma aparte de la Destreza, que pasa a ser la de la bestia.
+  const beyond = character.initiative - getAbilityModifier(character.abilityScores.dexterity);
+  const own = character.initiative + (form ? getAbilityModifier(scoresOf(character).dexterity) - getAbilityModifier(character.abilityScores.dexterity) : 0);
+  return (form?.kind === 'spell' ? form.initiative : form ? Math.max(own, form.initiative + Math.max(0, beyond)) : own) - 2 * character.rules.exhaustion;
 }
 /** Lo que nota sin tirar. La desventaja en las pruebas le resta 5; si está inconsciente, no hay valor. */
 export function passiveScore(character: Character, name: string): number | null {

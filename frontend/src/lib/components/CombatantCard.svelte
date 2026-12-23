@@ -9,6 +9,8 @@
 
   interface Props {
     combatant: Combatant;
+    /** La bestia en la que está transformado. */
+    form?: string;
     isCurrentTurn?: boolean;
     busy?: boolean;
     onHealth?: (combatant: Combatant, action: HealthAction) => Promise<boolean>;
@@ -22,7 +24,7 @@
     onSpend?: (combatant: Combatant, change: { reactionUsed?: boolean; legendaryUsed?: number }) => void;
   }
 
-  let { combatant, isCurrentTurn = false, busy = false, onHealth, onInitiative, onUpdateHP, onAddCondition, onViewSheet, onVisibility, onRemove, onSpend }: Props = $props();
+  let { combatant, form = '', isCurrentTurn = false, busy = false, onHealth, onInitiative, onUpdateHP, onAddCondition, onViewSheet, onVisibility, onRemove, onSpend }: Props = $props();
 
   const lifeLabels = { alive: 'Vivo', unconscious: 'Inconsciente', stable: 'Estable', dead: 'Muerto' };
   let amount = $state<number | null>(null);
@@ -52,6 +54,7 @@
   let reactionUsed = $derived(!isDead && !!combatant.reactionUsed);
   let deathSaves = $derived(rules.lifeState === 'unconscious' && !creature ? combatant.deathSaves : null);
   let hasChips = $derived(
+    !!form ||
     defenses.length > 0 || legendary > 0 || reactionUsed ||
     combatant.conditions.length > 0 || rules.lifeState !== 'alive' || !!rules.exhaustion || !!rules.concentration ||
     rules.concentrationSaveDC !== null || rules.heroicInspiration || combatant.hidden || exposed || (!creature && combatant.hideStats) || !!combatant.notes
@@ -108,6 +111,7 @@
 {/snippet}
 
 {#snippet chips()}
+  {#if form}<StatusChip label={form} icon="moon" title={`Con forma de ${form}`} />{/if}
   {#if rules.lifeState !== 'alive'}<StatusChip label={lifeLabels[rules.lifeState]} icon="skull" tone={rules.lifeState === 'stable' ? 'plain' : 'severe'} />{/if}
   {#if deathSaves}<StatusChip label={`Salvaciones de muerte: ${deathSaves.successes} de 3 éxitos, ${deathSaves.failures} de 3 fallos`} />{/if}
   {#if rules.concentrationSaveDC !== null}<StatusChip label={`Salvación de concentración, CD ${rules.concentrationSaveDC}`} icon="focus" tone="severe" />

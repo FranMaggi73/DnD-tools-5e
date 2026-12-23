@@ -314,6 +314,12 @@ service cloud.firestore {
      // Empezar otra, o soltarla, no puede servir para esquivar la salvación que dejó un golpe.
      (b.rules.concentrationSaveDC == null && text(a.rules.concentration, 0, 150) && (a.rules.concentration == '' || b.rules.lifeState == 'alive')));
   }
+  // Transformarse, o volver: cambia la CA y la vida temporal, y tiene que quedar igual en la ficha.
+  function formStep(b, a) {
+   let path = /databases/$(database)/documents/characters/$(b.characterId);
+   return a.diff(b).affectedKeys().hasOnly(['armorClass','temporaryHp']) && integer(a.armorClass,1,99) && integer(a.temporaryHp,0,999) &&
+    getAfter(path).data.temporaryHp == a.temporaryHp && getAfter(path).data.buildJson != get(path).data.get('buildJson','');
+  }
   match /combatants/{id} {
    allow read: if encounterDM(resource.data.encounterId);
    allow create: if encounterWriteDM(request.resource.data.encounterId) && request.resource.data.id == id && validCombatant(request.resource.data) &&
@@ -323,7 +329,7 @@ service cloud.firestore {
       get(/databases/$(database)/documents/encounters/$(request.resource.data.encounterId)).data.campaignId &&
       request.resource.data.get('characterInstanceId', '') == get(/databases/$(database)/documents/characters/$(request.resource.data.characterId)).data.get('instanceId', request.resource.data.get('characterInstanceId', ''))));
    allow update: if (activeEncounterDM(resource.data.encounterId) && validCombatantUpdate()) ||
-    (ownFighter(resource.data) && (deathSaveStep(resource.data, request.resource.data) || concentrationStep(resource.data, request.resource.data)));
+    (ownFighter(resource.data) && (deathSaveStep(resource.data, request.resource.data) || concentrationStep(resource.data, request.resource.data) || formStep(resource.data, request.resource.data)));
    allow delete: if activeEncounterDM(resource.data.encounterId) && rosterChanged(resource.data.encounterId);
   }
   function validPublicCombatant(d,id) {
@@ -332,7 +338,8 @@ service cloud.firestore {
     (d.currentHp == null || integer(d.currentHp,0,9999)) && (d.maxHp == null || integer(d.maxHp,1,9999)) && (d.armorClass == null || integer(d.armorClass,1,99));
   }
   function ownPublicStep(b, a, f) {
-   return ownFighter(f) && b.characterId == f.characterId && a.diff(b).affectedKeys().hasOnly(['currentHp','state']) &&
+   return ownFighter(f) && b.characterId == f.characterId && a.diff(b).affectedKeys().hasOnly(['currentHp','state','armorClass']) &&
+    (a.armorClass == b.armorClass || (b.armorClass != null && a.armorClass == f.armorClass)) &&
     a.currentHp == (b.currentHp == null ? null : f.currentHp) && (f.rules.lifeState == 'alive' ? a.state in ['healthy','hurt','bloodied'] : a.state == f.rules.lifeState);
   }
   match /combat_public/{id} {

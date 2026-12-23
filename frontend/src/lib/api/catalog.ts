@@ -1,4 +1,5 @@
 import {matchesLibraryFilters,type LibrarySearch} from '$lib/rules/library';
+import {challengeNumber} from '$lib/rules/forms';
 import type {CharacterOption,CatalogSpell} from '$lib/rules/characterBuilder';
 import type { CatalogSource, Monster, MonsterSummary, MonsterSearchResult } from '$lib/types';
 import type { Open5eItem, Open5eSearchResult } from './inventory';
@@ -97,6 +98,13 @@ export const catalogApi={
     const results:MonsterSummary[]=rows.slice(0,30).map(row=>({slug:row.key,name:row.name,type:row.type,challenge_rating:row.cr || '—',
       document__slug:row.sourceKey,document__title:config.sourceLabels[row.sourceKey]?.name,catalogSource:config.sourceLabels[row.sourceKey]}));
     return {count:rows.length,next:null,previous:null,results};
+  },
+  /** Bestias de hasta ese desafío. Sin texto, sugiere las del reglamento de 2024, de la más fuerte a la más débil. */
+  async searchBeasts(query:string,max:number):Promise<MonsterSummary[]> {
+    const {config,data}=await index('monsters');
+    const beasts=data.rows.filter(row=>row.type==='Beast'&&!!row.cr&&challengeNumber(row.cr)<=max);
+    const rows=query.trim()?rank(beasts,query,config.sourceLabels):beasts.filter(row=>row.sourceKey==='srd-2024').sort((a,b)=>challengeNumber(b.cr)-challengeNumber(a.cr)||a.name.localeCompare(b.name));
+    return rows.slice(0,query.trim()?30:12).map(row=>({slug:row.key,name:row.name,type:row.type,challenge_rating:row.cr!,document__slug:row.sourceKey,document__title:config.sourceLabels[row.sourceKey]?.name,catalogSource:config.sourceLabels[row.sourceKey]}));
   },
   async searchOptions(query:string,type:string,edition='2024',parentKey='',scope='official') {
     const {config,data}=await index('options');

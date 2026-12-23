@@ -10,6 +10,9 @@
   import { damageLabel } from '$lib/utils/itemLabels';
   import { ABILITY_NAMES } from '$lib/utils/sheetLabels';
   import Check from './Check.svelte';
+  import FormActions from './FormActions.svelte';
+  import Icon from './Icon.svelte';
+  import TransformDialog from './TransformDialog.svelte';
   interface Props {
     character: Character;
     canRoll?: boolean;
@@ -22,6 +25,7 @@
   /** Lo que se suma al daño de ese golpe: furia, ataque furtivo, el dado de un conjuro. */
   let extra = $state('');
   let critical = $state(false);
+  let transforming = $state(false);
   let attacks = $derived(attacksOf(character, items));
 
   // La ficha llega como objeto nuevo en cada cambio: solo se vuelve a escuchar si es otro personaje.
@@ -70,8 +74,9 @@
   {:else}<span class="flat"><strong>{total.formula ? damageText(damage) : total.flat}</strong>{#if how}<small>{how}</small>{/if}</span>{/if}
 {/snippet}
 
+{#if character.build?.form}<FormActions {character} />{:else}
 <section aria-label="Ataques">
-  <h3 class="group-title">Ataques</h3>
+  <div class="flex items-center justify-between gap-2"><h3 class="group-title">Ataques</h3>{#if canRoll}<button type="button" class="btn-quiet mb-1" onclick={() => (transforming = true)}><Icon name="moon" />Transformarse</button>{/if}</div>
   {#if error}<p class="notice" role="alert">{error}</p>{/if}
   <ul>
     {#each attacks as attack (attack.id)}
@@ -99,6 +104,8 @@
     {#if critical}<p class="mt-1 text-ink-soft" role="status">Crítico: el próximo daño tira el doble de dados.</p>{/if}
   {/if}
 </section>
+{/if}
+{#if transforming}<TransformDialog {character} onClose={() => (transforming = false)} />{/if}
 
 <style>
   li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.375rem 0.75rem; padding-block: 0.5rem; border-top: 1px solid var(--rule); }

@@ -2,9 +2,9 @@ import { deleteField, doc, runTransaction, Timestamp, type Transaction } from 'f
 import { db } from '$lib/firebase';
 import { applyHealthAction, isIncapacitated } from '$lib/rules/2024';
 import { castSource, sourceLabel } from '$lib/rules/spellcasting';
-import type { Campaign, Character, Encounter } from '$lib/types';
+import type { Character } from '$lib/types';
 import { logActivity } from './activity';
-import { sheetHealth } from './combat';
+import { fighterOf, sheetHealth } from './combat';
 import { encodeSkills, fromDoc, read, writePublicCharacter } from './firestore';
 import { readResources, writeResources } from './resources';
 
@@ -18,13 +18,6 @@ export interface Cast {
   concentration: boolean;
 }
 
-/** El combatiente de este personaje en el combate en curso, o '' si no está peleando. */
-async function fighterOf(tx: Transaction, character: Character) {
-  const campaign = fromDoc<Campaign & { activeEncounterId?: string }>(await tx.get(doc(db, 'events', character.campaignId)));
-  if (!campaign.activeEncounterId) return '';
-  const encounter = fromDoc<Encounter>(await tx.get(doc(db, 'encounters', campaign.activeEncounterId)));
-  return encounter.characterIds?.includes(character.id) ? `${encounter.id}_${character.id}` : '';
-}
 /** La concentración se guarda en la ficha y, si está peleando, también en su combatiente, que es lo que mira el DM. */
 function writeConcentration(tx: Transaction, character: Character, fighterId: string, name: string) {
   const next = applyHealthAction(character, { type: 'concentration', name });

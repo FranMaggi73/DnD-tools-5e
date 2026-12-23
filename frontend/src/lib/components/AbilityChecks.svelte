@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Character } from '$lib/types';
+  import { scoresOf } from '$lib/rules/forms';
   import Check from './Check.svelte';
   import { ABILITY_KEYS, ABILITY_NAMES, abilityTotal, saveTotal } from '$lib/utils/sheetLabels';
   interface Props {
@@ -9,6 +10,7 @@
   }
 
   let { character, canRoll = false }: Props = $props();
+  let scores = $derived(scoresOf(character));
   let author = $derived(canRoll ? character.name : null);
 </script>
 
@@ -21,7 +23,7 @@
       {@const trained = character.savingThrows[key]}
       <tr>
         <th scope="row">{ABILITY_NAMES[key]}</th>
-        <td class="score">{character.abilityScores[key]}</td>
+        <td class="score">{scores[key]}</td>
         <td><Check label={ABILITY_NAMES[key]} bonus={abilityTotal(character, key)} {author} /></td>
         <td title={trained ? 'Con competencia' : undefined}><Check label={`Salvación de ${ABILITY_NAMES[key]}`} bonus={saveTotal(character, key)} {author} {trained} />{#if trained}<span class="sr-only">Con competencia</span>{/if}</td>
       </tr>

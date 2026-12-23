@@ -555,6 +555,7 @@
               {#each combatants as combatant (combatant.id)}
                 <CombatantCard
                   {combatant}
+                  form={characters.find((entry) => entry.id === combatant.characterId)?.build?.form?.name}
                   isCurrentTurn={combatant.id === turnId}
                   busy={processing}
                   onHealth={quickHealth}

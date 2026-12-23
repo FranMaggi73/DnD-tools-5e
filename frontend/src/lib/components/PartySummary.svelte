@@ -2,11 +2,13 @@
   import type { Character } from '$lib/types';
   import { DND_SKILLS, formatModifier } from '$lib/types';
   import { effectiveSpeed } from '$lib/rules/2024';
+  import { armorOf, speedOf } from '$lib/rules/forms';
   import { passiveScore, saveTotal, skillLabel, skillTotal, spellDifficulties, ABILITY_KEYS, ABILITY_NAMES, ABILITY_SHORT } from '$lib/utils/sheetLabels';
   import { rollRequests } from '$lib/stores/rollRequests.svelte';
   import Icon from './Icon.svelte';
   import LifeBar from './LifeBar.svelte';
   import StateChips from './StateChips.svelte';
+  import StatusChip from './StatusChip.svelte';
   interface Props {
     characters: Character[];
     /** Antes de abrir la ventana para pedir la tirada: si el resumen está en otra ventana, se cierra. */
@@ -46,11 +48,12 @@
         <div class="who">
           <h3>{character.name}</h3>
           <p class="text-ink-soft">{character.class}, nivel {character.level}</p>
+          {#if character.build?.form}<StatusChip label={character.build.form.name} icon="moon" title={`Con forma de ${character.build.form.name}`} />{/if}
           <StateChips conditions={character.conditions} rules={character.rules} />
         </div>
-        <div class="life"><small>Vida</small><p><b>{character.currentHp}</b> de {character.maxHp}{#if character.temporaryHp}<span class="font-bold text-hero"> +{character.temporaryHp}<span class="sr-only"> temporales</span></span>{/if}</p><LifeBar current={character.currentHp} max={character.maxHp} /></div>
-        <div class="ac"><small>CA</small><b>{character.armorClass}</b></div>
-        <div class="speed"><small>Velocidad</small><b>{effectiveSpeed(character.speed, character.rules, character.conditions)}</b> pies</div>
+        <div class="life"><small>Vida</small><p><b>{character.currentHp}</b> de {character.maxHp}{#if character.temporaryHp}{' '}<span class="font-bold text-hero">+{character.temporaryHp}<span class="sr-only"> temporales</span></span>{/if}</p><LifeBar current={character.currentHp} max={character.maxHp} /></div>
+        <div class="ac"><small>CA</small><b>{armorOf(character)}</b></div>
+        <div class="speed"><small>Velocidad</small><b>{effectiveSpeed(speedOf(character), character.rules, character.conditions)}</b> pies</div>
         <div class="passive"><small class="title">Pasivas</small><div class="three">
           {#each PASSIVE as name}<p><small>{skillLabel(name)}</small><b>{passiveScore(character, name) ?? '—'}</b></p>{/each}
         </div></div>

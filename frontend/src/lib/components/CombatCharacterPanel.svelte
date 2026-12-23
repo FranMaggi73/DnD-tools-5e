@@ -6,6 +6,8 @@
   import type { HealthAction } from '$lib/rules/2024';
   import ResourcePanel from './ResourcePanel.svelte';
   import Icon from './Icon.svelte';
+  import FormBanner from './FormBanner.svelte';
+  import { armorOf } from '$lib/rules/forms';
   import LifeBar from './LifeBar.svelte';
   import StateChips from './StateChips.svelte';
   import OwnSaves from './OwnSaves.svelte';
@@ -71,12 +73,13 @@
 
 <section class="space-y-4">
   {#if fighter?.id === currentId}<p class="flex items-center gap-2 rounded-lg bg-[#daa520] px-3 py-2 font-bold text-ink"><Icon name="swords" />¡Es tu turno!</p>{/if}
+  <FormBanner {character} canChange />
   <div class="figures">
     <div class="col-span-2">
-      <small>Vida</small><strong>{character.currentHp} de {character.maxHp}{#if character.temporaryHp}<span class="text-hero"> +{character.temporaryHp}</span>{/if}</strong>
+      <small>Vida</small><strong>{character.currentHp} de {character.maxHp}{#if character.temporaryHp}{' '}<span class="text-hero">+{character.temporaryHp}</span>{/if}</strong>
       <LifeBar current={character.currentHp} max={character.maxHp} />
     </div>
-    <div><small>CA</small><strong>{fighter?.armorClass || character.armorClass}</strong></div>
+    <div><small>CA</small><strong>{fighter?.armorClass || armorOf(character)}</strong></div>
   </div>
   <div class="flex flex-wrap items-center gap-2">
     <StateChips conditions={character.conditions} rules={character.rules} empty="Sin condiciones" />

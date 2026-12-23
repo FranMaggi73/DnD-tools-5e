@@ -16,6 +16,8 @@
   import { api } from '$lib/api/api';
   import { saveBackup } from '$lib/utils/download';
   import { effectiveSpeed } from '$lib/rules/2024';
+  import { armorOf, speedOf } from '$lib/rules/forms';
+  import FormBanner from './FormBanner.svelte';
   import { hitDicePools, jackOfAllTrades } from '$lib/rules/classes';
   import { dice } from '$lib/stores/dice.svelte';
   import { initiativeTotal, passiveScore } from '$lib/utils/sheetLabels';
@@ -88,15 +90,16 @@
   {#if activeTab === 'inventory' && showInventory}
     <InventoryPanel {character} {isOwner} />
   {:else}
+    <FormBanner {character} canChange={isOwner} />
     <div class="numbers">
       <div class="life">
         <small>Vida</small>
-        <p><strong>{character.currentHp}</strong> de {character.maxHp}{#if character.temporaryHp}<span class="font-bold text-hero"> +{character.temporaryHp} temporales</span>{/if}</p>
+        <p><strong>{character.currentHp}</strong> de {character.maxHp}{#if character.temporaryHp}{' '}<span class="font-bold text-hero">+{character.temporaryHp} temporales</span>{/if}</p>
         <LifeBar current={character.currentHp} max={character.maxHp} />
       </div>
-      <div><small>CA</small><strong>{character.armorClass}</strong></div>
+      <div><small>CA</small><strong>{armorOf(character)}</strong></div>
       <div><small>Iniciativa</small>{#if canRoll}<Check label="Iniciativa" bonus={initiativeTotal(character)} author={character.name} />{:else}<strong>{formatModifier(initiativeTotal(character))}</strong>{/if}</div>
-      <div><small>Velocidad</small><p><strong>{effectiveSpeed(character.speed, character.rules, character.conditions)}</strong> pies</p></div>
+      <div><small>Velocidad</small><p><strong>{effectiveSpeed(speedOf(character), character.rules, character.conditions)}</strong> pies</p></div>
       <div><small>Competencia</small><strong>{formatModifier(getProficiencyBonus(character.level))}</strong></div>
       <div><small>Percepción pasiva</small><strong>{passiveScore(character, 'Perception') ?? '—'}</strong></div>
       <div><small>Dados de golpe</small>{#each hitDicePools(character) as { size, left }}<p><strong>{left}</strong> d{size}</p>{/each}</div>

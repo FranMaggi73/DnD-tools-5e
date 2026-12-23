@@ -7,6 +7,7 @@ import { db } from '$lib/firebase';
 import { encodeSkills, fromDoc, list, read, writePublicCharacter } from './firestore';
 import type { Campaign, Character, Combatant, Encounter, EncounterTurn } from '$lib/types';
 import { changeOf, conditionStep, healthLabel, pushUndo, readUndo, revert, type Tracked, type UndoChange, type UndoStep } from '$lib/rules/undo';
+import { armorOf } from '$lib/rules/forms';
 import { DAMAGE_LABELS } from '$lib/utils/weaponForm';
 import { advanceEffects, applyHealthAction, creatureFalls, encodeRules, encodeSheetRules, normalizeHealth, normalizeRules, type HealthAction, type HealthState, type ConditionName, type DamageType, type TimedEffect } from '$lib/rules/2024';
 
@@ -86,6 +87,13 @@ async function characterLink(tx: Transaction, combatant: Combatant) {
 }
 function healthFields(data: HealthState) {
   return { currentHp: data.currentHp, temporaryHp: data.temporaryHp, deathSaves: data.deathSaves, conditions: data.conditions, rules: encodeRules(data.rules) };
+}
+/** El combatiente de este personaje en el combate en curso, o '' si no está peleando. */
+export async function fighterOf(tx: Transaction, character: Character) {
+  const campaign = fromDoc<Campaign & { activeEncounterId?: string }>(await tx.get(doc(db, 'events', character.campaignId)));
+  if (!campaign.activeEncounterId) return '';
+  const encounter = fromDoc<Encounter>(await tx.get(doc(db, 'encounters', campaign.activeEncounterId)));
+  return encounter.characterIds?.includes(character.id) ? `${encounter.id}_${character.id}` : '';
 }
 export const sheetHealth = (data: HealthState) => ({ ...healthFields(data), rules: encodeSheetRules(data.rules) });
 /** Lo que se lleva en el combatiente y no es vida: CA, reacción y acciones legendarias. */
@@ -207,7 +215,7 @@ export const combatApi = {
         id: ref.id, encounterId, type: character ? 'character' : 'creature', characterId: character?.id || '',
         characterInstanceId: character ? character.instanceId || character.createdAt : '',
         name: character?.name || data.name || '', initiative: data.initiative,
-        maxHp: character?.maxHp ?? data.maxHp, currentHp: base.currentHp, armorClass: character?.armorClass ?? data.armorClass,
+        maxHp: character?.maxHp ?? data.maxHp, currentHp: base.currentHp, armorClass: character ? armorOf(character) : data.armorClass,
         conditions: character?.conditions || [], temporaryHp: character?.temporaryHp || 0,
         deathSaves: character?.deathSaves || { successes: 0, failures: 0 }, rules: normalizeRules(base),
         imageUrl: character?.imageUrl || data.imageUrl || '', isNpc: data.isNpc ?? !character,

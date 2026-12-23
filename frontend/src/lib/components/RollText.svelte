@@ -7,18 +7,21 @@
     label?: string;
     author?: string;
     secret?: boolean;
+    /** Tira el doble de dados. No cambia la tirada de ataque. */
+    critical?: boolean;
   }
 
-  let { text, label = '', author = '', secret = false }: Props = $props();
+  let { text, label = '', author = '', secret = false, critical = false }: Props = $props();
   let parts = $derived(diceInText(text));
+  const formula = (part: { formula: string; kind: string }) => (critical && part.kind === 'dice' ? part.formula.replace(/(\d+)d/g, (_, count) => `${2 * Number(count)}d`) : part.formula);
 </script>
 
 {#each parts as part}{#if part.formula && dice.campaignId}<button
     type="button"
     class="roll-inline"
     title={part.kind === 'attack' ? 'Tirar ataque' : 'Tirar dados'}
-    aria-label={`Tirar ${part.kind === 'attack' ? 'ataque' : 'dados'}${label ? ` de ${label}` : ''}: ${part.formula}`}
-    onclick={() => roll(part.formula, `${label}${part.kind === 'attack' ? ' (ataque)' : ''}`.trim(), { author, secret })}
+    aria-label={`Tirar ${part.kind === 'attack' ? 'ataque' : 'dados'}${label ? ` de ${label}` : ''}: ${formula(part)}`}
+    onclick={() => roll(formula(part), `${label}${part.kind === 'attack' ? ' (ataque)' : critical ? ' (crítico)' : ''}`.trim(), { author, secret })}
     >{part.text}</button
   >{:else}{part.text}{/if}{/each}
 
