@@ -1,9 +1,11 @@
 import { collection, deleteField, doc, getDoc, getDocs, query, runTransaction, serverTimestamp, Timestamp, where, writeBatch, type QueryDocumentSnapshot, type WriteBatch } from 'firebase/firestore';
 import { db } from '$lib/firebase';
-import { encodePools, publicCharacter, resourcePools, templateCreatures } from '$lib/rules/tablePlay';
+import { encodePools, publicCharacter, resourcePools, templateCreatures, type CreatureSpec } from '$lib/rules/tablePlay';
 import { encodeSheetRules, normalizeHealth } from '$lib/rules/2024';
 import type { Backup, CampaignCopy, CharacterCopy, InventoryCopy, ItemCopy, NoteCopy, TemplateCopy } from '$lib/rules/backup';
-import type { Campaign, CampaignMember, Character, Note } from '$lib/types';
+import { encodeCreature, isOwn, ownId, ownSlug, readCreature } from '$lib/rules/creatures';
+import type { Campaign, CampaignMember, Character, Monster, Note } from '$lib/types';
+import type { StoredCreature } from './creatures';
 import { fundId, itemsOf } from './holders';
 import type { InventoryItem } from './inventory';
 import { logActivity } from './activity';
@@ -68,11 +70,29 @@ async function replaceInventory(holderId: string, campaignId: string, copy: Inve
   ]);
   await deleteItems(previous.filter((entry) => !kept.includes(entry)));
 }
+const myCreatures = () => list<StoredCreature>('dm_creatures', where('userId', '==', currentUser().uid));
+/** Dónde quedó cada criatura de la copia: la que todavía está, una igual o, si se piden, una nueva. */
+async function placeCreatures(copies: Monster[], create: boolean): Promise<{ slugs: Map<string, string>; added: number }> {
+  const slugs = new Map<string, string>();
+  if (!copies.length) return { slugs, added: 0 };
+  const saved = await myCreatures();
+  const added: StoredCreature[] = [];
+  for (const copy of copies) {
+    const sheet = encodeCreature(copy);
+    const same = saved.find((entry) => entry.id === ownId(copy.slug)) ?? [...saved, ...added].find((entry) => entry.creatureJson === sheet.creatureJson);
+    if (!same && !create) continue;
+    const place = same ?? { id: doc(collection(db, 'dm_creatures')).id, userId: currentUser().uid, ...sheet };
+    if (!same) added.push(place);
+    slugs.set(copy.slug, ownSlug(place.id));
+  }
+  await inBatches(added.map((entry) => (batch) => batch.set(doc(db, 'dm_creatures', entry.id), { ...entry, updatedAt: serverTimestamp() })));
+  return { slugs, added: added.length };
+}
 const templateJson = (template: TemplateCopy) => JSON.stringify(templateCreatures(template.creatures.map((row) => ({ ...row, showStats: !row.hideStats }))).map((row) => ({ ...row, showStats: !row.hideStats })));
 const noteKey = (note: Pick<Note, 'title' | 'content' | 'category' | 'isShared' | 'recipientId'>) => JSON.stringify([note.title, note.content, note.category, note.isShared, note.recipientId || '']);
 
-export interface RestoreChoice { characters: string[]; fund?: boolean; templates: boolean; notes: boolean }
-export interface RestoreReport { characters: string[]; fund: boolean; templates: number; notes: number; failed: { name: string; reason: string }[] }
+export interface RestoreChoice { characters: string[]; fund?: boolean; creatures?: boolean; templates: boolean; notes: boolean }
+export interface RestoreReport { characters: string[]; fund: boolean; creatures: number; templates: number; notes: number; failed: { name: string; reason: string }[] }
 
 export const backupApi = {
   async exportCharacter(id: string): Promise<Backup> {
@@ -83,14 +103,15 @@ export const backupApi = {
 
   /** Todo lo que el DM puede leer. Las notas personales de los jugadores no están: tampoco las ve él. */
   async exportCampaign(id: string): Promise<Backup> {
-    const [campaign, characters, members, templates, own, shared, hidden] = await Promise.all([
+    const [campaign, characters, members, templates, own, shared, hidden, creatures] = await Promise.all([
       read<Campaign>('events', id),
       list<Character>('characters', where('campaignId', '==', id)),
       list<CampaignMember>('event_members', where('campaignId', '==', id)),
       list<{ name: string; creaturesJson: string }>('encounter_templates', where('campaignId', '==', id)),
       list<Note>('notes', where('campaignId', '==', id), where('authorId', '==', currentUser().uid)),
       list<Note>('notes', where('campaignId', '==', id), where('isShared', '==', true)),
-      list<{ id: string; itemJson: string }>('item_secrets', where('campaignId', '==', id))
+      list<{ id: string; itemJson: string }>('item_secrets', where('campaignId', '==', id)),
+      myCreatures()
     ]);
     const secrets = new Map(hidden.flatMap(({ id: item, itemJson }) => { const secret = readSecret(itemJson); return secret ? [[item, secret] as const] : []; }));
     const notes = [...new Map([...own, ...shared].map((note) => [note.id, note])).values()];
@@ -100,6 +121,7 @@ export const backupApi = {
         name: campaign.name, openBestiary: campaign.openBestiary === true,
         characters: await Promise.all(characters.map((character) => copyCharacter(character, members.find((member) => member.userId === character.userId)?.userName || '', secrets))),
         fund: await copyInventory(fundId(id), secrets),
+        creatures: creatures.map((entry) => readCreature(entry.id, entry.creatureJson)),
         templates: templates.map(({ name, creaturesJson }) => ({ name, creatures: templateCreatures(creaturesJson) })),
         notes: notes.map(({ title, content, isShared, recipientId, recipientName, category, tags, createdAt, updatedAt }): NoteCopy => ({ title, content, isShared, ...(recipientId ? { recipientId, recipientName } : {}), category, tags, createdAt, updatedAt }))
       }
@@ -150,7 +172,7 @@ export const backupApi = {
    * iguales. Un personaje que falla no frena a los demás: el informe dice cuál fue y por qué.
    */
   async restoreCampaign(campaignId: string, copy: CampaignCopy, choice: RestoreChoice): Promise<RestoreReport> {
-    const report: RestoreReport = { characters: [], fund: false, templates: 0, notes: 0, failed: [] };
+    const report: RestoreReport = { characters: [], fund: false, creatures: 0, templates: 0, notes: 0, failed: [] };
     for (const character of copy.characters.filter((entry) => choice.characters.includes(entry.userId))) {
       try {
         await backupApi.restoreCharacter(campaignId, character.userId, character);
@@ -169,9 +191,12 @@ export const backupApi = {
         report.failed.push({ name: 'El fondo del grupo', reason: cause instanceof Error ? cause.message : 'No se pudo cargar.' });
       }
     }
+    const { slugs, added } = await placeCreatures(copy.creatures, choice.creatures === true);
+    report.creatures = added;
     if (choice.templates && copy.templates.length) {
+      const placed = (row: CreatureSpec) => (isOwn(row.monsterSlug) ? { ...row, monsterSlug: slugs.get(row.monsterSlug) || '' } : row);
       const saved = new Set((await list<{ name: string; creaturesJson: string }>('encounter_templates', where('campaignId', '==', campaignId))).map((entry) => `${entry.name}\n${entry.creaturesJson}`));
-      const fresh = copy.templates.map((template) => ({ name: template.name, creaturesJson: templateJson(template) })).filter((entry) => !saved.has(`${entry.name}\n${entry.creaturesJson}`));
+      const fresh = copy.templates.map((template) => ({ name: template.name, creaturesJson: templateJson({ ...template, creatures: template.creatures.map(placed) }) })).filter((entry) => !saved.has(`${entry.name}\n${entry.creaturesJson}`));
       await inBatches(fresh.map((entry) => (batch) => {
         const target = doc(collection(db, 'encounter_templates'));
         batch.set(target, { ...entry, id: target.id, campaignId, updatedAt: serverTimestamp() });

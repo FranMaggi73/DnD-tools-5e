@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { catalogApi } from '$lib/api/catalog';
+  import { getCreature } from '$lib/api/creatures';
   import { DIFFICULTY_LABELS, rateEncounter } from '$lib/rules/encounters';
   import { challenge } from '$lib/rules/monsters';
   interface Props {
@@ -9,11 +9,11 @@
   }
 
   let { creatures, levels }: Props = $props();
-  // Las criaturas agregadas antes de esta versión no guardaron su desafío: sale de su ficha del catálogo.
+  // Las criaturas agregadas antes de esta versión no guardaron su desafío: sale de su ficha.
   let found = $state<Record<string, string>>({});
   let pending = $derived([...new Set(creatures.filter((entry) => !challenge(entry.cr) && entry.monsterSlug && !(entry.monsterSlug in found)).map((entry) => entry.monsterSlug!))]);
   $effect(() => {
-    for (const slug of pending) catalogApi.getMonster(slug).then((monster) => (found[slug] = challenge(monster.challenge_rating)), () => (found[slug] = ''));
+    for (const slug of pending) getCreature(slug).then((monster) => (found[slug] = challenge(monster.challenge_rating)), () => (found[slug] = ''));
   });
   let rating = $derived(rateEncounter(levels, creatures.map((entry) => ({ name: entry.name, cr: challenge(entry.cr) || found[entry.monsterSlug || ''] || '' }))));
   const number = (value: number) => value.toLocaleString('es-AR');

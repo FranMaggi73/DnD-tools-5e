@@ -1,7 +1,10 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import debounce from 'lodash/debounce';
-  import { open5eApi } from '$lib/api/api';
+  import { api, open5eApi } from '$lib/api/api';
+  import { getCreature } from '$lib/api/creatures';
+  import { CREATURE_TYPES, isOwn } from '$lib/rules/creatures';
+  import { ownCreatures } from '$lib/stores/creatures.svelte';
   import type { Monster, MonsterSummary, Character } from '$lib/types';
   import { formatModifier } from '$lib/types';
   import { randomDie } from '$lib/rules/dice';
@@ -70,7 +73,9 @@
   let hidden = $state(false);
   let searchQuery = $state('');
   let suggestions = $state<MonsterSummary[]>([]);
-  let selectedMonster: Monster | null = null;
+  let selectedMonster = $state.raw<Monster | null>(null);
+  /** Una criatura escrita a mano se puede guardar para la próxima vez. */
+  let keep = $state(false);
   let loading = $state(false);
   let noResults = $state(false);
   let lookupError = $state('');
@@ -162,15 +167,17 @@
     loading = true;
     noResults = false;
     lookupError = '';
+    // Las propias van primero, y se pueden elegir aunque el catálogo no cargue.
+    const own = ownCreatures.find(query);
     try {
       const result = await open5eApi.searchMonsters(query);
       if (searchQuery.trim() !== query || !isOpen) return;
-      suggestions = result.results || [];
+      suggestions = [...own, ...(result.results || [])];
       noResults = suggestions.length === 0;
     } catch (err) {
       console.error('Error buscando monstruos:', err);
-      suggestions = [];
-      noResults = true;
+      suggestions = own;
+      noResults = !own.length;
       lookupError = 'No se pudo cargar el catálogo. Podés reintentar la búsqueda o crear la criatura manualmente.';
     } finally {
       loading = false;
@@ -181,7 +188,7 @@
     loading = true;
     lookupError = '';
     try {
-      selectedMonster = await open5eApi.getMonster(monster.slug);
+      selectedMonster = await getCreature(monster.slug);
 
       name = selectedMonster.name;
       maxHp = selectedMonster.hit_points;
@@ -226,11 +233,17 @@
       legendaryMax: legendaryMax ?? 0,
       size,
       alignment,
-      creatureSource: selectedMonster ? 'open5e' : '',
-      monsterSlug: selectedMonster?.slug || '',
       isNpc: true,
     };
-    submit(() => onAddCreatures?.(entry), keepOpen);
+    submit(async () => {
+      if (!selectedMonster && keep) {
+        const sheet = { name, hit_points: maxHp, armor_class: armorClass, challenge_rating: cr, initiative_bonus: initiativeBonus };
+        // Queda elegida: si después falla el agregado, reintentar no la guarda dos veces.
+        selectedMonster = await getCreature(await api.saveCreature(sheet));
+      }
+      const slug = selectedMonster?.slug || '';
+      await onAddCreatures?.({ ...entry, creatureSource: !slug ? '' : isOwn(slug) ? 'own' : 'open5e', monsterSlug: slug });
+    }, keepOpen);
   }
 
   function resetForm() {
@@ -240,6 +253,7 @@
     hideStats = true;
     hidden = false;
     selectedMonster = null;
+    keep = false;
     searchQuery = '';
     suggestions = [];
     noResults = false;
@@ -321,10 +335,17 @@
       </div>
     {:else}
       <div class="space-y-4" id="monster-panel" role="tabpanel">
-        <label class="field">Buscar en el catálogo
+        <label class="field">Buscar una criatura
           <input type="search" bind:value={searchQuery} placeholder="kobold, goblin, dragon…" class="input" oninput={handleSearch} />
-          <small>El catálogo está en inglés. También podés cargar la criatura a mano, acá abajo.</small>
+          <small>Entre las tuyas y en el catálogo, que está en inglés. También la podés cargar a mano, acá abajo.</small>
         </label>
+        {#if ownCreatures.all.length && !searchQuery.trim() && !name.trim()}
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-ink-soft">Tuyas:</span>
+            {#each ownCreatures.all.slice(0, 6) as own (own.slug)}<button type="button" class="btn max-w-full" onclick={() => selectSuggestion(own)}><span class="truncate">{own.name}</span></button>{/each}
+            {#if ownCreatures.all.length > 6}<span class="text-ink-soft">y {ownCreatures.all.length - 6} más: buscalas por nombre.</span>{/if}
+          </div>
+        {/if}
         {#if lookupError}<p class="notice" role="alert">{lookupError}</p>{/if}
         {#if loading}<p class="flex items-center gap-2" role="status"><span class="loading loading-spinner loading-sm"></span> Buscando criaturas…</p>{/if}
         {#if noResults && !loading && !lookupError}<p>No hay criaturas con ese nombre.</p>{/if}
@@ -333,8 +354,8 @@
             {#each suggestions as s}
               <li class="border-b border-ink/20 last:border-0">
                 <button type="button" class="row-button flex items-center justify-between gap-3" onclick={() => selectSuggestion(s)}>
-                  <span class="min-w-0"><strong class="block">{s.name}</strong><span class="text-ink-soft">{s.type}{s.catalogSource ? `, ${s.catalogSource.name} ${s.catalogSource.edition}` : ''}</span></span>
-                  <span class="shrink-0 text-ink-soft">Desafío {s.challenge_rating}</span>
+                  <span class="min-w-0"><strong class="block">{s.name}</strong><span class="text-ink-soft">{isOwn(s.slug) ? `${CREATURE_TYPES[s.type] || s.type}, tuya` : s.type}{s.catalogSource ? `, ${s.catalogSource.name} ${s.catalogSource.edition}` : ''}</span></span>
+                  {#if s.challenge_rating}<span class="shrink-0 text-ink-soft">Desafío {s.challenge_rating}</span>{/if}
                 </button>
               </li>
             {/each}
@@ -367,6 +388,7 @@
         </div>
         {#if name.trim() && cr}<EncounterDifficulty {levels} creatures={[...creatures, ...Array.from({ length: Math.min(20, Math.max(1, count || 1)) }, () => ({ name, cr }))]} />{/if}
         <div class="space-y-3">
+          {#if !selectedMonster && name.trim()}<label class="flex items-start gap-2.5"><input class="checkbox" type="checkbox" bind:checked={keep} /><span>Guardarla en tus criaturas<span class="block text-ink-soft">Para usarla de nuevo y completarle los ataques después.</span></span></label>{/if}
           <label class="flex items-center gap-2.5"><input class="checkbox" type="checkbox" bind:checked={rollInitiative} />{count > 1 ? 'Tirar su iniciativa, una sola para todas' : 'Tirar su iniciativa'}</label>
           <label class="flex items-center gap-2.5"><input class="checkbox" type="checkbox" bind:checked={hidden} />Ocultar al grupo</label>
           <label class="flex items-start gap-2.5"><input class="checkbox" type="checkbox" bind:checked={hideStats} /><span>Reservar la vida y la CA<span class="block text-ink-soft">{hideStats ? 'Los jugadores ven solo si está herido, malherido o caído.' : 'Los jugadores van a ver los números.'}</span></span></label>

@@ -133,12 +133,20 @@ export function monsterSave(monster: Monster, ability: AbilityKey): number {
 export interface Defenses { resistances: DamageType[]; vulnerabilities: DamageType[]; immunities: DamageType[] }
 
 const PHYSICAL = ['bludgeoning', 'piercing', 'slashing'];
+/** El catálogo está en inglés y las criaturas propias las escribe el DM en castellano. */
+const SPANISH: Record<string, string> = {
+  acido: 'acid', contundente: 'bludgeoning', frio: 'cold', fuego: 'fire', fuerza: 'force', relampago: 'lightning', electrico: 'lightning', electricidad: 'lightning', necrotico: 'necrotic',
+  perforante: 'piercing', veneno: 'poison', psiquico: 'psychic', radiante: 'radiant', cortante: 'slashing', trueno: 'thunder',
+  mientras: 'while', excepto: 'except', salvo: 'except', solo: 'only', magico: 'magic', magica: 'magic', plata: 'silver', plateada: 'silver', adamantina: 'adamantine', arma: 'weapon', ataque: 'attack'
+};
+const inEnglish = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/hierro frio/g, 'cold iron')
+  .replace(/[a-z]+/g, (word) => SPANISH[word] ?? SPANISH[word.replace(/e?s$/, '')] ?? word);
 /**
- * Tipos de daño de un texto del catálogo. Lo que depende del arma («from nonmagical attacks») o de la
+ * Tipos de daño del texto de una ficha. Lo que depende del arma («from nonmagical attacks») o de la
  * situación no se aplica solo: lo decide el DM con la ficha a la vista.
  */
 function damageTypes(text = ''): DamageType[] {
-  const found = text.toLowerCase().split(';').flatMap((part) => {
+  const found = inEnglish(text).split(';').flatMap((part) => {
     if (/\b(while|except|unless|only)\b/.test(part)) return [];
     const byWeapon = /magic|silver|adamantine|cold iron|attack|weapon|\bfrom\b/.test(part);
     // «cold iron» es un material, no daño de frío.

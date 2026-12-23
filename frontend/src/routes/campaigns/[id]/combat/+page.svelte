@@ -3,6 +3,8 @@
   import PublicCombatCard from '$lib/components/PublicCombatCard.svelte';
   import ActivityPanel from '$lib/components/ActivityPanel.svelte';
   import EncounterTemplates from '$lib/components/EncounterTemplates.svelte';
+  import OwnCreatures from '$lib/components/OwnCreatures.svelte';
+  import { ownCreatures } from '$lib/stores/creatures.svelte';
   import CombatVisibilityModal from '$lib/components/CombatVisibilityModal.svelte';
   import { byInitiative, stepTurn, type PublicCombatant } from '$lib/rules/tablePlay';
   import { PUBLIC_TITLE } from '$lib/api/combat';
@@ -407,6 +409,10 @@
       ? ({ id: `${encounter.id}_${myCharacter.id}`, characterId: myCharacter.id } as PublicCombatant)
       : null));
   let isDM = $derived(campaign && $userStore && campaign.dmId === $userStore.uid);
+  $effect(() => {
+    const uid = isDM ? $userStore?.uid : '';
+    if (uid) return ownCreatures.watch(uid);
+  });
   let undoStep = $derived(isDM ? readUndo(turn?.undoJson).at(-1) : undefined);
   let combatantCount = $derived(isDM ? combatants.length : publicCombatants.length);
   let currentTurnCombatant = $derived(isDM
@@ -458,7 +464,7 @@
     </div>
   {/if}
 
-  {#if !loading && isDM && !encounter}<div class="w-full max-w-6xl mx-auto px-3 sm:px-4 pt-3"><EncounterTemplates {campaignId} {encounter} {combatants} onStart={askInitiative} /></div>{/if}
+  {#if !loading && isDM && !encounter}<div class="w-full max-w-6xl mx-auto px-3 sm:px-4 pt-3"><EncounterTemplates {campaignId} {encounter} {combatants} onStart={askInitiative} /><OwnCreatures /></div>{/if}
   <div class="flex flex-1">
     <div class="flex-1 min-w-0">
       {#if loading}
@@ -568,7 +574,7 @@
     </div>
   </div>
   <!-- Con un combate en curso, las plantillas quedan abajo: arriba va lo que se usa en cada turno. -->
-  {#if !loading && isDM && encounter}<div class="w-full max-w-6xl mx-auto px-3 sm:px-4 pt-3"><EncounterTemplates {campaignId} {encounter} {combatants} /></div>{/if}
+  {#if !loading && isDM && encounter}<div class="w-full max-w-6xl mx-auto px-3 sm:px-4 pt-3"><EncounterTemplates {campaignId} {encounter} {combatants} /><OwnCreatures /></div>{/if}
   {#if !loading}<details class="w-full max-w-6xl mx-auto px-3 sm:px-4 py-3" ontoggle={(event) => (activityOpen = event.currentTarget.open)}>
       <summary class="cursor-pointer py-2.5 font-bold text-[#ecdcb6]">Bitácora de la campaña</summary
 >{#if activityOpen}<ActivityPanel {campaignId} isDM={!!isDM} />{/if}

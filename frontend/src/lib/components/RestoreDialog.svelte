@@ -21,6 +21,7 @@
   let createdAt = $state('');
   let chosen = $state<Record<string, boolean>>({});
   let fund = $state(true);
+  let creatures = $state(true);
   let templates = $state(true);
   let notes = $state(true);
   let existing = $state<Record<string, string>>({});
@@ -34,7 +35,7 @@
   let picked = $derived(campaign?.characters.filter((copy) => chosen[copy.userId]) ?? []);
   // Un fondo vacío en la copia no se ofrece: cargarlo solo serviría para borrar el de ahora.
   let saved = $derived(campaign?.fund && (campaign.fund.items.length || hasCoins(campaign.fund.currency)) ? campaign.fund : null);
-  let hasWork = $derived(picked.length > 0 || (fund && !!saved) || (templates && !!campaign?.templates.length) || (notes && !!campaign?.notes.length));
+  let hasWork = $derived(picked.length > 0 || (fund && !!saved) || (creatures && !!campaign?.creatures.length) || (templates && !!campaign?.templates.length) || (notes && !!campaign?.notes.length));
   let when = $derived(createdAt ? new Date(createdAt).toLocaleString('es-AR', { dateStyle: 'long', timeStyle: 'short', hour12: false }) : '');
 
   async function choose(event: Event) {
@@ -51,7 +52,7 @@
         character = backup.character;
       } else {
         // Un personaje suelto también se puede reponer desde acá.
-        const copy = backup.kind === 'campaign' ? backup.campaign : { name: '', openBestiary: false, characters: [backup.character], fund: null, templates: [], notes: [] };
+        const copy = backup.kind === 'campaign' ? backup.campaign : { name: '', openBestiary: false, characters: [backup.character], fund: null, creatures: [], templates: [], notes: [] };
         existing = Object.fromEntries((await api.getCampaignCharacters(campaignId)).map((entry) => [entry.userId, entry.name]));
         chosen = Object.fromEntries(copy.characters.map((entry) => [entry.userId, isMember(entry)]));
         campaign = copy;
@@ -70,7 +71,7 @@
       if (target && character) {
         await api.restoreCharacter(campaignId, target.userId, character);
         restored = character.form.name;
-      } else if (campaign) report = await api.restoreCampaign(campaignId, campaign, { characters: picked.map((copy) => copy.userId), fund: fund && !!saved, templates, notes });
+      } else if (campaign) report = await api.restoreCampaign(campaignId, campaign, { characters: picked.map((copy) => copy.userId), fund: fund && !!saved, creatures, templates, notes });
     } catch (cause) {
       error = cause instanceof Error ? cause.message : 'No se pudo cargar la copia.';
     } finally {
@@ -88,6 +89,7 @@
       <div class="space-y-2" role="status">
         {#if report.characters.length}<p class="flex items-start gap-2"><Icon name="check" class="mt-0.5" />Personajes cargados: {report.characters.join(', ')}.</p>{/if}
         {#if report.fund}<p class="flex items-start gap-2"><Icon name="check" class="mt-0.5" />El fondo del grupo quedó como en la copia.</p>{/if}
+        {#if campaign?.creatures.length && creatures}<p class="flex items-start gap-2"><Icon name="check" class="mt-0.5" />{report.creatures ? `Se ${report.creatures === 1 ? 'sumó' : 'sumaron'} ${count(report.creatures, 'criatura', 'criaturas')} a las tuyas.` : 'Tus criaturas ya estaban.'}</p>{/if}
         {#if campaign?.templates.length && templates}<p class="flex items-start gap-2"><Icon name="check" class="mt-0.5" />{report.templates ? `Se ${report.templates === 1 ? 'sumó' : 'sumaron'} ${count(report.templates, 'plantilla', 'plantillas')} de encuentros.` : 'Las plantillas ya estaban todas.'}</p>{/if}
         {#if campaign?.notes.length && notes}<p class="flex items-start gap-2"><Icon name="check" class="mt-0.5" />{report.notes ? `Se ${report.notes === 1 ? 'sumó' : 'sumaron'} ${count(report.notes, 'nota', 'notas')}.` : 'Las notas ya estaban todas.'}</p>{/if}
       </div>
@@ -124,9 +126,10 @@
         {#if saved}
           <label class="flex items-start gap-3 border-t border-ink/20 pt-3"><input type="checkbox" class="checkbox mt-0.5" bind:checked={fund} disabled={busy} /><span><strong class="block">Fondo del grupo</strong><span class="text-ink-soft">{count(saved.items.length, 'objeto', 'objetos')}{hasCoins(saved.currency) ? ` y ${coinText(saved.currency)}` : ''}. Reemplaza lo que hoy tenga el fondo.</span></span></label>
         {/if}
-        {#if campaign.templates.length || campaign.notes.length}
+        {#if campaign.creatures.length || campaign.templates.length || campaign.notes.length}
           <fieldset class="space-y-2">
             <legend class="group-title">Material del DM</legend>
+            {#if campaign.creatures.length}<label class="flex items-center gap-3"><input type="checkbox" class="checkbox" bind:checked={creatures} disabled={busy} />{count(campaign.creatures.length, 'criatura propia', 'criaturas propias')}</label>{/if}
             {#if campaign.templates.length}<label class="flex items-center gap-3"><input type="checkbox" class="checkbox" bind:checked={templates} disabled={busy} />{count(campaign.templates.length, 'plantilla de encuentro', 'plantillas de encuentros')}</label>{/if}
             {#if campaign.notes.length}<label class="flex items-center gap-3"><input type="checkbox" class="checkbox" bind:checked={notes} disabled={busy} />{count(campaign.notes.length, 'nota', 'notas')}</label>{/if}
             <p class="text-ink-soft">Se suman a lo que ya hay. Lo repetido no se duplica.</p>

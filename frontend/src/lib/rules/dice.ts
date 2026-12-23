@@ -104,7 +104,7 @@ export type TextPart = { text: string; formula?: undefined } | { text: string; f
 /** Separa un texto de reglas en tramos comunes y tramos que se pueden tirar (ataques y dados). */
 export function diceInText(text: string): TextPart[] {
   const parts: TextPart[] = [];
-  const pattern = /(Attack Roll:\s*)?([+−-]\d+)(?=(\s+to hit)?)|\b(\d+d\d+(?:\s*[+−-]\s*\d+(?!d))?)\b/g;
+  const pattern = /((?:Attack Roll|Ataque(?: [a-záéíóúñ]+){0,4}):\s*)?([+−-]\d+)(?=(\s+(?:to hit|para impactar|a impactar|para golpear|al ataque))?)|\b(\d+d\d+(?:\s*[+−-]\s*\d+(?!d))?)\b/g;
   let last = 0;
   for (const match of text.matchAll(pattern)) {
     const [whole, before = '', bonus, after, expression] = match;

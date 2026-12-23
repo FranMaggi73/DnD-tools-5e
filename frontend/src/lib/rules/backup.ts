@@ -1,8 +1,9 @@
-import type { AbilityScores, CharacterForm, DeathSaves, Note, SavingThrows } from '$lib/types';
+import type { AbilityScores, CharacterForm, DeathSaves, Monster, Note, SavingThrows } from '$lib/types';
 import { DND_SKILLS } from '$lib/types';
 import type { ArmorData, Currency, InventoryItem, WeaponData } from '$lib/api/inventory';
 import { abilities, normalizeBuild } from './characterBuilder';
 import { CONDITION_NAMES, DAMAGE_TYPES, normalizeHealth, normalizeRules, type CharacterRules } from './2024';
+import { creatureSheet, isOwn } from './creatures';
 import { resourcePools, templateCreatures, type CreatureSpec, type ResourcePool } from './tablePlay';
 
 // Las copias son archivos que la persona guarda por su cuenta. Al volver a cargarlas pasan por acá: un archivo puede
@@ -39,6 +40,8 @@ export interface CampaignCopy {
   characters: CharacterCopy[];
   /** Las copias de antes de que existiera el fondo no lo traen. */
   fund: InventoryCopy | null;
+  /** Las que inventó el DM. Conservan su identificador para que las plantillas las encuentren. */
+  creatures: Monster[];
   templates: TemplateCopy[];
   notes: NoteCopy[];
 }
@@ -190,6 +193,7 @@ export function parseBackup(source: string): Backup {
       name: text(campaign.name, 100), openBestiary: campaign.openBestiary === true,
       characters: list(campaign.characters, 100).map(readCharacter),
       fund: isMap(campaign.fund) ? readInventory(campaign.fund) : null,
+      creatures: list(campaign.creatures, 1000).flatMap((entry) => (isMap(entry) && typeof entry.slug === 'string' && isOwn(entry.slug) ? [{ ...creatureSheet(entry), slug: entry.slug.slice(0, 200) }] : [])),
       templates: list(campaign.templates, 200).map((entry) => {
         const name = isMap(entry) ? text(entry.name, 100).trim() : '';
         if (name.length < 3) throw new Error('El archivo tiene una plantilla de encuentro sin nombre.');

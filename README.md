@@ -319,6 +319,11 @@ puede mostrar los números de cualquiera. Puede guardar las criaturas de un
 encuentro como plantilla e iniciar otro con vida completa. Las plantillas son
 privadas del DM y no incluyen personajes de jugadores.
 
+El DM también arma criaturas propias, desde cero o a partir de una del catálogo, con sus
+ataques, salvaciones y defensas. Son suyas y no de una campaña: las usa en todas las que
+dirige y salen primeras al agregar. Los textos se pueden escribir en castellano: la app
+entiende «+5 para impactar» y «resistencia al fuego» para tirar y para aplicar el daño.
+
 El DM le puede pedir una tirada al grupo: una salvación o una prueba. A cada jugador le
 aparece el botón, con su bono ya sumado, y contesta una sola vez. La dificultad la ve
 solo el DM, salvo que la muestre. Con los resultados se reparte el daño: entero, la mitad
@@ -415,6 +420,9 @@ también los subfiltros; el importador los regenera desde datos estructurados.
   `combatants`, `combat_public`, `character_resources`, `campaign_activity`,
   `encounter_templates`, `roll_requests`, `roll_secrets`, `roll_answers`, `notes`, `invitations` e `invitation_links`, y finalmente el documento
   de `events`. No hay un proceso automático de limpieza ni copias automáticas.
+- Las criaturas propias están en `dm_creatures`, por DM y no por campaña: purgar una
+  campaña no las toca. El fondo del grupo vive en `inventory_items` y `currencies` con
+  `party_<id de la campaña>` como dueño.
 - El límite de 500 objetos es una ayuda de la interfaz, no una cuota de seguridad
   garantizada por las reglas. Las reglas sí validan cantidades, monedas, HP, roles
   e identidades. Spark no aporta un rate limiter personalizado ni cron jobs.
@@ -425,9 +433,9 @@ también los subfiltros; el importador los regenera desde datos estructurados.
 un personaje, desde las suyas. **Cargar una copia** muestra qué trae antes de tocar nada.
 
 - La copia de la campaña la hace el DM: personajes con inventario, monedas y contadores,
-  el fondo del grupo, plantillas y las notas que él puede leer. Las notas personales de los jugadores no van.
+  el fondo del grupo, las criaturas propias, plantillas y las notas que él puede leer. Las notas personales de los jugadores no van.
 - Cargar un personaje reemplaza el que haya; quien lo juega tiene que estar en la campaña
-  y el personaje, fuera de combate. El fondo del grupo también se reemplaza. Plantillas y notas se suman sin repetir las iguales.
+  y el personaje, fuera de combate. El fondo del grupo también se reemplaza. Criaturas, plantillas y notas se suman sin repetir las iguales.
 - La copia de un solo personaje no dice qué son los objetos sin identificar.
 - El archivo se revisa entero antes de guardar: uno cortado o ajeno se rechaza.
 - No incluye combates, bitácora ni invitaciones.

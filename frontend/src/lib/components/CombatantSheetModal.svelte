@@ -4,6 +4,9 @@
   import { db } from '$lib/firebase';
   import { fromDoc } from '$lib/api/firestore';
   import { open5eApi } from '$lib/api/api';
+  import { getCreature } from '$lib/api/creatures';
+  import { isOwn, OWN_SOURCE } from '$lib/rules/creatures';
+  import { ownCreatures } from '$lib/stores/creatures.svelte';
   import type { Character, Combatant, Monster, MonsterSummary } from '$lib/types';
   import { characterInCombat, isLinkedCharacter } from '$lib/utils/combatSheet';
   import CombatCharacterPanel from './CombatCharacterPanel.svelte';
@@ -70,10 +73,10 @@
     monster = null;
     choices = [];
     try {
-      const value = await open5eApi.getMonster(slug);
+      const value = await getCreature(slug);
       if (token === request) monster = value;
     } catch {
-      if (token === request) error = 'No se pudo cargar la referencia del catálogo. Podés volver a buscarla.';
+      if (token === request) error = isOwn(slug) ? 'La ficha de esta criatura ya no está entre las tuyas. Podés usar la de otra.' : 'No se pudo cargar la referencia del catálogo. Podés volver a buscarla.';
     } finally {
       if (token === request) loading = false;
     }
@@ -88,12 +91,13 @@
     try {
       const result = await open5eApi.searchMonsters(query);
       if (token !== request) return;
-      const exact = result.results.filter((entry) => entry.name.toLowerCase() === query.trim().toLowerCase());
+      const known: MonsterSummary[] = [...ownCreatures.find(query), ...result.results];
+      const exact = known.filter((entry) => entry.name.toLowerCase() === query.trim().toLowerCase());
       if (auto && exact.length === 1) {
         await loadMonster(exact[0].slug);
         return;
       }
-      choices = result.results;
+      choices = known;
       if (!choices.length) error = 'No se encontró una ficha de referencia. Se muestran los datos registrados en el combate.';
     } catch {
       if (token === request) error = 'No se pudo cargar el catálogo. Se muestran los datos registrados en el combate.';
@@ -128,7 +132,7 @@
     {/if}
     {#if !combatant.characterId}
       <details class="fold" open={!monster && !loading}>
-        <summary>{monster ? 'Usar la ficha de otra criatura' : 'Buscar su ficha en el catálogo'}</summary>
+        <summary>{monster ? 'Usar la ficha de otra criatura' : 'Buscar su ficha'}</summary>
         <form class="flex gap-2" onsubmit={(event) => {
           event.preventDefault();
           search();
@@ -138,7 +142,7 @@
         </form>
         <ul>
           {#each choices as choice}
-            <li><button type="button" class="row-button" onclick={() => loadMonster(choice.slug)}><strong>{choice.name}</strong> <span class="text-ink-soft">{choice.document__title || choice.document__slug || 'Open5e'}</span></button></li>
+            <li><button type="button" class="row-button" onclick={() => loadMonster(choice.slug)}><strong>{choice.name}</strong> <span class="text-ink-soft">{isOwn(choice.slug) ? OWN_SOURCE : choice.document__title || choice.document__slug || 'Open5e'}</span></button></li>
           {/each}
         </ul>
       </details>

@@ -1,5 +1,6 @@
 <script lang="ts">
   import RollText from './RollText.svelte';
+  import { CREATURE_SIZES, CREATURE_TYPES, isOwn } from '$lib/rules/creatures';
   import type { Monster, Combatant } from '$lib/types';
   import { formatModifier, getAbilityModifier } from '$lib/types';
   import { dice, rollCheck } from '$lib/stores/dice.svelte';
@@ -12,6 +13,9 @@
   }
 
   let { monster, combatant = null }: Props = $props();
+  // Las del catálogo están en inglés de punta a punta; las propias, en castellano.
+  let own = $derived(isOwn(monster.slug));
+  let traits = $derived([own ? CREATURE_SIZES[monster.size] || monster.size : monster.size, `${own ? CREATURE_TYPES[monster.type] || monster.type : monster.type}${monster.subtype ? ` (${monster.subtype})` : ''}`, monster.alignment].filter(Boolean).join(' · '));
   let author = $derived(combatant?.name || monster.name);
   let secret = $derived(!!combatant?.hidden);
   // Las habilidades del catálogo vienen en minúscula y con guion bajo: «sleight_of_hand».
@@ -36,8 +40,8 @@
 <div class="space-y-4">
   <div>
     <h3 class="text-xl">{monster.name}</h3>
-    <p>{monster.size} · {monster.type}{monster.subtype ? ` (${monster.subtype})` : ''} · {monster.alignment}</p>
-    <p class="text-ink-soft">Desafío {monster.challenge_rating}. {#if monster.catalogSource}<a class="link" href={`/sources#${monster.catalogSource.key}`}>{monster.document__title || 'Open5e'}, {monster.catalogSource.edition}</a>{:else}{monster.document__title || 'Open5e'}{/if}</p>
+    <p>{traits}</p>
+    <p class="text-ink-soft">{monster.challenge_rating ? `Desafío ${monster.challenge_rating}` : 'Sin desafío cargado'}. {#if monster.catalogSource}<a class="link" href={`/sources#${monster.catalogSource.key}`}>{monster.document__title || 'Open5e'}, {monster.catalogSource.edition}</a>{:else}{monster.document__title || 'Open5e'}{/if}</p>
   </div>
   <div class="figures">
     {#if combatant}

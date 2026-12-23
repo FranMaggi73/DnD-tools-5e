@@ -430,6 +430,13 @@ service cloud.firestore {
     request.resource.data.id == id && text(request.resource.data.name,3,100) && text(request.resource.data.creaturesJson,2,50000) && request.resource.data.updatedAt == request.time &&
     (!exists(/databases/$(database)/documents/encounter_templates/$(id)) || request.resource.data.campaignId == resource.data.campaignId);
   }
+  // Las criaturas que inventa un DM: son suyas y no de una campaña. Nadie más las lee.
+  match /dm_creatures/{id} {
+   allow read, delete: if signed() && resource.data.userId == request.auth.uid;
+   allow create, update: if signed() && request.resource.data.userId == request.auth.uid && (resource == null || resource.data.userId == request.auth.uid) &&
+    request.resource.data.keys().hasOnly(['id','userId','name','creatureJson','updatedAt']) && request.resource.data.id == id &&
+    text(request.resource.data.name,1,100) && text(request.resource.data.creatureJson,2,60000) && request.resource.data.updatedAt == request.time;
+  }
   function validWeapon(w) {
    return w is map && w.keys().hasOnly(['weaponType','damageDice','damageType','properties','magicBonus','isMagical','requiresAttunement']) &&
     text(w.weaponType,1,100) && w.damageDice is string && w.damageDice.matches('([0-9]|[1-9][0-9]{1,2}|([1-9]|[1-9][0-9]|100)d(4|6|8|10|12|20))') &&

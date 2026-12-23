@@ -1,6 +1,6 @@
 import {byInitiative,publicCombatant,publicState,publicTurn,stepTurn,creatureSpec,templateCreatures,type CreatureSpec} from '$lib/rules/tablePlay';
 import { challenge, monsterDefenses, monsterInitiative, monsterLegendary, type Defenses } from '$lib/rules/monsters';
-import { catalogApi } from './catalog';
+import { getCreature } from './creatures';
 import {logActivity} from './activity';
 import { collection, deleteField, doc, getDocs, query, runTransaction, Timestamp, serverTimestamp, setDoc, where, type Transaction } from 'firebase/firestore';
 import { db } from '$lib/firebase';
@@ -90,11 +90,11 @@ function healthFields(data: HealthState) {
 export const sheetHealth = (data: HealthState) => ({ ...healthFields(data), rules: encodeSheetRules(data.rules) });
 /** Lo que se lleva en el combatiente y no es vida: CA, reacción y acciones legendarias. */
 const tracked = ({ armorClass, reactionUsed, legendaryUsed }: Tracked) => ({ armorClass, reactionUsed: !!reactionUsed, legendaryUsed: legendaryUsed || 0 });
-/** Las defensas y la iniciativa salen de la ficha del catálogo; si no se puede leer, quedan las que ya tenía. */
+/** Las defensas y la iniciativa salen de la ficha de la criatura; si no se puede leer, quedan las que ya tenía. */
 async function fromCatalog(spec: CreatureSpec, keepBonus = false): Promise<CreatureSpec & Partial<Defenses>> {
   if (!spec.monsterSlug) return spec;
   try {
-    const monster = await catalogApi.getMonster(spec.monsterSlug);
+    const monster = await getCreature(spec.monsterSlug);
     const plain = Math.floor((monster.dexterity - 10) / 2);
     return { ...spec, cr: spec.cr || challenge(monster.challenge_rating), legendaryMax: spec.legendaryMax ?? monsterLegendary(monster),
       ...monsterDefenses(monster), // Las plantillas viejas guardaron solo la Destreza.

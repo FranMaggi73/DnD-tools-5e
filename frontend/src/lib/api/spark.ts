@@ -1,6 +1,7 @@
 import {readResources,resourceApi,writeResources} from './resources';
 import { deleteItems } from './sparkInventory';
 import { sharingApi } from './sharing';
+import { creaturesApi } from './creatures';
 import {followLevel,suggestedPools} from '$lib/rules/classResources';
 import {
   arrayRemove, arrayUnion, collection, deleteDoc, deleteField, doc, getDoc, getDocs, query,
@@ -214,6 +215,7 @@ export const sparkApi = {
   ...characterStateApi,
   ...rollRequestApi,
   ...sharingApi,
+  ...creaturesApi,
 
   async createNote(campaignId: string, data: Pick<Note, 'title' | 'content' | 'isShared' | 'category' | 'tags' | 'recipientId' | 'recipientName'>) {
     const ref = doc(collection(db, 'notes'));

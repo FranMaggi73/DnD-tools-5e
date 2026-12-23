@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { api, open5eApi } from '$lib/api/api';
+  import { api } from '$lib/api/api';
+  import { getCreature } from '$lib/api/creatures';
   import { d20, rollDice, type RollMode } from '$lib/rules/dice';
   import { monsterSave } from '$lib/rules/monsters';
   import { automaticFail, requestBonus, requestLabel, requestMode, type RequestKind } from '$lib/rules/rollRequest';
@@ -65,7 +66,7 @@
     const ability = save;
     for (const { id, monsterSlug } of creatures) {
       if (!monsterSlug) continue;
-      open5eApi.getMonster(monsterSlug).then((monster) => { if (save === ability) bonuses[id] = monsterSave(monster, ability); }).catch(() => {});
+      getCreature(monsterSlug).then((monster) => { if (save === ability) bonuses[id] = monsterSave(monster, ability); }).catch(() => {});
     }
   });
   let hit = $derived(creatures.filter((fighter) => targets[fighter.id]));
