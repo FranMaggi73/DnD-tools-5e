@@ -119,8 +119,8 @@
         {#if jackOfAllTrades(character)}<p class="mt-2 text-ink-soft">Suma media competencia en las habilidades sin marcar.</p>{/if}
       </section>
       {#if isOwner}
-        <section class="space-y-5">
-          <CharacterAttacks {character} {canRoll} />
+        <section class="attacks"><CharacterAttacks {character} {canRoll} /></section>
+        <section class="panels space-y-5">
           <ResourcePanel {character} />
           <CharacterRulesPanel {character} editable />
         </section>
@@ -150,7 +150,10 @@
   @media (min-width: 640px) { .sheet.parchment-sheet { padding: 1.5rem; } }
   @media (min-width: 768px) {
     .numbers { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-    .columns { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+    .columns { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-rows: auto auto 1fr; }
+    /* Los contadores ocupan toda la izquierda; a la derecha van los ataques y, abajo, el origen y la magia. */
+    .attacks { grid-area: 2 / 2; }
+    .panels { grid-area: 2 / 1 / span 2; }
     .wide { grid-column: 1 / -1; }
   }
   @media (min-width: 1024px) {
