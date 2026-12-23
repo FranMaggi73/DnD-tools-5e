@@ -411,8 +411,8 @@ también los subfiltros; el importador los regenera desde datos estructurados.
 - Solo el DM administra encuentros y combatientes, con dos excepciones. El dueño de un
   personaje puede guardar su propia salvación de muerte o de concentración, y las reglas
   comprueban que el cambio corresponda a una sola tirada. También puede transformarse o
-  volver, que cambia solo su CA y su vida temporal, y tiene que quedar igual en su ficha. El origen de una condición
-  queda solo en el combatiente, que lee el DM. Los cambios de HP, condiciones,
+  volver, que cambia solo su CA y su vida temporal, y tiene que quedar
+  igual en su ficha. El origen de una condición queda solo en el combatiente, que lee el DM. Los cambios de HP, condiciones,
   HP temporales y salvaciones se guardan junto con el personaje en una transacción.
 - Hay hasta tres campañas activas por DM, mediante slots cuya asignación verifican
   las reglas. Un usuario puede participar como jugador en otras campañas.
@@ -431,12 +431,12 @@ también los subfiltros; el importador los regenera desde datos estructurados.
   usá la consola con una cuenta administradora y eliminá los documentos asociados de
   `event_members`, `characters`, `character_public`, `encounter_turns`, `inventory_items`, `item_secrets`, `currencies`, `encounters`,
   `combatants`, `combat_public`, `character_resources`, `campaign_activity`,
-  `encounter_templates`, `roll_requests`, `roll_secrets`, `roll_answers`, `notes`, `invitations` e `invitation_links`, y finalmente el documento
-  de `events`. No hay un proceso automático de limpieza ni copias automáticas.
+  `encounter_templates`, `roll_requests`, `roll_secrets`, `roll_answers`, `notes`,
+  `invitations` e `invitation_links`, y finalmente el documento de `events`. No hay un proceso automático de limpieza ni copias automáticas.
 - Las criaturas propias están en `dm_creatures`, por DM y no por campaña: purgar una
   campaña no las toca. Las lee solo su autor, salvo las que usó como invocación de un
-  jugador (`shared`), que se pueden abrir conociendo su dirección pero no listar. El fondo del grupo vive en `inventory_items` y `currencies` con
-  `party_<id de la campaña>` como dueño.
+  jugador (`shared`), que se pueden abrir conociendo su dirección pero no listar.
+- El fondo del grupo vive en `inventory_items` y `currencies` con `party_<id de la campaña>` como dueño.
 - El límite de 500 objetos es una ayuda de la interfaz, no una cuota de seguridad
   garantizada por las reglas. Las reglas sí validan cantidades, monedas, HP, roles
   e identidades. Spark no aporta un rate limiter personalizado ni cron jobs.
@@ -447,9 +447,11 @@ también los subfiltros; el importador los regenera desde datos estructurados.
 un personaje, desde las suyas. **Cargar una copia** muestra qué trae antes de tocar nada.
 
 - La copia de la campaña la hace el DM: personajes con inventario, monedas y contadores,
-  el fondo del grupo, las criaturas propias, plantillas y las notas que él puede leer. Las notas personales de los jugadores no van.
+  el fondo del grupo, las criaturas propias, plantillas y las notas que él
+  puede leer. Las notas personales de los jugadores no van.
 - Cargar un personaje reemplaza el que haya; quien lo juega tiene que estar en la campaña
-  y el personaje, fuera de combate. El fondo del grupo también se reemplaza. Criaturas, plantillas y notas se suman sin repetir las iguales.
+  y el personaje, fuera de combate. El fondo del grupo también se reemplaza.
+  Criaturas, plantillas y notas se suman sin repetir las iguales.
 - La copia de un solo personaje no dice qué son los objetos sin identificar.
 - El archivo se revisa entero antes de guardar: uno cortado o ajeno se rechaza.
 - No incluye combates, bitácora ni invitaciones.
