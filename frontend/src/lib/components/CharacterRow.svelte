@@ -11,9 +11,10 @@
     canManage?: boolean;
     onEdit?: (character: Character) => void;
     onDelete?: (character: Character) => void;
+    onRestore?: (character: Character) => void;
   }
 
-  let { character, canManage = false, onEdit, onDelete }: Props = $props();
+  let { character, canManage = false, onEdit, onDelete, onRestore }: Props = $props();
   let open = $state(false);
   let sheet = $derived('rules' in character ? character : null);
   let rules = $derived('rules' in character ? character.rules : { lifeState: character.lifeState, exhaustion: character.exhaustion, concentration: '', heroicInspiration: false });
@@ -30,7 +31,7 @@
   {#if sheet}<details bind:open>
     <summary class="row">{@render row()}</summary>
     <!-- La ficha se arma recién al abrirla: cada una escucha sus propios recursos. -->
-    {#if open}<div class="sheet"><CharacterCard character={sheet} isOwner={canManage} showInventory={canManage} embedded {onEdit} {onDelete} /></div>{/if}
+    {#if open}<div class="sheet"><CharacterCard character={sheet} isOwner={canManage} showInventory={canManage} embedded {onEdit} {onDelete} {onRestore} /></div>{/if}
   </details>
   {:else}<div class="row plain">{@render row()}</div>{/if}
 </li>

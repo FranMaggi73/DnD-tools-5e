@@ -221,8 +221,11 @@ service cloud.firestore {
   match /characters/{id} {
    allow get: if signed() && (!exists(/databases/$(database)/documents/characters/$(id)) || sheetReader(resource.data));
    allow list: if signed() && sheetReader(resource.data);
+   // Cada uno crea su personaje. El DM también puede crear el de un jugador de la mesa, para reponerlo desde una copia.
    allow create: if member(request.resource.data.campaignId) && request.resource.data.id == id &&
-    id == request.auth.uid + '_' + request.resource.data.campaignId && request.resource.data.userId == request.auth.uid && validCharacter(request.resource.data);
+    id == request.resource.data.userId + '_' + request.resource.data.campaignId && validCharacter(request.resource.data) &&
+    (request.resource.data.userId == request.auth.uid || (dm(request.resource.data.campaignId) &&
+     request.resource.data.userId in get(eventPath(request.resource.data.campaignId)).data.playerIds));
    allow update: if owner(id) && validCharacterUpdate() && request.resource.data.id == resource.data.id &&
     request.resource.data.campaignId == resource.data.campaignId && request.resource.data.userId == resource.data.userId && request.resource.data.createdAt == resource.data.createdAt &&
     request.resource.data.get('instanceId', resource.data.get('instanceId', '')) == resource.data.get('instanceId', '') &&

@@ -1,20 +1,19 @@
 import {readResources,resourceApi,writeResources} from './resources';
-import {classLevels,classTitle} from '$lib/rules/classes';
 import {followLevel,suggestedPools} from '$lib/rules/classResources';
-import {encodeBuild} from '$lib/rules/characterBuilder';
 import {
   arrayRemove, arrayUnion, collection, deleteDoc, deleteField, doc, getDoc, getDocs, query,
   runTransaction, setDoc, Timestamp, updateDoc, where, writeBatch
 } from 'firebase/firestore';
 import { db } from '$lib/firebase';
 import { combatApi } from './combat';
+import { backupApi } from './backup';
+import { characterFields } from './characterFields';
 import { characterStateApi, requireOutOfCombat } from './characterState';
-import { encodeSheetRules, normalizeRules, defaultHitDie, initiativeModifier } from '$lib/rules/2024';
+import { encodeSheetRules, normalizeRules, defaultHitDie } from '$lib/rules/2024';
 import { publicCharacter, type PublicCharacter } from '$lib/rules/tablePlay';
 import { currentUser, encodeSkills, fromDoc, list, memberData, memberRef, read, writePublicCharacter } from './firestore';
 import type { Campaign, CampaignMember, CampaignMembers, Character, CharacterForm,
   Combatant, Encounter, Invitation, InvitationLink, Note } from '$lib/types';
-import { createEmptyCharacterForm, getProficiencyBonus } from '$lib/types';
 
 const now = () => Timestamp.now();
 const message = (text: string) => ({ message: text });
@@ -35,19 +34,6 @@ export async function ensureProfile() {
 
 function newCode() {
   return Array.from(crypto.getRandomValues(new Uint8Array(24)), b => b.toString(16).padStart(2, '0')).join('');
-}
-
-function characterFields(data: Partial<CharacterForm>) {
-  const defaults = createEmptyCharacterForm();
-  const level = data.level || 1;
-  return {
-    name: data.name?.trim() || '', class: classTitle(classLevels({ class: data.class?.trim() || '', level, build: data.build })), level,
-    maxHp: data.maxHp ?? 10, armorClass: data.armorClass ?? 10, initiative: data.initiativeBonus !== undefined ? initiativeModifier(data.abilityScores || defaults.abilityScores, data.initiativeBonus) : data.initiative ?? 0,
-    speed: data.speed ?? 30, abilityScores: data.abilityScores || defaults.abilityScores,
-    savingThrows: data.savingThrows || defaults.savingThrows, skills: data.skills || defaults.skills,
-    ...(data.build ? {buildJson:encodeBuild(data.build)} : {}),
-    proficiencyBonus: getProficiencyBonus(level)
-  };
 }
 
 function combatOrder(a: Combatant, b: Combatant) {
@@ -221,6 +207,7 @@ export const sparkApi = {
   },
 
   ...resourceApi,
+  ...backupApi,
   ...combatApi,
   ...characterStateApi,
 

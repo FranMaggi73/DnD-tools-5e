@@ -44,7 +44,10 @@
     moon: 'M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z',
     exit: 'M14 4h5v16h-5M4 12h11M11 8l4 4-4 4',
     minus: 'M5 12h14',
-    warning: 'M12 4l9 16H3zM12 10v4.5M12 17.3h.01'
+    warning: 'M12 4l9 16H3zM12 10v4.5M12 17.3h.01',
+    download: 'M12 4v11M7 10.5l5 5 5-5M4.5 20h15',
+    upload: 'M12 15.5v-11M7 9l5-5 5 5M4.5 20h15',
+    undo: 'M4 9.5h10a5.5 5.5 0 0 1 0 11H8M8.5 5L4 9.5 8.5 14'
   } as const;
   export type IconName = keyof typeof ICONS;
 </script>

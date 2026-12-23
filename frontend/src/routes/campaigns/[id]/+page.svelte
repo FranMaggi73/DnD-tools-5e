@@ -10,6 +10,8 @@
   import Dialog from '$lib/components/Dialog.svelte';
   import Icon from '$lib/components/Icon.svelte';
   import Menu from '$lib/components/Menu.svelte';
+  import RestoreDialog from '$lib/components/RestoreDialog.svelte';
+  import { saveBackup } from '$lib/utils/download';
   import type { Campaign, CampaignMembers, CampaignMember, InvitationLink } from '$lib/types';
   
   // ===== NUEVO: Importar Firestore =====
@@ -30,6 +32,8 @@
   // Modales
   let showInviteModal = $state(false);
   let showDeleteModal = $state(false);
+  let showRestore = $state(false);
+  let saving = $state(false);
   let inviteEmail = $state('');
   let inviting = $state(false);
   let invited = $state('');
@@ -206,6 +210,19 @@ function getInviteURL(code: string | null | undefined): string {
     }
   }
 
+  async function downloadCampaign() {
+    if (saving || !campaign) return;
+    saving = true;
+    error = '';
+    try {
+      saveBackup(await api.exportCampaign(campaignId), campaign.name);
+    } catch (err: any) {
+      error = err.message;
+    } finally {
+      saving = false;
+    }
+  }
+
   async function handleDeleteCampaign() {
     if (!campaign || deleting) return;
 
@@ -245,10 +262,15 @@ function getInviteURL(code: string | null | undefined): string {
     <div class="page-head">
       <h1>{campaign.name}</h1>
       {#if isDM}
-        <Menu label="Opciones de la campaña"><button type="button" class="danger" onclick={() => (showDeleteModal = true)}><Icon name="trash" />Eliminar la campaña</button></Menu>
+        <Menu label="Opciones de la campaña">
+          <button type="button" onclick={downloadCampaign}><Icon name="download" />Descargar una copia</button>
+          <button type="button" onclick={() => (showRestore = true)}><Icon name="upload" />Cargar una copia…</button>
+          <button type="button" class="danger" onclick={() => (showDeleteModal = true)}><Icon name="trash" />Eliminar la campaña</button>
+        </Menu>
       {/if}
     </div>
 
+    {#if saving}<p class="mb-4 flex items-center gap-3 text-[#ecdcb6]" role="status"><span class="loading loading-spinner loading-sm"></span>Preparando la copia…</p>{/if}
     {#if campaign.activeEncounterId}
       <a href={`/campaigns/${campaignId}/combat`} class="fight"><Icon name="swords" class="text-2xl" /><span class="flex-1">Hay un combate en curso</span>Entrar<Icon name="right" /></a>
     {/if}
@@ -328,10 +350,13 @@ function getInviteURL(code: string | null | undefined): string {
   </Dialog>
 {/if}
 
+{#if showRestore}<RestoreDialog {campaignId} members={[members?.dm, ...(members?.players ?? [])].filter((member) => !!member)} onClose={() => (showRestore = false)} />{/if}
+
 {#if showDeleteModal && campaign}
   <Dialog title="Eliminar la campaña" size="sm" busy={deleting} onClose={() => { showDeleteModal = false; error = ''; }}>
     {#if error}<p class="notice mb-3" role="alert">{error}</p>{/if}
     <p>Nadie va a poder volver a entrar a <strong>{campaign.name}</strong>. Se pierden sus personajes, combates, notas e invitaciones, y no se puede deshacer.</p>
+    <button type="button" class="btn mt-4" onclick={downloadCampaign} disabled={saving || deleting}><Icon name="download" />{saving ? 'Preparando…' : 'Descargar una copia antes'}</button>
     {#snippet footer()}
       <button type="button" data-autofocus onclick={() => (showDeleteModal = false)} class="btn" disabled={deleting}>Cancelar</button>
       <button type="button" onclick={handleDeleteCampaign} class="btn btn-error" disabled={deleting}>{deleting ? 'Eliminando…' : 'Eliminar la campaña'}</button>

@@ -12,6 +12,8 @@
   import ResourcePanel from './ResourcePanel.svelte';
   import SkillChecks from './SkillChecks.svelte';
   import StateChips from './StateChips.svelte';
+  import { api } from '$lib/api/api';
+  import { saveBackup } from '$lib/utils/download';
   import { effectiveSpeed } from '$lib/rules/2024';
   import { hitDicePools, jackOfAllTrades } from '$lib/rules/classes';
   import { dice } from '$lib/stores/dice.svelte';
@@ -25,11 +27,21 @@
     embedded?: boolean;
     onEdit?: (character: Character) => void;
     onDelete?: (character: Character) => void;
+    onRestore?: (character: Character) => void;
   }
 
-  let { character, isOwner = false, showInventory = false, embedded = false, onEdit, onDelete }: Props = $props();
+  let { character, isOwner = false, showInventory = false, embedded = false, onEdit, onDelete, onRestore }: Props = $props();
 
   let activeTab = $state<'stats' | 'inventory'>('stats');
+  let backupError = $state('');
+  async function download() {
+    backupError = '';
+    try {
+      saveBackup(await api.exportCharacter(character.id), character.name);
+    } catch (cause) {
+      backupError = cause instanceof Error ? cause.message : 'No se pudo descargar.';
+    }
+  }
   // Solo tira quien maneja el personaje; para el resto la ficha es de lectura.
   let canRoll = $derived(isOwner && !!dice.campaignId);
   let passivePerception = $derived.by(() => {
@@ -44,6 +56,8 @@
     <div class="flex items-center gap-1">
       <button type="button" class="btn-quiet" onclick={() => onEdit?.(character)}><Icon name="edit" /><span class={embedded ? '' : 'max-sm:sr-only'}>Editar</span></button>
       <Menu label={`Opciones de ${character.name}`}>
+        <button type="button" onclick={download}><Icon name="download" />Descargar una copia</button>
+        <button type="button" onclick={() => onRestore?.(character)}><Icon name="upload" />Cargar una copia…</button>
         <button type="button" class="danger" onclick={() => onDelete?.(character)}><Icon name="trash" />Eliminar personaje</button>
       </Menu>
     </div>
@@ -62,6 +76,7 @@
     </header>
   {/if}
 
+  {#if backupError}<p class="notice" role="alert">{backupError}</p>{/if}
   {#if showInventory || embedded}
     <div class="flex flex-wrap items-center justify-between gap-3">
       {#if showInventory}

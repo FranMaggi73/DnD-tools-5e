@@ -13,6 +13,7 @@
   import CharacterFormModal from '$lib/components/CharacterFormModal.svelte';
   import CharacterRow from '$lib/components/CharacterRow.svelte';
   import Icon from '$lib/components/Icon.svelte';
+  import RestoreDialog from '$lib/components/RestoreDialog.svelte';
   import { headerTitle } from '$lib/stores/uiStore';
 
   import { getFirestore, collection, query, where, onSnapshot } from 'firebase/firestore';
@@ -32,6 +33,8 @@
   let submitError=$state('');
   let editingCharacter: Character | null = null;
   let isEdit = $state(false);
+  let restoring = $state<{ userId: string; current: string } | null>(null);
+  const openRestore = (character: Character) => (restoring = { userId: character.userId, current: character.name });
 
   function emptyCharacterForm(): CharacterForm {
     return {
@@ -230,13 +233,16 @@
     <p class="flex items-center justify-center gap-3 py-20" role="status"><span class="loading loading-spinner loading-md"></span>Cargando personajes…</p>
   {:else}
     {#if myCharacter}
-      <CharacterSheet character={myCharacter} isOwner showInventory onEdit={openEditModal} onDelete={handleDelete} />
+      <CharacterSheet character={myCharacter} isOwner showInventory onEdit={openEditModal} onDelete={handleDelete} onRestore={openRestore} />
     {:else if !isDM || !characters.length}
       <div class="parchment-sheet mx-auto max-w-xl p-6 sm:p-10 text-center">
         <Icon name="hero" class="mx-auto mb-3 text-5xl" />
         <h2 class="mb-2 text-2xl">Todavía no tenés personaje</h2>
         <p class="mb-6">Crealo paso a paso: la vida y las competencias se calculan solas.</p>
-        <button type="button" class="btn-ink" onclick={openCreateModal}>Crear mi personaje</button>
+        <div class="flex flex-wrap justify-center gap-2">
+          <button type="button" class="btn-ink" onclick={openCreateModal}>Crear mi personaje</button>
+          <button type="button" class="btn-quiet" onclick={() => (restoring = { userId: $userStore?.uid || '', current: '' })}><Icon name="upload" />Cargar una copia</button>
+        </div>
       </div>
     {/if}
 
@@ -248,13 +254,15 @@
         </div>
         <ul class="parchment-sheet overflow-clip">
           {#each otherCharacters as character (character.id)}
-            <CharacterRow {character} canManage={isDM} onEdit={openEditModal} onDelete={handleDelete} />
+            <CharacterRow {character} canManage={isDM} onEdit={openEditModal} onDelete={handleDelete} onRestore={openRestore} />
           {/each}
         </ul>
       </section>
     {/if}
   {/if}
 </div>
+
+{#if restoring}<RestoreDialog {campaignId} target={restoring} onClose={() => (restoring = null)} />{/if}
 
 <CharacterFormModal
   busy={submitting}
