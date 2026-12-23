@@ -133,10 +133,12 @@ reconocidas en vez de incluirlas silenciosamente.
 
 Cada importación genera una carpeta identificada por su contenido; el manifiesto
 se escribe al final. Los bloques se cachean como inmutables y el manifiesto se
-revalida. Las versiones previas se conservan para que las pestañas abiertas sigan
-resolviendo sus fichas. No se deben editar los JSON generados directamente: hay
-que regenerarlos para actualizar sus hashes. El build comprueba la integridad
-antes de producir una versión publicable.
+revalida. Se conserva solo la versión actual: con el manifiesto nuevo ya escrito, la
+importación borra las carpetas de las versiones anteriores. A cambio, si una pestaña
+quedó abierta durante una actualización, puede que no encuentre alguna ficha y haya
+que recargarla. No se deben editar los JSON generados directamente: hay que
+regenerarlos para actualizar sus hashes. El build comprueba la integridad antes de
+producir una versión publicable.
 
 La ruta pública `/sources` contiene las fuentes, ediciones, atribuciones y textos
 de licencia, junto con un archivo `NOTICE.txt` descargable. La aplicación no

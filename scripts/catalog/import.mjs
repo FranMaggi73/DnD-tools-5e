@@ -1,6 +1,7 @@
 import {correctKnownFacts,correctKnownTables} from './corrections.mjs';
 import {libraryFields} from './library-filters.mjs';
 import {referenceFacts,mergeReferences} from './reference.mjs';
+import {pruneSupersededVersions} from './prune.mjs';
 import {characterOption,characterSpell} from './characters.mjs';
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import {resolve,join} from 'node:path';
@@ -168,4 +169,7 @@ const manifest={schemaVersion:1,version,generatedAt:attribution.importedAt,monst
 await mkdir(output,{recursive:true});
 await writeFile(join(output,'manifest.json'),JSON.stringify(manifest));
 await writeFile(join(cache,'import-report.json'),JSON.stringify({version,monsters:monsterInfo,items:itemInfo,skipped,referenceReport},null,2));
+// Always last: the new version and its manifest are already on disk.
+const pruned=await pruneSupersededVersions(output,version);
+if(pruned.length) console.log(`Versiones anteriores eliminadas: ${pruned.join(', ')}`);
 console.log(JSON.stringify({version,monsters:monsterInfo.count,items:itemInfo.count,options:options.length,spells:spells.length,legacyMonsterAliases:Object.keys(monsterAliases).length,legacyItemAliases:Object.keys(itemAliases).length,sources:attribution.sources.length,skipped:skipped.length,referenceSkipped:referenceReport.skipped.length},null,2));
