@@ -1,7 +1,7 @@
 import type { AbilityKey, Character, Skill } from '$lib/types';
 import { getAbilityModifier, getProficiencyBonus } from '$lib/types';
 import { skillBonus } from '$lib/rules/2024';
-import { jackOfAllTrades } from '$lib/rules/classes';
+import { casters, jackOfAllTrades } from '$lib/rules/classes';
 
 export const ABILITY_KEYS: AbilityKey[] = ['strength', 'dexterity', 'constitution', 'intelligence', 'wisdom', 'charisma'];
 export const ABILITY_SHORT: Record<AbilityKey, string> = {
@@ -46,4 +46,16 @@ export function abilityTotal(character: Character, ability: AbilityKey): number 
 }
 export function initiativeTotal(character: Character): number {
   return character.initiative - 2 * character.rules.exhaustion;
+}
+/** Lo que nota sin tirar. La desventaja en las pruebas le resta 5; si está inconsciente, no hay valor. */
+export function passiveScore(character: Character, name: string): number | null {
+  if (character.rules.lifeState !== 'alive') return null;
+  const skill = character.skills.find((entry) => entry.name === name);
+  return 10 + (skill ? skillTotal(character, skill) : 0) - (character.conditions.includes('Poisoned') ? 5 : 0);
+}
+/** La CD de los conjuros por cada clase que los lanza. Si dos dan lo mismo, va una sola vez. */
+export function spellDifficulties(character: Character): { name: string; dc: number }[] {
+  const all = casters(character).flatMap(({ name, castingAbility }) => (castingAbility === 'none' ? [] :
+    [{ name, dc: 8 + getProficiencyBonus(character.level) + getAbilityModifier(character.abilityScores[castingAbility]) }]));
+  return all.filter((entry, index) => all.findIndex((other) => other.dc === entry.dc) === index);
 }

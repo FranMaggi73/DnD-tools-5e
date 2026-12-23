@@ -4,7 +4,7 @@
   interface Props {
     title: string;
     subtitle?: string;
-    size?: 'sm' | 'md' | 'lg';
+    size?: 'sm' | 'md' | 'lg' | 'xl';
     /** Alto fijo: evita que la ventana salte cuando cambia la lista de adentro. */
     tall?: boolean;
     /** Mientras guarda no se puede cerrar. */
@@ -81,6 +81,7 @@
   .sm { max-width: 28rem; }
   .md { max-width: 40rem; }
   .lg { max-width: 58rem; }
+  .xl { max-width: 76rem; }
   .tall { height: 100%; }
   header { display: flex; align-items: flex-start; gap: 0.75rem; padding: 0.625rem 0.5rem 0.625rem 1rem; }
   h2 { padding-top: 0.5rem; font-size: clamp(1.25rem, 4.5vw, 1.5rem); line-height: 1.2; overflow-wrap: anywhere; }

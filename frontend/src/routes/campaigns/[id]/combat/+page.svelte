@@ -21,6 +21,8 @@
   import GroupHealthModal from '$lib/components/GroupHealthModal.svelte';
   import { readUndo } from '$lib/rules/undo';
   import Icon from '$lib/components/Icon.svelte';
+  import PartySummary from '$lib/components/PartySummary.svelte';
+  import { characterInCombat, isLinkedCharacter } from '$lib/utils/combatSheet';
   import AddCombatantModal from '$lib/components/AddCombatantModal.svelte';
   import HPModal from '$lib/components/HPModal.svelte';
   import ConditionModal from '$lib/components/ConditionModal.svelte';
@@ -60,6 +62,7 @@
   let migrationAttempted = '';
   let showOwnSheet = $state(false);
   let showGroupHealth = $state(false);
+  let showParty = $state(false);
 
   let showAddCombatantModal = $state(false);
   let showCreateEncounterModal = $state(false);
@@ -313,6 +316,11 @@
   // La dificultad se mide con el grupo que está peleando; mientras no haya nadie, con todos los de la campaña.
   let fighting = $derived(characters.filter((character) => combatants.some((fighter) => fighter.characterId === character.id)));
   let partyLevels = $derived((fighting.length ? fighting : characters).map((character) => character.level));
+  // En el combate, la CA puede no ser la de la ficha.
+  let party = $derived(characters.map((character) => {
+    const fighter = combatants.find((entry) => isLinkedCharacter(entry, character));
+    return fighter ? characterInCombat(character, fighter) : character;
+  }));
   let creatures = $derived(combatants.filter((fighter) => fighter.type === 'creature'));
   const changeInitiative = (combatant: Combatant, initiative: number) => run(() => api.updateCombatant(combatant.id, { initiative }));
   function restartTurns() {
@@ -510,6 +518,7 @@
             <div class="tools">
               <button type="button" class="btn-quiet" onclick={() => { error = ''; showGroupHealth = true; }}><Icon name="heart" />Daño a varios</button>
               <button type="button" class="btn-quiet" onclick={() => (rollRequests.asking = {})}><Icon name="d20" />Pedir una tirada</button>
+              {#if characters.length}<button type="button" class="btn-quiet" onclick={() => (showParty = true)}><Icon name="users" />Ver al grupo</button>{/if}
               {#if undoStep}<button type="button" class="btn-quiet min-w-0" disabled={processing} onclick={undo}><Icon name="undo" /><span class="min-w-0 break-words text-left">Deshacer: {undoStep.label}</span></button>{/if}
             </div>
           {/if}
@@ -585,6 +594,7 @@
   </Dialog>
 {/if}
 
+{#if showParty && isDM}<Dialog title="El grupo" size="xl" closeOnBackdrop onClose={() => (showParty = false)}><PartySummary characters={party} onAsk={() => (showParty = false)} /></Dialog>{/if}
 {#if showGroupHealth && isDM}{#key !!saves}<GroupHealthModal {combatants} {saves} busy={processing} {error} onApply={applyGroup} onClose={closeGroup} />{/key}{/if}
 
 <HPModal

@@ -18,7 +18,7 @@
   import { effectiveSpeed } from '$lib/rules/2024';
   import { hitDicePools, jackOfAllTrades } from '$lib/rules/classes';
   import { dice } from '$lib/stores/dice.svelte';
-  import { initiativeTotal, skillTotal } from '$lib/utils/sheetLabels';
+  import { initiativeTotal, passiveScore } from '$lib/utils/sheetLabels';
 
   interface Props {
     character: Character;
@@ -45,11 +45,6 @@
   }
   // Solo tira quien maneja el personaje; para el resto la ficha es de lectura.
   let canRoll = $derived(isOwner && !!dice.campaignId);
-  let passivePerception = $derived.by(() => {
-    if (character.rules.lifeState !== 'alive') return '—';
-    const perception = character.skills.find((skill) => skill.name === 'Perception');
-    return 10 + (perception ? skillTotal(character, perception) : 0) - (character.conditions.includes('Poisoned') ? 5 : 0);
-  });
 </script>
 
 {#snippet actions()}
@@ -103,7 +98,7 @@
       <div><small>Iniciativa</small>{#if canRoll}<Check label="Iniciativa" bonus={initiativeTotal(character)} author={character.name} />{:else}<strong>{formatModifier(initiativeTotal(character))}</strong>{/if}</div>
       <div><small>Velocidad</small><p><strong>{effectiveSpeed(character.speed, character.rules, character.conditions)}</strong> pies</p></div>
       <div><small>Competencia</small><strong>{formatModifier(getProficiencyBonus(character.level))}</strong></div>
-      <div><small>Percepción pasiva</small><strong>{passivePerception}</strong></div>
+      <div><small>Percepción pasiva</small><strong>{passiveScore(character, 'Perception') ?? '—'}</strong></div>
       <div><small>Dados de golpe</small>{#each hitDicePools(character) as { size, left }}<p><strong>{left}</strong> d{size}</p>{/each}</div>
     </div>
     {#if !embedded}<StateChips conditions={character.conditions} rules={character.rules} />{/if}
