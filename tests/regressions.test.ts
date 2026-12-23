@@ -19,7 +19,7 @@ async function creature(id: string, name: string, initiative: number) {
   return api.addCombatant(id, { type: 'creature', name, initiative, maxHp: 10, armorClass: 10 });
 }
 beforeAll(async () => {
-  env = await initializeTestEnvironment({ projectId: 'demo-dnd-spark',
+  env = await initializeTestEnvironment({ projectId: 'demo-dnd-regressions',
     firestore: { host: '127.0.0.1', port: 8085, rules: readFileSync('firestore.rules', 'utf8') } });
 });
 beforeEach(async () => { await env.clearFirestore(); });

@@ -58,7 +58,7 @@
   }
   const about = (attack: Attack) => [
     `${ABILITY_NAMES[attack.ability]}${attack.trained === false ? ', sin competencia' : ''}`,
-    attack.range && `${attack.thrown && !attack.ranged ? 'arrojada a ' : ''}${attack.range.normal}/${attack.range.max} pies`,
+    attack.range && `${attack.thrown && !attack.ranged ? 'Arrojada a ' : ''}${attack.range.normal}/${attack.range.max} pies`,
     attack.reach && 'alcance de 10 pies'
   ].filter(Boolean).join('. ');
 </script>

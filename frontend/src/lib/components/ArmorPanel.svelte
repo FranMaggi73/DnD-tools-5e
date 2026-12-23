@@ -35,7 +35,7 @@
   }
   const equip = (item: InventoryItem) => run(async () => {
     const { pending } = await inventoryApi.equipItem(item.id, !item.equipped);
-    if (pending) notice = 'Está en combate: la CA de ahora la cambia el DM. La ficha se actualiza cuando termine.';
+    if (pending) notice = 'Está en combate: la CA de ahora la cambia el DM. Cuando termine, acá mismo se pasa a la ficha.';
   });
   const saveExtra = () => run(async () => {
     await api.setArmorClass(character.id, armorClass(character, wearable, draft!).value, draft!);

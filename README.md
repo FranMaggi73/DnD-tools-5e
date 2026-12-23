@@ -58,6 +58,12 @@ estáticos; los permisos y la validación de datos se despliegan como reglas de 
 El proyecto Android de Capacitor usa el frontend empaquetado en `frontend/build`,
 con la misma configuración de Firebase que la versión web.
 
+### Pruebas en GitHub
+
+`.github/workflows/pruebas.yml` corre con cada cambio que se sube: revisa los tipos y
+el catálogo, compila, y ejecuta las pruebas de reglas de juego y permisos contra el
+emulador. No usa claves ni toca el proyecto real, y no publica nada.
+
 ## Reglas base 2024
 
 La ficha conserva competencia y pericia (★) en habilidades; las salvaciones tienen
@@ -175,6 +181,18 @@ La vida suma el promedio del dado sobre la que ya tenía la ficha, así no se pi
 los dados tirados ni los ajustes a mano. Los contadores que siguen a la regla cambian
 su máximo al guardar; los que la persona modificó o quitó quedan como estaban.
 
+Las sugerencias incluyen los usos propios de las subclases de 2024 y del SRD de 2014
+(`rules/classResources.ts`). Salen de una wiki de aficionados, dnd2024.wikidot.com, no
+del manual: si algo no coincide con tu libro, vale el libro y el contador se edita.
+
+### Armadura puesta
+
+En el inventario se marca qué armadura y qué escudo lleva puestos el personaje, uno de
+cada uno. La app calcula la CA con la Destreza, los bonos mágicos, la defensa sin
+armadura de la clase y un campo para otros bonos. La CA de la ficha acompaña si venía
+siguiendo esa cuenta; una escrita a mano se respeta y se ofrece usar la calculada. En
+combate la CA la cambia el DM.
+
 ### Sintonización
 
 Cada objeto que la pide se sintoniza o se suelta desde el inventario. El límite es 3;
@@ -186,7 +204,9 @@ El libro permite buscar por clase y nivel, consultar componentes, ritual,
 concentración, duración, alcance y escalado; guarda hechizos, trucos y preparados
 junto con hechizos personalizados. CD y ataque mágico se calculan a partir de
 la característica elegida. Los espacios máximos pueden cargarse desde la tabla
-de clase; pacto usa campos separados. No se gastan espacios al pulsar un hechizo.
+de clase; pacto usa campos separados. **Lanzar** gasta el espacio elegido, propone el
+contador si la ficha todavía no lo lleva y avisa si ya se está concentrando en otro.
+También permite lanzarlo sin gastar, por un rasgo o un objeto.
 Las elecciones que conceden magia adicional deben registrarse explícitamente.
 
 La ficha ampliada se guarda como texto JSON acotado en `characters.buildJson`.
@@ -254,7 +274,7 @@ Instalá Java 21 o superior para el emulador de Firestore y ejecutá:
 pnpm test:rules
 ```
 
-Las pruebas usan exclusivamente `demo-dnd-spark` y el emulador local en el puerto
+Las pruebas usan proyectos de demostración (`demo-dnd-…`) y el emulador local en el puerto
 8085. Cubren la API cliente real y las reglas: permisos, campañas ajenas, datos
 privados, invitaciones, carreras por el último uso de un código, límites de
 campañas, eliminación, inventario y combate. No usan un proyecto real ni claves.
@@ -280,9 +300,12 @@ Los contadores se configuran desde Ver ficha o el desplegable Recursos de Person
 con máximo y recuperación manual, corta
 o larga. Sus cambios se guardan en `character_resources`, separados de la ficha;
 los descansos recuperan salud y recursos juntos. Las sugerencias salen de las clases
-y su nivel, con su recuperación, y se pueden agregar todas juntas. No hay consumo automático al lanzar hechizos ni
-bonos automáticos de equipo. La revisión del creador señala elecciones pendientes
+y su nivel, con su recuperación, y se pueden agregar todas juntas. La revisión del creador señala elecciones pendientes
 y permite confirmar las elecciones manuales al subir de nivel.
+
+La ficha arma los ataques con las armas del inventario y el golpe sin armas: característica,
+competencia, bono mágico, dado a dos manos y alcance. Se tira el ataque y el daño, con
+lo que se quiera sumar en ese golpe, y el crítico duplica los dados.
 
 Un jugador con su personaje a 0 de vida ve sus éxitos y fallos y tira la salvación de
 muerte en su turno; también resuelve sus salvaciones de concentración. En los dos
@@ -295,6 +318,23 @@ jugadores ven solo si está ilesa, herida, malherida (la mitad o menos) o caída
 puede mostrar los números de cualquiera. Puede guardar las criaturas de un
 encuentro como plantilla e iniciar otro con vida completa. Las plantillas son
 privadas del DM y no incluyen personajes de jugadores.
+
+El DM también puede:
+
+- aplicar daño o curación a varios a la vez, entero o la mitad para quien superó la
+  salvación; las resistencias de cada uno se tienen en cuenta;
+- deshacer los últimos cambios de vida, condiciones, CA, reacciones y turnos. Si
+  alguien cambió después lo mismo, la app no lo pisa y lo avisa. No se deshacen los
+  cambios de iniciativa ni sumar o quitar participantes;
+- cambiar la CA de una criatura, marcar su reacción y sus acciones legendarias, que
+  vuelven solas cuando le toca el turno;
+- ver la dificultad del encuentro según el nivel del grupo, con el presupuesto de
+  experiencia de 2024. Las criaturas sin desafío cargado se avisan y no se cuentan.
+
+Al entregar un objeto, el DM puede marcarlo sin identificar: el jugador ve el nombre y
+la descripción que el DM elija. Lo que es de verdad queda en `item_secrets`, que solo
+lee el DM, hasta que lo identifica. Una nota también puede ir a un solo jugador, que ve
+un aviso en Notas hasta que la abre.
 
 El nombre de un encuentro lo ve solo el DM, salvo que elija mostrarlo al crearlo; el
 de una plantilla nunca se muestra. Mientras le toca a una criatura oculta, los
@@ -336,7 +376,8 @@ también los subfiltros; el importador los regenera desde datos estructurados.
   campaña. De los demás personajes ven un resumen: nombre, clase, nivel, vida, CA y
   condiciones. Solo el dueño del personaje y el DM pueden leer su ficha completa y leer
   o modificar su inventario y monedas.
-- Las notas personales solo las ve su autor. Las compartidas son visibles para los
+- Las notas personales solo las ve su autor. Las que el DM manda a un jugador las ven
+  ellos dos. Las compartidas son visibles para los
   miembros y solo el DM puede crearlas o compartirlas. Se pueden guardar textos vacíos.
 - Solo el DM administra encuentros y combatientes, con una excepción: el dueño de un
   personaje puede guardar su propia salvación de muerte o de concentración, y las reglas
@@ -358,13 +399,26 @@ también los subfiltros; el importador los regenera desde datos estructurados.
   revoca acceso a su contenido y libera el slot. La campaña deja de mostrarse; los
   documentos permanecen almacenados y cuentan para la cuota. Para una purga física,
   usá la consola con una cuenta administradora y eliminá los documentos asociados de
-  `event_members`, `characters`, `character_public`, `encounter_turns`, `inventory_items`, `currencies`, `encounters`,
+  `event_members`, `characters`, `character_public`, `encounter_turns`, `inventory_items`, `item_secrets`, `currencies`, `encounters`,
   `combatants`, `combat_public`, `character_resources`, `campaign_activity`,
   `encounter_templates`, `notes`, `invitations` e `invitation_links`, y finalmente el documento
-  de `events`. No hay un proceso automático de limpieza ni backups en esta versión.
+  de `events`. No hay un proceso automático de limpieza ni copias automáticas.
 - El límite de 500 objetos es una ayuda de la interfaz, no una cuota de seguridad
   garantizada por las reglas. Las reglas sí validan cantidades, monedas, HP, roles
   e identidades. Spark no aporta un rate limiter personalizado ni cron jobs.
+
+### Copias de seguridad
+
+**Descargar una copia** baja un archivo con la campaña entera, desde sus opciones, o con
+un personaje, desde las suyas. **Cargar una copia** muestra qué trae antes de tocar nada.
+
+- La copia de la campaña la hace el DM: personajes con inventario, monedas y contadores,
+  plantillas y las notas que él puede leer. Las notas personales de los jugadores no van.
+- Cargar un personaje reemplaza el que haya; quien lo juega tiene que estar en la campaña
+  y el personaje, fuera de combate. Plantillas y notas se suman sin repetir las iguales.
+- La copia de un solo personaje no dice qué son los objetos sin identificar.
+- El archivo se revisa entero antes de guardar: uno cortado o ajeno se rechaza.
+- No incluye combates, bitácora ni invitaciones.
 
 ## Cuotas gratuitas
 

@@ -31,7 +31,7 @@
   const count = (amount: number, one: string, many: string) => `${amount} ${amount === 1 ? one : many}`;
   let picked = $derived(campaign?.characters.filter((copy) => chosen[copy.userId]) ?? []);
   let hasWork = $derived(picked.length > 0 || (templates && !!campaign?.templates.length) || (notes && !!campaign?.notes.length));
-  let when = $derived(createdAt ? new Date(createdAt).toLocaleString('es-AR', { dateStyle: 'long', timeStyle: 'short' }) : '');
+  let when = $derived(createdAt ? new Date(createdAt).toLocaleString('es-AR', { dateStyle: 'long', timeStyle: 'short', hour12: false }) : '');
 
   async function choose(event: Event) {
     const input = event.currentTarget as HTMLInputElement;
