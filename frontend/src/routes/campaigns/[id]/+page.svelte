@@ -293,7 +293,7 @@ function getInviteURL(code: string | null | undefined): string {
           <li class="flex items-center gap-3 border-t border-ink/20 py-3">
             {@render person(player.userPhoto, player.userName, `Juega desde el ${formatDate(player.joinedAt)}`)}
             {#if isDM}
-              <Menu label={`Opciones de ${player.userName}`}><button type="button" class="danger" onclick={() => handleRemovePlayer(player.userId, player.userName)}><Icon name="exit" />Quitar de la campaña</button></Menu>
+              <Menu label={`Opciones de ${player.userName}`}><a href={`/campaigns/${campaignId}/notes?para=${player.userId}`}><Icon name="quill" />Mandar una nota</a><button type="button" class="danger" onclick={() => handleRemovePlayer(player.userId, player.userName)}><Icon name="exit" />Quitar de la campaña</button></Menu>
             {/if}
           </li>
         {/each}

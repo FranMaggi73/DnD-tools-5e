@@ -1,4 +1,5 @@
 import {readResources,resourceApi,writeResources} from './resources';
+import { deleteItems } from './sparkInventory';
 import {followLevel,suggestedPools} from '$lib/rules/classResources';
 import {
   arrayRemove, arrayUnion, collection, deleteDoc, deleteField, doc, getDoc, getDocs, query,
@@ -193,11 +194,7 @@ export const sparkApi = {
       tx.update(ref, { deleting: true, skills: deleteField(), skillRanks: encodeSkills(character.skills), rules: encodeSheetRules(character.rules) });
     });
     const items = await getDocs(query(collection(db, 'inventory_items'), where('characterId', '==', id)));
-    for (let offset = 0; offset < items.size; offset += 400) {
-      const batch = writeBatch(db);
-      items.docs.slice(offset, offset + 400).forEach(item => batch.delete(item.ref));
-      await batch.commit();
-    }
+    await deleteItems(items.docs);
     const batch = writeBatch(db);
     batch.delete(doc(db, 'currencies', id));
     batch.delete(doc(db, 'character_resources', id));
@@ -213,18 +210,19 @@ export const sparkApi = {
   ...spellcastingApi,
   ...characterStateApi,
 
-  async createNote(campaignId: string, data: Pick<Note, 'title' | 'content' | 'isShared' | 'category' | 'tags'>) {
+  async createNote(campaignId: string, data: Pick<Note, 'title' | 'content' | 'isShared' | 'category' | 'tags' | 'recipientId' | 'recipientName'>) {
     const ref = doc(collection(db, 'notes'));
     await setDoc(ref, { ...data, id: ref.id, campaignId, authorId: currentUser().uid,
       authorName: currentUser().displayName || 'Aventurero', createdAt: now(), updatedAt: now() });
     return read<Note>('notes', ref.id);
   },
   async getCampaignNotes(id: string) {
-    const [personal, shared] = await Promise.all([
+    const [personal, shared, received] = await Promise.all([
       list<Note>('notes', where('campaignId', '==', id), where('authorId', '==', currentUser().uid)),
-      list<Note>('notes', where('campaignId', '==', id), where('isShared', '==', true))
+      list<Note>('notes', where('campaignId', '==', id), where('isShared', '==', true)),
+      list<Note>('notes', where('campaignId', '==', id), where('recipientId', '==', currentUser().uid))
     ]);
-    return [...new Map([...personal, ...shared].map(note => [note.id, note])).values()];
+    return [...new Map([...personal, ...shared, ...received].map(note => [note.id, note])).values()];
   },
   getNote: (id: string) => read<Note>('notes', id),
   async updateNote(id: string, data: Partial<Pick<Note, 'title' | 'content' | 'isShared' | 'category' | 'tags'>>) {

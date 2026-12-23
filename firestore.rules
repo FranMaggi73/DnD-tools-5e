@@ -344,14 +344,17 @@ service cloud.firestore {
    allow delete: if (exists(/databases/$(database)/documents/combat_public/$(id)) && encounterDM(resource.data.encounterId)) || encounterDM(exists(/databases/$(database)/documents/combatants/$(id)) ? get(/databases/$(database)/documents/combatants/$(id)).data.encounterId : getAfter(/databases/$(database)/documents/combatants/$(id)).data.encounterId);
   }
   function validNote(d) {
-   return d.keys().hasOnly(['id', 'campaignId', 'authorId', 'authorName', 'title', 'content', 'isShared', 'category', 'tags', 'createdAt', 'updatedAt']) &&
+   return d.keys().hasOnly(['id', 'campaignId', 'authorId', 'authorName', 'title', 'content', 'isShared', 'category', 'tags', 'createdAt', 'updatedAt', 'recipientId', 'recipientName']) &&
+    text(d.get('recipientId',''),0,128) && text(d.get('recipientName',''),0,200) && (d.get('recipientId','') == '' || d.isShared == false) &&
     text(d.title, 1, 200) && text(d.content, 0, 10000) && text(d.authorName, 1, 200) && d.isShared is bool &&
     d.category in ['session', 'npc', 'location', 'plot', 'other'] && d.tags is list && d.tags.size() <= 10 && d.createdAt is timestamp && d.updatedAt is timestamp;
   }
   match /notes/{id} {
-   allow read: if member(resource.data.campaignId) && (resource.data.authorId == request.auth.uid || resource.data.isShared == true);
+   allow read: if member(resource.data.campaignId) && (resource.data.authorId == request.auth.uid || resource.data.isShared == true || resource.data.recipientId == request.auth.uid);
    allow create: if member(request.resource.data.campaignId) && request.resource.data.id == id && request.resource.data.authorId == request.auth.uid &&
-    validNote(request.resource.data) && (request.resource.data.isShared == false || dm(request.resource.data.campaignId));
+    validNote(request.resource.data) && (request.resource.data.isShared == false || dm(request.resource.data.campaignId)) &&
+    // Solo el DM le escribe a un jugador, y tiene que ser uno de esta mesa.
+    (request.resource.data.get('recipientId','') == '' || (dm(request.resource.data.campaignId) && request.resource.data.recipientId in get(eventPath(request.resource.data.campaignId)).data.playerIds));
    allow update: if member(resource.data.campaignId) && resource.data.authorId == request.auth.uid && validNote(request.resource.data) &&
     request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'content', 'isShared', 'category', 'tags', 'updatedAt']) &&
     (request.resource.data.isShared == false || dm(resource.data.campaignId));
@@ -408,7 +411,7 @@ service cloud.firestore {
     a.get('ability','strength') in ['strength','dexterity','constitution','intelligence','wisdom','charisma'];
   }
   function validItem(d) {
-   return d.keys().hasOnly(['id', 'characterId', 'campaignId', 'name', 'type', 'description', 'quantity', 'value', 'weaponData', 'armorData', 'open5eSlug', 'rarity', 'createdAt', 'updatedAt', 'isMagical', 'requiresAttunement', 'attuned', 'equipped', 'attack']) &&
+   return d.keys().hasOnly(['id', 'characterId', 'campaignId', 'name', 'type', 'description', 'quantity', 'value', 'weaponData', 'armorData', 'open5eSlug', 'rarity', 'createdAt', 'updatedAt', 'isMagical', 'requiresAttunement', 'attuned', 'equipped', 'attack', 'unidentified']) && d.get('unidentified',false) is bool &&
     text(d.name, 1, 100) && text(d.get('description', ''), 0, 1000) && d.type in ['weapon', 'armor', 'shield', 'tool', 'consumable', 'treasure', 'other'] &&
     integer(d.quantity, 1, 999) && d.value is number && d.value >= 0 && d.value <= 999999 &&
     d.get('isMagical',false) is bool && d.get('requiresAttunement',false) is bool && (d.get('isMagical',false) || !d.get('requiresAttunement',false)) &&
@@ -419,12 +422,30 @@ service cloud.firestore {
     d.campaignId == get(/databases/$(database)/documents/characters/$(d.characterId)).data.campaignId &&
     getAfter(/databases/$(database)/documents/characters/$(d.characterId)).data.get('deleting', false) == false && d.createdAt is timestamp && d.updatedAt is timestamp;
   }
+  // Al identificar un objeto, el DM le pone lo que tenía reservado.
+  function identified(b, d) {
+   return dm(b.campaignId) && b.get('unidentified',false) == true && d.get('unidentified',false) == false &&
+    d.diff(b).affectedKeys().hasOnly(['name', 'type', 'description', 'value', 'weaponData', 'armorData', 'open5eSlug', 'rarity', 'isMagical', 'requiresAttunement', 'attuned', 'equipped', 'attack', 'unidentified', 'updatedAt']);
+  }
+  // Lo que es de verdad un objeto sin identificar. Solo lo lee el DM.
+  match /item_secrets/{id} {
+   allow get: if signed() && (!exists(/databases/$(database)/documents/item_secrets/$(id)) || dm(resource.data.campaignId));
+   allow list: if dm(resource.data.campaignId);
+   allow create: if dm(request.resource.data.campaignId) && request.resource.data.id == id &&
+    request.resource.data.keys().hasOnly(['id', 'characterId', 'campaignId', 'itemJson', 'createdAt']) && text(request.resource.data.itemJson, 2, 8000) &&
+    request.resource.data.campaignId == get(/databases/$(database)/documents/characters/$(request.resource.data.characterId)).data.campaignId && request.resource.data.createdAt is timestamp;
+   // Quien tira el objeto se lleva también su secreto.
+   allow delete: if signed() && (!exists(/databases/$(database)/documents/item_secrets/$(id)) || dm(resource.data.campaignId) ||
+    (owner(resource.data.characterId) && !existsAfter(/databases/$(database)/documents/inventory_items/$(id))));
+  }
   match /inventory_items/{id} {
    allow get: if signed() && (!exists(/databases/$(database)/documents/inventory_items/$(id)) || owner(resource.data.characterId));
    allow list: if owner(resource.data.characterId);
-   allow create: if owner(request.resource.data.characterId) && request.resource.data.id == id && validItem(request.resource.data);
+   allow create: if owner(request.resource.data.characterId) && request.resource.data.id == id && validItem(request.resource.data) &&
+    (request.resource.data.get('unidentified',false) == false || dm(request.resource.data.campaignId));
    allow update: if owner(resource.data.characterId) && validItem(request.resource.data) &&
-    request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'description', 'quantity', 'value', 'weaponData', 'armorData', 'attuned', 'equipped', 'attack', 'updatedAt']);
+    (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'description', 'quantity', 'value', 'weaponData', 'armorData', 'attuned', 'equipped', 'attack', 'updatedAt']) ||
+     identified(resource.data, request.resource.data));
    allow delete: if owner(resource.data.characterId);
   }
   match /currencies/{id} {

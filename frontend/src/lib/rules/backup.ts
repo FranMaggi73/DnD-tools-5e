@@ -13,17 +13,22 @@ const BACKUP_VERSION = 1;
 /** Con 500 objetos y la ficha más larga posible, un personaje no llega a 2 MB. */
 export const BACKUP_MAX_SIZE = 40_000_000;
 
-export type ItemCopy = Omit<InventoryItem, 'id' | 'characterId' | 'campaignId' | 'createdAt' | 'updatedAt'>;
+export type ItemCopy = Omit<InventoryItem, 'id' | 'characterId' | 'campaignId' | 'createdAt' | 'updatedAt'> & {
+  /** Qué es de verdad un objeto sin identificar. Va solo en la copia de la campaña, que descarga el DM. */
+  secret?: ItemCopy;
+};
 export interface CharacterCopy {
   userId: string;
   playerName: string;
   form: CharacterForm;
   health: { currentHp: number; temporaryHp: number; conditions: string[]; deathSaves: DeathSaves; rules: CharacterRules };
+  /** La copia trae también lo reservado de los objetos sin identificar. */
+  withSecrets?: boolean;
   items: ItemCopy[];
   currency: Currency;
   pools: ResourcePool[];
 }
-export type NoteCopy = Pick<Note, 'title' | 'content' | 'isShared' | 'category' | 'tags' | 'createdAt' | 'updatedAt'>;
+export type NoteCopy = Pick<Note, 'title' | 'content' | 'isShared' | 'recipientId' | 'recipientName' | 'category' | 'tags' | 'createdAt' | 'updatedAt'>;
 export interface TemplateCopy { name: string; creatures: CreatureSpec[] }
 export interface CampaignCopy {
   name: string;
@@ -79,7 +84,7 @@ function readArmor(value: unknown): ArmorData | undefined {
     ...(typeof value.stealthDisadvantage === 'boolean' ? { stealthDisadvantage: value.stealthDisadvantage } : {})
   };
 }
-function readItem(value: unknown): ItemCopy {
+function readItem(value: unknown, nested = false): ItemCopy {
   if (!isMap(value) || !text(value.name, 100).trim()) throw new Error('El archivo tiene un objeto sin nombre.');
   const name = text(value.name, 100).trim();
   try {
@@ -89,7 +94,9 @@ function readItem(value: unknown): ItemCopy {
     const armorData = ['armor', 'shield'].includes(type) ? readArmor(value.armorData) : undefined;
     const requiresAttunement = isMagical && value.requiresAttunement === true;
     const attunable = requiresAttunement || !!weaponData?.requiresAttunement || !!armorData?.requiresAttunement;
+    const secret = !nested && value.unidentified === true && isMap(value.secret) ? readItem(value.secret, true) : undefined;
     return {
+      ...(!nested && value.unidentified === true ? { unidentified: true } : {}), ...(secret ? { secret } : {}),
       name, type, description: text(value.description, 1000), quantity: whole(value.quantity, 1, 999, 1),
       value: typeof value.value === 'number' && value.value >= 0 ? Math.min(999999, value.value) : 0,
       ...(weaponData ? { weaponData } : {}), ...(armorData ? { armorData } : {}),
@@ -139,14 +146,17 @@ function readCharacter(value: unknown): CharacterCopy {
       build: normalizeBuild(form.build)
     },
     health: { currentHp: state.currentHp, temporaryHp: state.temporaryHp, conditions: state.conditions, deathSaves: state.deathSaves, rules: state.rules },
-    items: list(value.items, 500).map(readItem),
+    ...(value.withSecrets === true ? { withSecrets: true } : {}),
+    items: list(value.items, 500).map((item) => readItem(item)),
     currency: { copper: coins('copper'), silver: coins('silver'), gold: coins('gold'), platinum: coins('platinum') },
     pools: resourcePools(value.pools)
   };
 }
 function readNote(value: unknown): NoteCopy[] {
   if (!isMap(value) || !text(value.title, 200).trim()) return [];
+  const recipientId = value.isShared === true ? '' : text(value.recipientId, 128);
   return [{
+    ...(recipientId ? { recipientId, recipientName: text(value.recipientName, 200) } : {}),
     title: text(value.title, 200), content: text(value.content, 10000), isShared: value.isShared === true,
     category: ['session', 'npc', 'location', 'plot', 'other'].includes(value.category) ? value.category : 'other',
     tags: list(value.tags, 10).filter((tag): tag is string => typeof tag === 'string').map((tag) => tag.slice(0, 50)),

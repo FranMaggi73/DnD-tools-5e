@@ -1,5 +1,6 @@
 <script lang="ts">
   import { page } from '$app/stores';
+  import { privateNotes } from '$lib/stores/privateNotes.svelte';
   import Icon from './Icon.svelte';
   interface Props {
     campaignId: string;
@@ -22,7 +23,7 @@
 <nav class={placement} aria-label="Secciones de la campaña">
   {#each SECTIONS as { path, label, icon }}
     <a href={base + path} aria-current={current === base + path ? 'page' : undefined}>
-      <Icon name={icon} />{label}
+      <span class="mark"><Icon name={icon} />{#if path === '/notes' && privateNotes.unread}<span class="dot"></span>{/if}</span>{label}{#if path === '/notes' && privateNotes.unread}<span class="sr-only">, {privateNotes.unread === 1 ? 'una nota nueva para vos' : `${privateNotes.unread} notas nuevas para vos`}</span>{/if}
     </a>
   {/each}
 </nav>
@@ -31,6 +32,9 @@
   nav { display: flex; font-family: 'Alegreya Sans', sans-serif; }
   a { color: var(--parchment); font-weight: 500; text-decoration: none; }
   a:focus-visible { outline: 2px solid #f5e9d0; outline-offset: -2px; }
+
+  .mark { position: relative; display: inline-flex; }
+  .dot { position: absolute; top: -0.2rem; right: -0.3rem; width: 0.7rem; height: 0.7rem; border: 2px solid var(--leather); border-radius: 999px; background: #e8533f; }
 
   .header { gap: 0.25rem; }
   .header a {

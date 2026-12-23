@@ -1,10 +1,12 @@
 <script lang="ts">
   import { onMount, onDestroy } from 'svelte';
   import { page } from '$app/stores';
+  import { replaceState } from '$app/navigation';
   import { userStore } from '$lib/stores/authStore';
   import { api } from '$lib/api/api';
   import { headerTitle } from '$lib/stores/uiStore';
-  import type { Campaign, Note } from '$lib/types';
+  import { privateNotes } from '$lib/stores/privateNotes.svelte';
+  import type { Campaign, CampaignMember, Note } from '$lib/types';
   // Firestore real-time
   import { getFirestore, collection, query, where, onSnapshot } from 'firebase/firestore';
   import { app } from '$lib/firebase';
@@ -45,7 +47,13 @@
   }
 
   let campaign = $state<Campaign | null>(null);
-  let notes = $state<Note[]>([]);
+  let ownNotes = $state<Note[]>([]);
+  // Las que el DM le mandó a esta persona llegan aparte, con el aviso del menú.
+  let notes = $derived([...new Map([...ownNotes, ...privateNotes.list].map((note) => [note.id, note])).values()].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)));
+  const seenBefore = privateNotes.seen;
+  const isNew = (note: Note) => note.recipientId === $userStore?.uid && note.updatedAt > seenBefore;
+  $effect(() => privateNotes.markSeen());
+  let players = $state<CampaignMember[]>([]);
   let loading = $state(true);
   let error = $state('');
 
@@ -70,6 +78,8 @@
   });
 
   let tagInput = $state('');
+  /** Quién la ve: 'me', 'all' o el id de un jugador. */
+  let audience = $state('me');
 
   // Firestore listener
   let notesUnsubscribe: (() => void) | null = null;
@@ -88,6 +98,19 @@
   onMount(async () => {
     await loadCampaign();
     setupNotesListener();
+    if (!isDM) return;
+    try {
+      players = (await api.getCampaignMembers(campaignId)).players;
+    } catch (cause) {
+      error = cause instanceof Error ? cause.message : 'No se pudo cargar la lista de jugadores.';
+    }
+    // «Mandar una nota» desde la lista de la mesa abre el formulario con el jugador elegido.
+    const target = $page.url.searchParams.get('para');
+    if (target && players.some((player) => player.userId === target)) {
+      openCreateModal();
+      audience = target;
+      replaceState($page.url.pathname, {});
+    }
   });
 
   onDestroy(() => {
@@ -146,7 +169,7 @@
         },
         (err) => {
           console.error('Error en listener de notas personales:', err);
-          notes = [];
+          ownNotes = [];
           error = err.message;
           loading = false;
         }
@@ -170,7 +193,7 @@
         },
         (err) => {
           console.error('Error en listener de notas compartidas:', err);
-          notes = [];
+          ownNotes = [];
           error = err.message;
           loading = false;
         }
@@ -178,15 +201,7 @@
       
       function combineNotes() {
         if (loadedPersonal && loadedShared) {
-          const allNotes = [...personalNotes, ...sharedNotes];
-          const uniqueNotes = Array.from(
-            new Map(allNotes.map(note => [note.id, note])).values()
-          );
-          
-          notes = uniqueNotes.sort((a, b) => 
-            new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
-          );
-          
+          ownNotes = [...personalNotes, ...sharedNotes];
           loading = false;
         }
       }
@@ -218,10 +233,12 @@
       category: note.category,
       tags: [...note.tags],
     };
+    audience = note.isShared ? 'all' : 'me';
     showEditModal = true;
   }
 
   function resetForm() {
+    audience = 'me';
     form = {
       title: '',
       content: '',
@@ -289,8 +306,10 @@
     saving = true;
     error = '';
     try {
-      if (editingNote) await api.updateNote(editingNote.id, form);
-      else await api.createNote(campaignId, form);
+      const recipient = players.find((player) => player.userId === audience);
+      const data = { ...form, isShared: audience === 'all' };
+      if (editingNote) await api.updateNote(editingNote.id, data);
+      else await api.createNote(campaignId, { ...data, ...(recipient ? { recipientId: recipient.userId, recipientName: recipient.userName } : {}) });
       closeForm();
     } catch (err: any) {
       error = err.message;
@@ -339,6 +358,7 @@
                    !validationErrors.tags && form.title.trim());
   let campaignId = $derived($page.params.id || '');
   let isDM = $derived(campaign && $userStore && campaign.dmId === $userStore.uid);
+  const audienceText = (note: Note) => (note.recipientId ? (note.recipientId === $userStore?.uid ? 'Solo para vos' : `Solo para ${note.recipientName}`) : note.isShared ? 'Compartida con los jugadores' : 'Privada, solo la ves vos');
   // Filtrado reactivo
   let filteredNotes = $derived(
     notes.filter(note => {
@@ -355,7 +375,8 @@
       if (filterCategory !== 'all' && note.category !== filterCategory) return false;
 
       // Compartido
-      if (filterShared === 'personal' && note.isShared) return false;
+      if (filterShared === 'personal' && (note.isShared || note.recipientId)) return false;
+      if (filterShared === 'direct' && !note.recipientId) return false;
       if (filterShared === 'shared' && !note.isShared) return false;
 
       return true;
@@ -364,7 +385,7 @@
 </script>
 
 {#snippet noteInfo(note: Note)}
-  <span class="text-ink-soft">{categoryOf(note.category).label}, {formatDate(note.updatedAt)}{note.authorId === $userStore?.uid ? '' : `, de ${note.authorName}`}</span>
+  <span class="text-ink-soft">{audienceText(note) && note.recipientId ? `${audienceText(note)}. ` : ''}{categoryOf(note.category).label}, {formatDate(note.updatedAt)}{note.authorId === $userStore?.uid ? '' : `, de ${note.authorName}`}</span>
 {/snippet}
 
 <div class="mx-auto max-w-5xl p-3 sm:p-6">
@@ -380,14 +401,14 @@
     <div class="parchment-sheet mx-auto max-w-xl p-6 text-center sm:p-10">
       <Icon name="quill" class="mx-auto mb-3 text-5xl" />
       <h2 class="mb-2 text-2xl">Todavía no hay notas</h2>
-      <p>{isDM ? 'Son privadas hasta que elijas compartirlas con los jugadores.' : 'Las tuyas son privadas. Acá también vas a ver las que comparta el DM.'}</p>
+      <p>{isDM ? 'Son privadas hasta que elijas compartirlas con los jugadores.' : 'Las tuyas son privadas. Acá también vas a ver las que comparta el DM y las que te mande solo a vos.'}</p>
     </div>
   {:else}
     <div class="parchment-sheet">
       <div class="flex flex-wrap gap-2 p-3 sm:p-4">
         <input type="search" bind:value={searchQuery} aria-label="Buscar notas" placeholder="Buscar notas…" class="input flex-[2] min-w-48" />
         <select bind:value={filterCategory} aria-label="Categoría" class="select flex-1 min-w-32"><option value="all">Todas las categorías</option>{#each categories as category}<option value={category.value}>{category.label}</option>{/each}</select>
-        <select bind:value={filterShared} aria-label="Quién las ve" class="select flex-1 min-w-32"><option value="all">Privadas y compartidas</option><option value="personal">Privadas</option><option value="shared">Compartidas</option></select>
+        <select bind:value={filterShared} aria-label="Quién las ve" class="select flex-1 min-w-32"><option value="all">Privadas y compartidas</option><option value="personal">Privadas</option><option value="shared">Compartidas</option><option value="direct">{isDM ? 'Para un jugador' : 'Solo para vos'}</option></select>
       </div>
       <ul class="px-1 pb-1 sm:px-2 sm:pb-2">
         {#each filteredNotes as note (note.id)}
@@ -395,7 +416,7 @@
             <button type="button" class="row-button flex min-w-0 flex-1 gap-3" onclick={() => (readingNote = note)}>
               <Icon name={categoryOf(note.category).icon} class="mt-0.5 text-xl" />
               <span class="min-w-0 flex-1">
-                <strong class="text-lg leading-tight break-words">{note.title}</strong>{#if note.isShared} <span class="badge ml-1 align-text-bottom">Compartida</span>{/if}
+                <strong class="text-lg leading-tight break-words">{note.title}</strong>{#if note.isShared} <span class="badge ml-1 align-text-bottom">Compartida</span>{/if}{#if isNew(note)} <span class="badge ml-1 align-text-bottom">Nueva</span>{/if}
                 {#if note.content}<span class="line-clamp-2 break-words">{note.content}</span>{/if}
                 <span class="block">{@render noteInfo(note)}{#if note.tags?.length}<span class="text-ink-soft">. {note.tags.map((tag) => `#${tag}`).join(' ')}</span>{/if}</span>
               </span>
@@ -415,7 +436,7 @@
 </div>
 
 {#if readingNote}
-  <Dialog title={readingNote.title} subtitle={readingNote.isShared ? 'Compartida con los jugadores' : 'Privada, solo la ves vos'} closeOnBackdrop onClose={() => (readingNote = null)}>
+  <Dialog title={readingNote.title} subtitle={audienceText(readingNote)} closeOnBackdrop onClose={() => (readingNote = null)}>
     <p class="whitespace-pre-wrap break-words leading-relaxed">{readingNote.content || 'Sin contenido.'}</p>
     {#if readingNote.tags?.length}<p class="mt-4 text-ink-soft">{readingNote.tags.map((tag) => `#${tag}`).join(' ')}</p>{/if}
     <p class="mt-4">{@render noteInfo(readingNote)}</p>
@@ -455,7 +476,8 @@
         {/if}
       </div>
       {#if isDM}
-        <label class="flex items-start gap-2.5"><input type="checkbox" bind:checked={form.isShared} class="checkbox mt-0.5" /><span>Compartir con los jugadores<span class="block text-ink-soft">Si no la marcás, solo la ves vos.</span></span></label>
+        {#if editingNote?.recipientId}<p class="text-ink-soft">{audienceText(editingNote)}. Al guardar le vuelve a aparecer como nueva.</p>
+        {:else}<label class="field">Quién la ve<select class="select" bind:value={audience}><option value="me">Solo yo</option><option value="all">Todos los jugadores</option>{#if !editingNote}{#each players as player (player.userId)}<option value={player.userId}>Solo {player.userName}</option>{/each}{/if}</select></label>{/if}
       {/if}
     </div>
     {#snippet footer()}

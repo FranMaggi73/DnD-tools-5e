@@ -14,6 +14,8 @@ export interface InventoryItem {
   equipped?: boolean;
   /** Cambios de la persona sobre cómo ataca con el arma. Lo que falta sale de las reglas. */
   attack?: { ability?: import('$lib/types').AbilityKey; trained?: boolean };
+  /** El jugador todavía no sabe qué es. Lo real está aparte y solo lo lee el DM. */
+  unidentified?: boolean;
   id: string;
   characterId: string;
   campaignId: string;

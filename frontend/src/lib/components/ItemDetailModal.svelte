@@ -41,7 +41,7 @@
 {#if isOpen && item}
   {const weapon = $derived(item.weaponData)}
   {const armor = $derived(item.armorData)}
-  <Dialog title={item.name} subtitle={[itemType(item.type).one, item.rarity && rarityLabel(item.rarity).toLowerCase(), isMagicalItem(item) && 'mágico', attunementText(item)].filter(Boolean).join(', ')} closeOnBackdrop {onClose}>
+  <Dialog title={item.name} subtitle={[itemType(item.type).one, item.unidentified && 'sin identificar', item.rarity && rarityLabel(item.rarity).toLowerCase(), isMagicalItem(item) && 'mágico', attunementText(item)].filter(Boolean).join(', ')} closeOnBackdrop {onClose}>
     <div class="space-y-4">
       <div class="figures">
         {#if weapon}

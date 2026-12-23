@@ -51,6 +51,7 @@ export const armorValue = (armor: NonNullable<InventoryItem['armorData']>) =>
 /** Lo que importa del objeto en un renglón. */
 export function itemSummary(item: InventoryItem) {
   return [
+    item.unidentified && 'sin identificar',
     item.weaponData && weaponDamage(item.weaponData),
     item.weaponData?.properties?.versatile && `${item.weaponData.properties.versatile} a dos manos`,
     item.armorData && `CA ${armorValue(item.armorData)}`,

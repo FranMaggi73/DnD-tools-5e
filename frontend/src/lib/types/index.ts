@@ -309,6 +309,9 @@ export interface Note {
   title: string;
   content: string;
   isShared: boolean;
+  /** Para una nota que el DM le manda a un solo jugador. */
+  recipientId?: string;
+  recipientName?: string;
   category: string;
   tags: string[];
   createdAt: string;

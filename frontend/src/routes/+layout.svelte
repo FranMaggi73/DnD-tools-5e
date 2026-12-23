@@ -5,6 +5,7 @@
   import { ensureProfile } from '$lib/api/spark';
   import { userStore, loadingStore } from '$lib/stores/authStore';
   import { headerTitle } from '$lib/stores/uiStore';
+  import { privateNotes } from '$lib/stores/privateNotes.svelte';
   import { goto } from '$app/navigation';
   import { page } from '$app/stores';
   import Sidebar from '$lib/components/Sidebar.svelte';
@@ -31,6 +32,10 @@
     if (isCampaign && campaignId) lastCampaignId = campaignId;
   });
   let navigationCampaignId = $derived(isCampaign ? campaignId : isSourcesPage ? $page.url.searchParams.get('campaign') || lastCampaignId : '');
+  // Lo que el DM le manda a un jugador se avisa en el menú, esté donde esté.
+  $effect(() => {
+    if (navigationCampaignId && $userStore) return privateNotes.watch(navigationCampaignId, $userStore.uid);
+  });
   let isLoginPage = $derived($page.url.pathname === '/login');
   let isRootPage = $derived($page.url.pathname === '/');
   let documentTitle = $derived(!$headerTitle || $headerTitle === 'Grimorio de Aventuras' ? 'Grimorio de Aventuras' : `${$headerTitle} · Grimorio de Aventuras`);

@@ -1,4 +1,4 @@
-import { collection, deleteDoc, doc, getDocs, query, runTransaction, Timestamp, where } from 'firebase/firestore';
+import { collection, doc, getDocs, query, runTransaction, Timestamp, where, writeBatch, type QueryDocumentSnapshot } from 'firebase/firestore';
 import { db } from '$lib/firebase';
 import { currentUser, fromDoc, list, ownedCharacter, read } from './firestore';
 import type { Currency, InventoryItem, InventoryResponse } from './inventory';
@@ -15,7 +15,37 @@ function stackIdentity(data: Partial<InventoryItem>): string {
   const stable = (value: any): any => Array.isArray(value) ? value.map(stable) : value && typeof value === 'object'
     ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)).map(([key, entry]) => [key, stable(entry)])) : value;
   return JSON.stringify(stable({ name: data.name?.trim(), type: data.type, description: data.description || '', value: data.value,
-    open5eSlug: data.open5eSlug || '', rarity: data.rarity || 'common', weaponData: data.weaponData || null, armorData: data.armorData || null }));
+    open5eSlug: data.open5eSlug || '', rarity: data.rarity || 'common', weaponData: data.weaponData || null, armorData: data.armorData || null,
+    ...(data.unidentified ? { unidentified: true } : {}) }));
+}
+/** Lo que se reserva de un objeto sin identificar: qué es, no cuántos hay ni quién lo lleva. */
+export type ItemSecret = Pick<InventoryItem, 'name' | 'type' | 'value'> & Partial<Pick<InventoryItem, 'description' | 'weaponData' | 'armorData' | 'open5eSlug' | 'rarity' | 'isMagical' | 'requiresAttunement'>>;
+const secretOf = ({ name, type, value, description, weaponData, armorData, open5eSlug, rarity, isMagical, requiresAttunement }: ItemSecret): ItemSecret =>
+  clean({ name, type, value, description, weaponData, armorData, open5eSlug, rarity, isMagical, requiresAttunement });
+export function readSecret(json: string): ItemSecret | null {
+  try { return JSON.parse(json); } catch { return null; }
+}
+export const secretDoc = (id: string, characterId: string, campaignId: string, item: ItemSecret) => ({ id, characterId, campaignId, itemJson: JSON.stringify(secretOf(item)), createdAt: Timestamp.now() });
+/** Lo que se nota al usarlo: el tipo de arma o de armadura, sin nada mágico. */
+export function disguise(item: ItemSecret, shown: { name: string; description: string }) {
+  const plain = <T extends { magicBonus?: number; isMagical?: boolean; requiresAttunement?: boolean }>(data: T) => ({ ...data, magicBonus: 0, isMagical: false, requiresAttunement: false });
+  return clean({ name: shown.name.trim(), description: shown.description.trim(), type: item.type, value: 0, unidentified: true,
+    weaponData: item.weaponData && plain(item.weaponData), armorData: item.armorData && plain(item.armorData) });
+}
+/** Los que esconden algo van de a pocos: borrar su secreto exige comprobar cada uno. */
+export async function deleteItems(items: QueryDocumentSnapshot[]) {
+  const hidden = items.filter(entry => entry.data().unidentified);
+  const common = items.filter(entry => !entry.data().unidentified);
+  const groups = [...Array.from({ length: Math.ceil(common.length / 400) }, (_, index) => common.slice(index * 400, (index + 1) * 400)),
+    ...Array.from({ length: Math.ceil(hidden.length / 8) }, (_, index) => hidden.slice(index * 8, (index + 1) * 8))];
+  for (const group of groups) {
+    const batch = writeBatch(db);
+    for (const entry of group) {
+      batch.delete(entry.ref);
+      if (entry.data().unidentified) batch.delete(doc(db, 'item_secrets', entry.id));
+    }
+    await batch.commit();
+  }
 }
 export const sparkInventory = {
   async getInventory(characterId: string): Promise<InventoryResponse> {
@@ -59,7 +89,7 @@ export const sparkInventory = {
         return;
       }
       if (existing) throw new Error('El objeto cambió. Volvé a intentarlo.');
-      const { id, campaignId, createdAt, updatedAt, characterId: ignored, attuned, equipped, ...fields } = data;
+      const { id, campaignId, createdAt, updatedAt, characterId: ignored, attuned, equipped, unidentified, ...fields } = data;
       tx.set(ref, { ...clean(fields), id: ref.id, characterId, campaignId: character.campaignId, createdAt: Timestamp.now(), updatedAt: Timestamp.now() });
     });
     return read<InventoryItem>('inventory_items', savedId);
@@ -70,12 +100,48 @@ export const sparkInventory = {
       const item = fromDoc<InventoryItem>(await tx.get(ref));
       if (data.quantity !== undefined && data.quantity <= 0) {
         tx.delete(ref);
+        if (item.unidentified) tx.delete(doc(db, 'item_secrets', id));
         return { ...item, quantity: 0 };
       }
       tx.update(ref, { ...clean(data), updatedAt: Timestamp.now() });
       return { ...item, ...data, updatedAt: new Date().toISOString() };
     });
     return result;
+  },
+  /** El DM entrega algo que el jugador todavía no sabe qué es. */
+  async createUnidentified(characterId: string, item: ItemSecret & Pick<InventoryItem, 'quantity'>, shown: { name: string; description: string }) {
+    currentUser();
+    if (!shown.name.trim()) throw new Error('Poné cómo lo ve el jugador.');
+    if (!Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 999) throw new Error('La cantidad debe ser un entero entre 1 y 999.');
+    if ((await getDocs(query(collection(db, 'inventory_items'), where('characterId', '==', characterId)))).size >= 500) throw new Error('El inventario alcanzó el límite de 500 objetos.');
+    const ref = doc(db, 'inventory_items', `${characterId}_${doc(collection(db, 'inventory_items')).id}`);
+    await runTransaction(db, async tx => {
+      const character = await ownedCharacter(tx, characterId);
+      if ((character as any).deleting) throw new Error('El personaje está siendo eliminado.');
+      tx.set(ref, { ...disguise(item, shown), id: ref.id, characterId, campaignId: character.campaignId, quantity: item.quantity, createdAt: Timestamp.now(), updatedAt: Timestamp.now() });
+      tx.set(doc(db, 'item_secrets', ref.id), secretDoc(ref.id, characterId, character.campaignId, item));
+      logActivity(tx, character.campaignId, `Entregó a ${character.name} «${shown.name.trim()}» sin identificar. Es ${item.name}.`, 'dm');
+    });
+    return read<InventoryItem>('inventory_items', ref.id);
+  },
+  /** El objeto pasa a ser lo que es. La cantidad y cómo lo usa el jugador se mantienen. */
+  async identifyItem(id: string) {
+    currentUser();
+    await runTransaction(db, async tx => {
+      const ref = doc(db, 'inventory_items', id);
+      const secretRef = doc(db, 'item_secrets', id);
+      const snapshot = await tx.get(ref);
+      const secret = await tx.get(secretRef);
+      const item = snapshot.data();
+      if (!item?.unidentified) throw new Error('Ese objeto ya está identificado.');
+      const character = await ownedCharacter(tx, item.characterId);
+      const real = secret.exists() ? readSecret(secret.data().itemJson) : null;
+      const { unidentified, ...rest } = item;
+      const { name, type, description, value, weaponData, armorData, equipped, attack, ...kept } = rest;
+      tx.set(ref, real ? { ...kept, ...real, ...(equipped && real.armorData ? { equipped } : {}), ...(attack && real.type === 'weapon' ? { attack } : {}), updatedAt: Timestamp.now() } : { ...rest, updatedAt: Timestamp.now() });
+      if (secret.exists()) tx.delete(secretRef);
+      logActivity(tx, character.campaignId, real ? `${character.name}: «${item.name}» resultó ser ${real.name}.` : `${character.name}: identificó «${item.name}».`);
+    });
   },
   /** Sintoniza o suelta un objeto. `release` es el que se suelta en el mismo paso, cuando ya no queda lugar. */
   async attuneItem(id: string, attuned: boolean, release = '') {
@@ -105,7 +171,12 @@ export const sparkInventory = {
   },
   async deleteItem(id: string) {
     currentUser();
-    await deleteDoc(doc(db, 'inventory_items', id));
+    await runTransaction(db, async tx => {
+      const ref = doc(db, 'inventory_items', id);
+      const snapshot = await tx.get(ref);
+      if (snapshot.data()?.unidentified) tx.delete(doc(db, 'item_secrets', id));
+      tx.delete(ref);
+    });
     return { message: 'Objeto eliminado' };
   },
   async updateCurrency(characterId: string, data: Partial<Currency>): Promise<Currency> {

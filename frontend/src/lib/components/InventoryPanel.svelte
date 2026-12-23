@@ -3,6 +3,8 @@
   import { inventoryApi, type InventoryItem, type InventoryResponse } from '$lib/api/inventory';
   import { formatGold, isAttuned, itemSummary, itemType, ITEM_TYPES, needsAttunement } from '$lib/utils/itemLabels';
   import { api } from '$lib/api/api';
+  import { readSecret, type ItemSecret } from '$lib/api/sparkInventory';
+  import { userStore } from '$lib/stores/authStore';
   import { attunementLimit, attunementTotal } from '$lib/rules/classes';
   import type { Character } from '$lib/types';
   import AddItemModal from './AddItemModal.svelte';
@@ -62,6 +64,15 @@
   // ===== NUEVO: Listeners =====
   let itemsUnsubscribe: (() => void) | null = null;
   let currencyUnsubscribe: (() => void) | null = null;
+  // Qué son de verdad los objetos sin identificar. Las reglas solo se lo dejan leer al DM.
+  let secrets = $state<Record<string, ItemSecret>>({});
+  let isDM = $derived(isOwner && !!$userStore && $userStore.uid !== character.userId);
+  $effect(() => {
+    if (!isDM) return;
+    return onSnapshot(query(collection(db, 'item_secrets'), where('campaignId', '==', character.campaignId), where('characterId', '==', characterId)),
+      (snapshot) => (secrets = Object.fromEntries(snapshot.docs.flatMap((entry) => { const secret = readSecret(entry.data().itemJson); return secret ? [[entry.id, secret]] : []; }))),
+      (cause) => (error = cause.message));
+  });
   const db = getFirestore(app);
 
   // Paginación
@@ -186,12 +197,13 @@
     }
   }
 
-  async function handleAddItem(item: Parameters<typeof inventoryApi.createItem>[1]) {
+  async function handleAddItem(item: Parameters<typeof inventoryApi.createItem>[1], shown?: { name: string; description: string }) {
     if (creatingItem) return;
     try {
       creatingItem = true;
       error = '';
-      await inventoryApi.createItem(characterId, item);
+      if (shown) await inventoryApi.createUnidentified(characterId, item, shown);
+      else await inventoryApi.createItem(characterId, item);
       showAddItemModal = false;
       // ✅ El listener actualizará automáticamente
     } catch (err: any) {
@@ -215,6 +227,19 @@
     } catch (err: any) {
       error = err.message || 'Error actualizando item';
       console.error('Error updating item:', err);
+    } finally {
+      processingItem = null;
+    }
+  }
+
+  async function identify(item: InventoryItem) {
+    if (processingItem) return;
+    try {
+      processingItem = item.id;
+      error = '';
+      await inventoryApi.identifyItem(item.id);
+    } catch (cause) {
+      error = cause instanceof Error ? cause.message : 'No se pudo identificar.';
     } finally {
       processingItem = null;
     }
@@ -487,9 +512,11 @@
             <button type="button" class="row-button flex-1 min-w-0" onclick={() => openDetailModal(item)}>
               <strong class="break-words">{item.quantity > 1 ? `${item.name} × ${item.quantity}` : item.name}</strong>
               <span class="block text-ink-soft">{itemSummary(item)}</span>
+              {#if secrets[item.id]}<span class="block">Solo lo ves vos: es {secrets[item.id].name}</span>{/if}
             </button>
             {#if isOwner}
               <Menu label={`Opciones de ${item.name}`}>
+                {#if isDM && item.unidentified}<button type="button" disabled={!!processingItem} onclick={() => identify(item)}><Icon name="eye" />Identificar</button>{/if}
                 <button type="button" disabled={!!processingItem} onclick={() => { error = ''; openEditModal(item); }}><Icon name="edit" />Modificar</button>
                 <button type="button" class="danger" disabled={!!processingItem} onclick={() => handleDeleteItem(item)}><Icon name="trash" />Eliminar</button>
               </Menu>
@@ -504,7 +531,7 @@
   </div>
 {/if}
 
-<AddItemModal isOpen={showAddItemModal} {characterId} busy={creatingItem} {error} onAdd={handleAddItem} onClose={() => (showAddItemModal = false)} />
+<AddItemModal isOpen={showAddItemModal} {characterId} canHide={isDM} busy={creatingItem} {error} onAdd={handleAddItem} onClose={() => (showAddItemModal = false)} />
 <ItemDetailModal isOpen={showDetailModal} item={selectedItem} onClose={() => { showDetailModal = false; selectedItem = null; }} />
 <EditItemModal isOpen={showEditModal} item={selectedItem} {isOwner} busy={processingItem !== null} {error} onUpdate={handleUpdateItem} onClose={() => { showEditModal = false; selectedItem = null; }} />
 

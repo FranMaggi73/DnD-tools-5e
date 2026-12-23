@@ -9,7 +9,7 @@ import { logActivity } from './activity';
 import { characterFields } from './characterFields';
 import { requireOutOfCombat } from './characterState';
 import { currentUser, encodeSkills, fromDoc, list, read, writePublicCharacter } from './firestore';
-import { sparkInventory } from './sparkInventory';
+import { deleteItems, readSecret, secretDoc, sparkInventory, type ItemSecret } from './sparkInventory';
 
 const now = () => Timestamp.now();
 
@@ -18,7 +18,7 @@ const now = () => Timestamp.now();
 function itemCopy({ id, characterId, campaignId, createdAt, updatedAt, ...item }: InventoryItem): ItemCopy {
   return item;
 }
-async function copyCharacter(character: Character, playerName: string): Promise<CharacterCopy> {
+async function copyCharacter(character: Character, playerName: string, secrets?: Map<string, ItemSecret>): Promise<CharacterCopy> {
   const [{ items, currency }, resources] = await Promise.all([sparkInventory.getInventory(character.id), getDoc(doc(db, 'character_resources', character.id))]);
   const { name, level, maxHp, armorClass, initiative, speed, abilityScores, savingThrows, skills, build, currentHp, temporaryHp, conditions, deathSaves, rules } = character;
   const saved = resources.data();
@@ -26,7 +26,8 @@ async function copyCharacter(character: Character, playerName: string): Promise<
     userId: character.userId, playerName,
     form: { name, class: character.class, level, maxHp, armorClass, initiative, speed, abilityScores, savingThrows, skills, build },
     health: { currentHp, temporaryHp, conditions, deathSaves, rules },
-    items: items.map(itemCopy), currency,
+    ...(secrets ? { withSecrets: true } : {}),
+    items: items.map((item) => ({ ...itemCopy(item), ...(secrets?.has(item.id) ? { secret: { ...secrets.get(item.id)!, quantity: item.quantity } } : {}) })), currency,
     pools: saved?.instanceId === (character.instanceId || '') ? resourcePools(saved?.poolsJson) : []
   };
 }
@@ -42,7 +43,7 @@ async function inBatches(operations: ((batch: WriteBatch) => void)[]) {
   }
 }
 const templateJson = (template: TemplateCopy) => JSON.stringify(templateCreatures(template.creatures.map((row) => ({ ...row, showStats: !row.hideStats }))).map((row) => ({ ...row, showStats: !row.hideStats })));
-const noteKey = (note: Pick<Note, 'title' | 'content' | 'category' | 'isShared'>) => JSON.stringify([note.title, note.content, note.category, note.isShared]);
+const noteKey = (note: Pick<Note, 'title' | 'content' | 'category' | 'isShared' | 'recipientId'>) => JSON.stringify([note.title, note.content, note.category, note.isShared, note.recipientId || '']);
 
 export interface RestoreChoice { characters: string[]; templates: boolean; notes: boolean }
 export interface RestoreReport { characters: string[]; templates: number; notes: number; failed: { name: string; reason: string }[] }
@@ -56,22 +57,24 @@ export const backupApi = {
 
   /** Todo lo que el DM puede leer. Las notas personales de los jugadores no están: tampoco las ve él. */
   async exportCampaign(id: string): Promise<Backup> {
-    const [campaign, characters, members, templates, own, shared] = await Promise.all([
+    const [campaign, characters, members, templates, own, shared, hidden] = await Promise.all([
       read<Campaign>('events', id),
       list<Character>('characters', where('campaignId', '==', id)),
       list<CampaignMember>('event_members', where('campaignId', '==', id)),
       list<{ name: string; creaturesJson: string }>('encounter_templates', where('campaignId', '==', id)),
       list<Note>('notes', where('campaignId', '==', id), where('authorId', '==', currentUser().uid)),
-      list<Note>('notes', where('campaignId', '==', id), where('isShared', '==', true))
+      list<Note>('notes', where('campaignId', '==', id), where('isShared', '==', true)),
+      list<{ id: string; itemJson: string }>('item_secrets', where('campaignId', '==', id))
     ]);
+    const secrets = new Map(hidden.flatMap(({ id: item, itemJson }) => { const secret = readSecret(itemJson); return secret ? [[item, secret] as const] : []; }));
     const notes = [...new Map([...own, ...shared].map((note) => [note.id, note])).values()];
     return {
       kind: 'campaign', createdAt: new Date().toISOString(),
       campaign: {
         name: campaign.name, openBestiary: campaign.openBestiary === true,
-        characters: await Promise.all(characters.map((character) => copyCharacter(character, members.find((member) => member.userId === character.userId)?.userName || ''))),
+        characters: await Promise.all(characters.map((character) => copyCharacter(character, members.find((member) => member.userId === character.userId)?.userName || '', secrets))),
         templates: templates.map(({ name, creaturesJson }) => ({ name, creatures: templateCreatures(creaturesJson) })),
-        notes: notes.map(({ title, content, isShared, category, tags, createdAt, updatedAt }): NoteCopy => ({ title, content, isShared, category, tags, createdAt, updatedAt }))
+        notes: notes.map(({ title, content, isShared, recipientId, recipientName, category, tags, createdAt, updatedAt }): NoteCopy => ({ title, content, isShared, ...(recipientId ? { recipientId, recipientName } : {}), category, tags, createdAt, updatedAt }))
       }
     };
   },
@@ -109,16 +112,23 @@ export const backupApi = {
         tx.set(doc(db, 'character_public', id), publicCharacter(summary));
       }
     });
+    // La copia de un solo personaje no dice qué son los objetos sin identificar. Los que hay se quedan, porque
+    // reemplazarlos borraría lo que reservó el DM; los que ya no están vuelven como objetos comunes.
+    const previous = before?.docs || [];
+    const kept = copy.withSecrets ? [] : previous.filter((entry) => entry.data().unidentified);
+    const items = copy.items.filter((item) => item.secret || !item.unidentified || !kept.some((entry) => entry.data().name === item.name && entry.data().type === item.type));
     // Los objetos nuevos van antes de quitar los anteriores: si se corta en el medio, sobra algo pero no se pierde nada.
     await inBatches([
       (batch) => batch.set(doc(db, 'character_resources', id), { characterId: id, campaignId, instanceId, poolsJson: encodePools(copy.pools), revision: revision + 1, updatedAt: serverTimestamp() }),
       (batch) => batch.set(doc(db, 'currencies', id), copy.currency),
-      ...copy.items.map((item) => (batch: WriteBatch) => {
+      ...items.map(({ secret, unidentified, ...item }) => (batch: WriteBatch) => {
         const target = doc(db, 'inventory_items', `${id}_${doc(collection(db, 'inventory_items')).id}`);
-        batch.set(target, { ...item, id: target.id, characterId: id, campaignId, createdAt: now(), updatedAt: now() });
-      }),
-      ...(before?.docs || []).map((entry) => (batch: WriteBatch) => { batch.delete(entry.ref); })
+        const hides = copy.withSecrets && secret;
+        batch.set(target, { ...item, ...(hides ? { unidentified: true } : {}), id: target.id, characterId: id, campaignId, createdAt: now(), updatedAt: now() });
+        if (hides) batch.set(doc(db, 'item_secrets', target.id), secretDoc(target.id, id, campaignId, secret));
+      })
     ]);
+    await deleteItems(previous.filter((entry) => !kept.includes(entry)));
     return read<Character>('characters', id);
   },
 
@@ -147,8 +157,11 @@ export const backupApi = {
     }
     if (choice.notes && copy.notes.length) {
       const user = currentUser();
+      const { playerIds } = await read<Campaign>('events', campaignId);
+      // Una nota para alguien que ya no está en la mesa vuelve como nota privada del DM.
+      const notes = copy.notes.map(({ recipientId, recipientName, ...note }): NoteCopy => ({ ...note, ...(recipientId && playerIds.includes(recipientId) ? { recipientId, recipientName } : {}) }));
       const saved = new Set((await list<Note>('notes', where('campaignId', '==', campaignId), where('authorId', '==', user.uid))).map(noteKey));
-      const fresh = copy.notes.filter((note) => !saved.has(noteKey(note)));
+      const fresh = notes.filter((note) => !saved.has(noteKey(note)));
       await inBatches(fresh.map((note) => (batch) => {
         const target = doc(collection(db, 'notes'));
         batch.set(target, { ...note, id: target.id, campaignId, authorId: user.uid, authorName: user.displayName || 'DM',

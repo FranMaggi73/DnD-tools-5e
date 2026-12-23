@@ -20,7 +20,9 @@
     characterId?: string;
     busy?: boolean;
     error?: string;
-    onAdd?: (item: Omit<InventoryItem, 'id' | 'characterId' | 'campaignId' | 'createdAt' | 'updatedAt'>) => void;
+    /** El DM puede entregarlo sin que el jugador sepa qué es. */
+    canHide?: boolean;
+    onAdd?: (item: Omit<InventoryItem, 'id' | 'characterId' | 'campaignId' | 'createdAt' | 'updatedAt'>, shown?: { name: string; description: string }) => void;
     onClose?: () => void;
   }
 
@@ -29,6 +31,7 @@
     characterId = '',
     busy = false,
     error = '',
+    canHide = false,
     onAdd,
     onClose
   }: Props = $props();
@@ -78,6 +81,8 @@
   // ✅ NUEVO: Estados de validación
   let loadError = $state('');
   let touched = $state(false);
+  let hidden = $state(false);
+  let shown = $state({ name: '', description: '' });
 
   function criteria(): Omit<LibrarySearch, 'kind'> {
     return {
@@ -197,6 +202,7 @@
   function itemError(): string {
     const result = validateCompleteItem(manualItem());
     if (!result.valid) return result.error || '';
+    if (hidden && canHide && !shown.name.trim()) return 'Poné cómo lo ve el jugador.';
     if (manualForm.quantity < 1 || manualForm.quantity > 999) return 'La cantidad debe estar entre 1 y 999.';
     if (manualForm.type === 'weapon') return validateWeaponForm(weaponForm);
     if (['armor', 'shield'].includes(manualForm.type)) return validateArmorForm(armorForm);
@@ -227,7 +233,7 @@
         : {}),
     };
 
-    onAdd?.(fullItemData);
+    onAdd?.(fullItemData, canHide && hidden ? { ...shown } : undefined);
   }
 
   function resetForm() {
@@ -261,6 +267,8 @@
     loading = false;
     loadError = '';
     touched = false;
+    hidden = false;
+    shown = { name: '', description: '' };
   }
   function handleClose() {
     if (busy) return;
@@ -350,6 +358,13 @@
         {#if manualForm.type === 'weapon'}<WeaponFields bind:form={weaponForm} disabled={busy} />{/if}
         {#if manualForm.type === 'armor' || manualForm.type === 'shield'}<ArmorFields bind:form={armorForm} disabled={busy} isShield={manualForm.type === 'shield'} />{/if}
         <label class="field">Descripción<textarea bind:value={manualForm.description} oninput={() => (touched = true)} rows="5" class="textarea"></textarea></label>
+        {#if canHide}
+          <label class="flex items-start gap-2.5"><input type="checkbox" bind:checked={hidden} class="checkbox mt-0.5" /><span>Entregarlo sin identificar<span class="block text-ink-soft">Lo de arriba queda reservado hasta que lo identifiques. Mientras tanto, sus bonos mágicos no se suman.</span></span></label>
+          {#if hidden}
+            <label class="field">Cómo lo ve el jugador<input type="text" class="input" maxlength="100" placeholder="Espada con runas" bind:value={shown.name} /></label>
+            <label class="field">Qué nota a simple vista<textarea rows="3" class="textarea" maxlength="1000" bind:value={shown.description}></textarea></label>
+          {/if}
+        {/if}
       {/if}
     </div>
     {#snippet footer()}
