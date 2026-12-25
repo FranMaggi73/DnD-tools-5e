@@ -1,5 +1,8 @@
 <script lang="ts">
   import { untrack } from 'svelte';
+  import { m } from '$lib/i18n';
+  import { catalogName, classText } from '$lib/api/catalogText';
+  import Rich from '$lib/i18n/Rich.svelte';
   import CharacterChoicesChecklist from './CharacterChoicesChecklist.svelte';
   import Dialog from './Dialog.svelte';
   import Icon from './Icon.svelte';
@@ -12,6 +15,7 @@
   import { normalizeBuild } from '$lib/rules/characterBuilder';
   import { averageHitPoints, classLevels, classTitle, jackOfAllTrades, spellSlots, type SpellSlots } from '$lib/rules/classes';
   import type { CharacterForm, Skill, AbilityKey } from '$lib/types';
+  import { ABILITY_NAMES, skillLabel } from '$lib/utils/sheetLabels';
   import { getAbilityModifier, formatModifier, getProficiencyBonus, DND_SKILLS } from '$lib/types';
   import { validateCharacterName, validateHP, validateArmorClass, validateLevel } from '$lib/utils/validation';
   import debounce from 'lodash/debounce';
@@ -75,7 +79,7 @@
   $effect.pre(() => {
     if (form.build?.class.name.trim()) form.class = classTitle(levels);
   });
-  const STEPS = ['Origen', 'Características', 'Combate', 'Competencias', 'Rasgos', 'Hechizos'];
+  const STEPS = ['origin', 'abilities', 'combat', 'training', 'traits', 'spells'] as const;
   const totalSteps = STEPS.length;
 
   let touched = $state({
@@ -229,23 +233,6 @@
     onClose?.();
   }
 
-  const abilityLabels: Record<AbilityKey, string> = {
-    strength: 'FUE',
-    dexterity: 'DES',
-    constitution: 'CON',
-    intelligence: 'INT',
-    wisdom: 'SAB',
-    charisma: 'CAR',
-  };
-
-  const abilityNames: Record<AbilityKey, string> = {
-    strength: 'Fuerza',
-    dexterity: 'Destreza',
-    constitution: 'Constitución',
-    intelligence: 'Inteligencia',
-    wisdom: 'Sabiduría',
-    charisma: 'Carisma',
-  };
   $effect.pre(() => {
     if (!form.build) form.build = normalizeBuild();
   });
@@ -281,16 +268,16 @@
     name: validateCharacterName(form.name).error || '',
     class:
       levels.some((entry) => entry.name.length < 2)
-        ? levels.length > 1 ? 'Elegí cada clase, o quitá la que no uses.' : 'La clase debe tener al menos 2 caracteres'
+        ? levels.length > 1 ? m.builder.form.classMissing : m.builder.form.classShort
         : levels.some((entry) => entry.name.length > 50)
-          ? 'La clase no puede tener más de 50 caracteres'
+          ? m.builder.form.classLong
           : new Set(levels.map((entry) => entry.name.toLowerCase())).size < levels.length
-            ? 'Hay una clase repetida: sumale los niveles a la que ya tenés.'
+            ? m.builder.form.classRepeated
             : '',
     level: validateLevel(form.level).error || '',
     maxHp: validateHP(form.maxHp).error || '',
     armorClass: validateArmorClass(form.armorClass).error || '',
-    speed: form.speed < 0 ? 'La velocidad no puede ser negativa' : form.speed > 120 ? 'La velocidad máxima es 120 pies' : '',
+    speed: form.speed < 0 ? m.builder.form.speedNegative : form.speed > 120 ? m.builder.form.speedMax : '',
   });
   // Aplicar validación debounced en cambios de ability scores
   $effect(() => {
@@ -333,29 +320,29 @@
 </script>
 
 {#if isOpen}
-  <Dialog title={isEdit ? 'Editar personaje' : 'Crear personaje'} size="lg" tall {busy} closeOnEscape={false} onClose={handleClose}>
+  <Dialog title={isEdit ? m.builder.form.edit : m.builder.form.create} size="lg" tall {busy} closeOnEscape={false} onClose={handleClose}>
     {#snippet top()}
       <!-- Al editar se puede ir directo a cualquier paso; al crear, se avanza en orden. -->
-      <ol class="steps" aria-label="Pasos">
+      <ol class="steps" aria-label={m.builder.form.steps}>
         {#each STEPS as step, i}
-          <li><button type="button" aria-current={currentStep === i + 1 ? 'step' : undefined} class:done={currentStep > i + 1} onclick={() => (currentStep = i + 1)} disabled={!isEdit && i + 1 > currentStep}><span>{i + 1}</span><b>{step}</b></button></li>
+          <li><button type="button" aria-current={currentStep === i + 1 ? 'step' : undefined} class:done={currentStep > i + 1} onclick={() => (currentStep = i + 1)} disabled={!isEdit && i + 1 > currentStep}><span>{i + 1}</span><b>{m.builder.form[step]}</b></button></li>
         {/each}
       </ol>
-      <p class="current-step">{STEPS[currentStep - 1]}</p>
+      <p class="current-step">{m.builder.form[STEPS[currentStep - 1]]}</p>
     {/snippet}
 
     {#if submitError}<p role="alert" class="notice mb-4">{submitError}</p>{/if}
     {#if currentStep === 1}
       <div class="space-y-4">
         <div class="grid grid-cols-[minmax(0,1fr)_6rem] gap-3">
-          <label class="field">Nombre
-            <input type="text" bind:value={form.name} placeholder="Ej: Gandalf el Gris" onblur={() => handleBlur('name')} class="input" aria-invalid={!!errors.name && touched.name} />
+          <label class="field">{m.builder.form.name}
+            <input type="text" bind:value={form.name} placeholder={m.builder.form.namePlaceholder} onblur={() => handleBlur('name')} class="input" aria-invalid={!!errors.name && touched.name} />
             {#if errors.name && touched.name}<span class="field-error">{errors.name}</span>{/if}
           </label>
           {#if levels.length > 1}
-            <p class="field">Nivel total<strong class="text-2xl leading-tight">{form.level}</strong></p>
+            <p class="field">{m.builder.form.totalLevel}<strong class="text-2xl leading-tight">{form.level}</strong></p>
           {:else}
-            <label class="field">Nivel
+            <label class="field">{m.builder.form.level}
               <input type="number" inputmode="numeric" min="1" max="20" bind:value={form.level} onblur={() => handleBlur('level')} class="input" aria-invalid={!!errors.level && touched.level} />
               {#if errors.level && touched.level}<span class="field-error">{errors.level}</span>{/if}
             </label>
@@ -364,17 +351,17 @@
         {#if isEdit && before}<LevelChanges {before} {form} />{/if}
         <CharacterOriginFields bind:form />
         {#if errors.class && (touched.class || levels.length > 1)}<p class="field-error" role="alert">{errors.class}</p>{/if}
-        <p class="text-ink-soft">Con el nivel {form.level}, el bono de competencia es +{proficiencyBonus}.</p>
+        <p class="text-ink-soft">{m.builder.form.proficiencyBonus(form.level, proficiencyBonus)}</p>
       </div>
     {:else if currentStep === 2}
       <AbilityScoreSetup bind:form />
       <div class="grid grid-cols-2 sm:grid-cols-3 gap-x-5 gap-y-4 mt-4">
         {#each abilityKeys as ability}
           {#if form.abilityScores[ability] !== undefined}
-            <label class="field">{abilityNames[ability]}
+            <label class="field">{ABILITY_NAMES[ability]}
               <span class="flex items-center gap-3">
                 <input type="number" inputmode="numeric" bind:value={form.abilityScores[ability]} min="1" max="30" class="input w-20 text-center font-bold" />
-                <strong class="text-2xl" title="Modificador">{formatModifier(getAbilityModifier(form.abilityScores[ability]))}</strong>
+                <strong class="text-2xl" title={m.builder.form.modifier}>{formatModifier(getAbilityModifier(form.abilityScores[ability]))}</strong>
               </span>
             </label>
           {/if}
@@ -383,53 +370,53 @@
     {:else if currentStep === 3}
       <div class="space-y-4">
         <div class="grid grid-cols-2 gap-3">
-          <label class="field">Vida máxima
+          <label class="field">{m.builder.form.maxHp}
             <input type="number" inputmode="numeric" min="1" max="999" bind:value={form.maxHp} oninput={(event) => (hpFrom = { value: event.currentTarget.valueAsNumber || 1, average: averageHp })} onblur={() => handleBlur('maxHp')} class="input" aria-invalid={!!errors.maxHp && touched.maxHp} />
             {#if errors.maxHp && touched.maxHp}<span class="field-error">{errors.maxHp}</span>{/if}
           </label>
-          <label class="field">Clase de armadura
+          <label class="field">{m.builder.form.armorClass}
             <input type="number" inputmode="numeric" min="1" max="30" bind:value={form.armorClass} onblur={() => handleBlur('armorClass')} class="input" aria-invalid={!!errors.armorClass && touched.armorClass} />
             {#if errors.armorClass && touched.armorClass}<span class="field-error">{errors.armorClass}</span>{/if}
           </label>
-          <label class="field">Bono extra de iniciativa
+          <label class="field">{m.builder.form.initiativeBonus}
             <input type="number" bind:value={form.initiativeBonus} min="-5" max="15" class="input" />
-            <small>Con la Destreza, queda en {formatModifier(form.initiative)}.</small>
+            <small>{m.builder.form.initiativeTotal(formatModifier(form.initiative))}</small>
           </label>
-          <label class="field">Velocidad en pies
+          <label class="field">{m.builder.form.speed}
             <input type="number" inputmode="numeric" min="0" max="120" step="5" bind:value={form.speed} onblur={() => handleBlur('speed')} class="input" />
-            <small>Lo habitual es 30.</small>
+            <small>{m.builder.form.speedHint}</small>
           </label>
         </div>
         {#if form.build}
           <div class="border-t border-ink/20 pt-4 space-y-3">
-            <h3 class="group-title">Cómo se calcula la vida</h3>
+            <h3 class="group-title">{m.builder.form.hpTitle}</h3>
             <div class="grid grid-cols-2 gap-3">
-              <label class="field">Dado de golpe{levels.length > 1 ? ` de ${levels[0].name}` : ''}<select aria-label="Dado de golpe" class="select" bind:value={form.build.hitDie}>{#each [6, 8, 10, 12] as die}<option value={die}>d{die}</option>{/each}</select></label>
-              {#each form.build.extraClasses as extra}<label class="field">Dado de golpe de {extra.class.name}<select class="select" bind:value={extra.hitDie}>{#each [6, 8, 10, 12] as die}<option value={die}>d{die}</option>{/each}</select></label>{/each}
-              <label class="field">Vida extra por nivel<input class="input" type="number" min="0" max="20" bind:value={() => form.build?.hpPerLevel ?? 0, (value) => { if (form.build) form.build.hpPerLevel = value || 0; }} /></label>
+              <label class="field">{levels.length > 1 ? m.builder.form.hitDieOf(classText(levels[0].name)) : m.builder.form.hitDie}<select aria-label={m.builder.form.hitDie} class="select" bind:value={form.build.hitDie}>{#each [6, 8, 10, 12] as die}<option value={die}>d{die}</option>{/each}</select></label>
+              {#each form.build.extraClasses as extra}<label class="field">{m.builder.form.hitDieOf(classText(extra.class.name))}<select class="select" bind:value={extra.hitDie}>{#each [6, 8, 10, 12] as die}<option value={die}>d{die}</option>{/each}</select></label>{/each}
+              <label class="field">{m.builder.form.hpPerLevel}<input class="input" type="number" min="0" max="20" bind:value={() => form.build?.hpPerLevel ?? 0, (value) => { if (form.build) form.build.hpPerLevel = value || 0; }} /></label>
             </div>
-            <p class="text-ink-soft">El primer nivel suma el dado completo y los siguientes, el promedio; siempre más Constitución. Con el promedio serían {averageHp}. Si escribís otro valor, se respeta el tuyo y al subir de nivel se le suma lo que corresponda.</p>
-            <button type="button" class="btn" onclick={calculateHp}>Usar el promedio</button>
+            <p class="text-ink-soft">{m.builder.form.hpHint(averageHp)}</p>
+            <button type="button" class="btn" onclick={calculateHp}>{m.builder.form.useAverage}</button>
           </div>
         {/if}
       </div>
     {:else if currentStep === 4}
       <CharacterTrainingFields bind:form />
-      <h3 class="group-title mt-5">Salvaciones</h3>
+      <h3 class="group-title mt-5">{m.builder.form.saves}</h3>
       <ul class="pick">
         {#each savingThrowKeys as ability}
-          <li><label><input type="checkbox" checked={form.savingThrows[ability]} onchange={() => toggleSavingThrow(ability)} class="checkbox" /><span class="flex-1">{abilityNames[ability]}</span><strong>{formatModifier(getSaveBonus(ability))}</strong></label></li>
+          <li><label><input type="checkbox" checked={form.savingThrows[ability]} onchange={() => toggleSavingThrow(ability)} class="checkbox" /><span class="flex-1">{ABILITY_NAMES[ability]}</span><strong>{formatModifier(getSaveBonus(ability))}</strong></label></li>
         {/each}
       </ul>
-      <h3 class="group-title mt-5">Habilidades</h3>
-      <p class="mb-1 text-ink-soft">Marcá las competencias. En las marcadas aparece «Pericia», que duplica el bono.</p>
+      <h3 class="group-title mt-5">{m.builder.form.skills}</h3>
+      <p class="mb-1 text-ink-soft">{m.builder.form.skillsHint}</p>
       <ul class="pick">
         {#each DND_SKILLS as skillDef}
           {#if skillMap[skillDef.name]}
             {@const skill = skillMap[skillDef.name]}
             <li>
-              <label><input type="checkbox" checked={skill.proficient || false} onchange={() => toggleSkillProficiency(skillDef.name)} class="checkbox" /><span class="flex-1">{skillDef.label}</span></label>
-              {#if skill.proficient}<button type="button" class="expertise" aria-pressed={!!skill.expertise} aria-label={`Pericia en ${skillDef.label}`} onclick={() => toggleSkillExpertise(skillDef.name)}>Pericia</button>{/if}
+              <label><input type="checkbox" checked={skill.proficient || false} onchange={() => toggleSkillProficiency(skillDef.name)} class="checkbox" /><span class="flex-1">{skillLabel(skillDef.name)}</span></label>
+              {#if skill.proficient}<button type="button" class="expertise" aria-pressed={!!skill.expertise} aria-label={m.builder.form.expertiseIn(skillLabel(skillDef.name))} onclick={() => toggleSkillExpertise(skillDef.name)}>{m.builder.form.expertise}</button>{/if}
               <strong>{formatModifier(getSkillBonus(skill))}</strong>
             </li>
           {/if}
@@ -439,17 +426,17 @@
       <CharacterChoicesChecklist bind:form />
       <CharacterBuildDetails bind:form />
     {:else if form.build}
-      <p class="mb-4"><strong>{form.name}</strong>, {form.class}, nivel {form.level}{#if form.build.species.name}, {form.build.species.name}{/if}. Vida {form.maxHp}, CA {form.armorClass}.</p>
+      <p class="mb-4"><Rich parts={form.build.species.name ? m.builder.form.summarySpecies(form.name, classText(form.class), form.level, catalogName('options', form.build.species.name, form.build.species.key), form.maxHp, form.armorClass) : m.builder.form.summary(form.name, classText(form.class), form.level, form.maxHp, form.armorClass)} /></p>
       <CharacterSpellbook bind:build={form.build} level={form.level} abilityScores={form.abilityScores} />
     {/if}
 
     {#snippet footer()}
-      <button type="button" onclick={prevStep} class="btn" disabled={currentStep === 1 || busy}><Icon name="left" />Anterior</button>
+      <button type="button" onclick={prevStep} class="btn" disabled={currentStep === 1 || busy}><Icon name="left" />{m.builder.form.previous}</button>
       {#if currentStep < totalSteps}
-        <button type="button" onclick={nextStep} class="btn {isEdit ? '' : 'btn-primary'}" disabled={!isStepValid || busy}>Siguiente<Icon name="right" /></button>
+        <button type="button" onclick={nextStep} class="btn {isEdit ? '' : 'btn-primary'}" disabled={!isStepValid || busy}>{m.builder.form.next}<Icon name="right" /></button>
       {/if}
       {#if isEdit || currentStep === totalSteps}
-        <button type="button" onclick={handleSubmit} class="btn btn-primary" disabled={!isStepValid || busy}>{busy ? 'Guardando…' : isEdit ? 'Guardar cambios' : 'Crear personaje'}</button>
+        <button type="button" onclick={handleSubmit} class="btn btn-primary" disabled={!isStepValid || busy}>{busy ? m.builder.form.saving : isEdit ? m.builder.form.save : m.builder.form.create}</button>
       {/if}
     {/snippet}
   </Dialog>

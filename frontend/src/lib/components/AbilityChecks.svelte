@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from '$lib/i18n';
   import type { Character } from '$lib/types';
   import { scoresOf } from '$lib/rules/forms';
   import Check from './Check.svelte';
@@ -16,7 +17,7 @@
 
 <table>
   <thead>
-    <tr><th scope="col"><span class="sr-only">Característica</span></th><th scope="col">Valor</th><th scope="col">Prueba</th><th scope="col">Salvación</th></tr>
+    <tr><th scope="col"><span class="sr-only">{m.characters.ability}</span></th><th scope="col">{m.characters.score}</th><th scope="col">{m.characters.check}</th><th scope="col">{m.characters.save}</th></tr>
   </thead>
   <tbody>
     {#each ABILITY_KEYS as key}
@@ -24,8 +25,8 @@
       <tr>
         <th scope="row">{ABILITY_NAMES[key]}</th>
         <td class="score">{scores[key]}</td>
-        <td><Check label={ABILITY_NAMES[key]} bonus={abilityTotal(character, key)} {author} /></td>
-        <td title={trained ? 'Con competencia' : undefined}><Check label={`Salvación de ${ABILITY_NAMES[key]}`} bonus={saveTotal(character, key)} {author} {trained} />{#if trained}<span class="sr-only">Con competencia</span>{/if}</td>
+        <td><Check what={{ kind: 'score', key }} bonus={abilityTotal(character, key)} {author} /></td>
+        <td title={trained ? m.characters.trained : undefined}><Check what={{ kind: 'save', key }} bonus={saveTotal(character, key)} {author} {trained} />{#if trained}<span class="sr-only">{m.characters.trained}</span>{/if}</td>
       </tr>
     {/each}
   </tbody>

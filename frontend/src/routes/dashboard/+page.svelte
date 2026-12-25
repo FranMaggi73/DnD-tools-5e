@@ -6,6 +6,8 @@
   import type { Campaign, CampaignMembers, CampaignMember } from '$lib/types';
   import { headerTitle, invitationsOpen, pendingInvitations } from '$lib/stores/uiStore';
   import { validateCampaignName } from '$lib/utils/validation';
+  import { m } from '$lib/i18n';
+  import { errorText } from '$lib/i18n/errors';
   import Avatar from '$lib/components/Avatar.svelte';
   import Dialog from '$lib/components/Dialog.svelte';
   import Icon from '$lib/components/Icon.svelte';
@@ -23,7 +25,7 @@
   } from 'firebase/firestore';
   import { app } from '$lib/firebase';
 
-  headerTitle.set('Grimorio de Aventuras');
+  headerTitle.set('');
 
   // `activeEncounterId` lo mantiene el combate: indica si hay un encuentro en curso.
   type Table = { campaign: Campaign & { activeEncounterId?: string }; members: CampaignMembers };
@@ -144,19 +146,19 @@
           loading = false;
           } catch (cause: any) {
             campaignsWithMembers = [];
-            error = cause.message;
+            error = errorText(cause);
             loading = false;
           }
         },
         (err) => {
           console.error('Error en listener de campañas:', err);
-          error = err.message;
+          error = errorText(err);
           loading = false;
         }
       );
 
     } catch (err: any) {
-      error = err?.message ?? String(err);
+      error = errorText(err);
       loading = false;
     }
   }
@@ -178,7 +180,7 @@
       newCampaign = { name: '' };
       touched = false;
     } catch (err: any) {
-      error = err?.message ?? String(err);
+      error = errorText(err);
     } finally {
       creating = false;
     }
@@ -194,26 +196,26 @@
 
 <div class="mx-auto max-w-5xl p-3 sm:p-6">
   <div class="page-head">
-    <h1>Mis campañas</h1>
-    {#if campaignsWithMembers.length}<button type="button" onclick={() => (showCreateModal = true)} class="btn-gold"><Icon name="plus" />Crear campaña</button>{/if}
+    <h1>{m.navigation.myCampaigns}</h1>
+    {#if campaignsWithMembers.length}<button type="button" onclick={() => (showCreateModal = true)} class="btn-gold"><Icon name="plus" />{m.dashboard.create}</button>{/if}
   </div>
   {#if error && !showCreateModal}<p class="notice mb-4" role="alert">{error}</p>{/if}
 
   {#if loading}
-    <p class="flex items-center justify-center gap-3 py-20" role="status"><span class="loading loading-spinner loading-md"></span>Cargando tus campañas…</p>
+    <p class="flex items-center justify-center gap-3 py-20" role="status"><span class="loading loading-spinner loading-md"></span>{m.dashboard.loading}</p>
   {:else if campaignsWithMembers.length === 0}
     <div class="parchment-sheet mx-auto max-w-xl p-6 text-center sm:p-10">
       <Icon name={$pendingInvitations ? 'mail' : 'book'} class="mx-auto mb-3 text-5xl" />
       {#if $pendingInvitations}
-        <h2 class="mb-2 text-2xl">Te invitaron a una aventura</h2>
-        <p class="mb-6">Tenés {$pendingInvitations === 1 ? 'una invitación' : `${$pendingInvitations} invitaciones`} sin responder.</p>
+        <h2 class="mb-2 text-2xl">{m.dashboard.invitedTitle}</h2>
+        <p class="mb-6">{m.dashboard.invited($pendingInvitations)}</p>
       {:else}
-        <h2 class="mb-2 text-2xl">Todavía no tenés campañas</h2>
-        <p class="mb-6">Creá una para dirigirla, o sumate a la de tu grupo con el código que te pasaron.</p>
+        <h2 class="mb-2 text-2xl">{m.dashboard.emptyTitle}</h2>
+        <p class="mb-6">{m.dashboard.empty}</p>
       {/if}
       <div class="flex flex-wrap justify-center gap-3">
-        <button type="button" data-invitations onclick={() => ($invitationsOpen = true)} class={$pendingInvitations ? 'btn-ink' : 'btn-quiet order-2'}>{$pendingInvitations ? 'Ver invitación' : 'Unirme con un código'}</button>
-        <button type="button" onclick={() => (showCreateModal = true)} class={$pendingInvitations ? 'btn-quiet' : 'btn-ink'}>Crear campaña</button>
+        <button type="button" data-invitations onclick={() => ($invitationsOpen = true)} class={$pendingInvitations ? 'btn-ink' : 'btn-quiet order-2'}>{$pendingInvitations ? m.dashboard.seeInvitation : m.invitations.joinWithCode}</button>
+        <button type="button" onclick={() => (showCreateModal = true)} class={$pendingInvitations ? 'btn-quiet' : 'btn-ink'}>{m.dashboard.create}</button>
       </div>
     </div>
   {:else}
@@ -225,16 +227,16 @@
           <a class="campaign parchment-sheet" href={`/campaigns/${campaign.id}`}>
             <span class="flex-1">
               <strong class="name">{campaign.name}</strong>
-              <span class="text-ink-soft">{mine ? 'La dirigís vos' : `Dirige ${members?.dm?.userName || campaign.dmName || 'el DM'}`}</span>
+              <span class="text-ink-soft">{mine ? m.dashboard.runByYou : m.dashboard.runBy(members?.dm?.userName || campaign.dmName || m.dashboard.theDm)}</span>
             </span>
-            {#if campaign.activeEncounterId}<span class="fight"><Icon name="swords" />Hay un combate en curso</span>{/if}
+            {#if campaign.activeEncounterId}<span class="fight"><Icon name="swords" />{m.dashboard.fighting}</span>{/if}
             <span class="flex min-h-11 items-center gap-3">
               {#if players.length}
                 <span class="faces" aria-hidden="true">
                   {#each players.slice(0, 5) as player}<span title={player.userName}><Avatar src={player.userPhoto} name={player.userName} /></span>{/each}
                 </span>
-                {players.length} {players.length === 1 ? 'jugador' : 'jugadores'}
-              {:else}<span class="text-ink-soft">Sin jugadores todavía</span>{/if}
+                {m.dashboard.players(players.length)}
+              {:else}<span class="text-ink-soft">{m.dashboard.noPlayers}</span>{/if}
               <Icon name="right" class="ml-auto text-xl" />
             </span>
           </a>
@@ -245,15 +247,15 @@
 </div>
 
 {#if showCreateModal}
-  <Dialog title="Crear campaña" size="sm" busy={creating} onClose={handleCloseModal}>
+  <Dialog title={m.dashboard.create} size="sm" busy={creating} onClose={handleCloseModal}>
     {#if error}<p class="notice mb-3" role="alert">{error}</p>{/if}
-    <label class="field">Nombre
-      <input type="text" data-autofocus maxlength="100" bind:value={newCampaign.name} oninput={handleInputChange} onkeydown={(event) => { if (event.key === 'Enter') createCampaign(); }} placeholder="La mina perdida de Phandelver" class="input" aria-invalid={!!validationError} />
-      {#if validationError}<span class="field-error">{validationError}</span>{:else}<small>Entre 3 y 100 caracteres. Vas a ser quien la dirige.</small>{/if}
+    <label class="field">{m.dashboard.name}
+      <input type="text" data-autofocus maxlength="100" bind:value={newCampaign.name} oninput={handleInputChange} onkeydown={(event) => { if (event.key === 'Enter') createCampaign(); }} placeholder={m.dashboard.namePlaceholder} class="input" aria-invalid={!!validationError} />
+      {#if validationError}<span class="field-error">{validationError}</span>{:else}<small>{m.dashboard.nameHint}</small>{/if}
     </label>
     {#snippet footer()}
-      <button type="button" onclick={handleCloseModal} class="btn" disabled={creating}>Cancelar</button>
-      <button type="button" onclick={createCampaign} class="btn btn-primary" disabled={!isValid || creating}>{creating ? 'Creando…' : 'Crear'}</button>
+      <button type="button" onclick={handleCloseModal} class="btn" disabled={creating}>{m.common.cancel}</button>
+      <button type="button" onclick={createCampaign} class="btn btn-primary" disabled={!isValid || creating}>{creating ? m.dashboard.creating : m.dashboard.submit}</button>
     {/snippet}
   </Dialog>
 {/if}

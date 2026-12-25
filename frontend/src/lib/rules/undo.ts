@@ -1,5 +1,6 @@
 import type { Character, Combatant, EncounterTurn } from '$lib/types';
-import { conditionLabel, encodeRules, normalizeRules, type HealthAction, type HealthState } from './2024';
+import type { StepEvent } from './activity';
+import { encodeRules, normalizeRules, type HealthAction, type HealthState } from './2024';
 
 // Los últimos pasos del DM en el combate, para poder volver atrás. Se guardan con el turno, que solo lee el DM.
 
@@ -10,7 +11,8 @@ export interface UndoChange { id: string; name: string; fields: Record<string, [
 type TurnPoint = Pick<EncounterTurn, 'round' | 'activeCombatantId' | 'started'>;
 /** Quiénes entraron, quiénes salieron, con todo lo que tenían, y a quiénes se les cambió la iniciativa. */
 export interface RosterChange { order?: { id: string; name: string; was: number; is: number }[]; added?: { id: string; name: string }[]; removed?: Combatant[] }
-export interface UndoStep { id: string; label: string; fighters: UndoChange[]; turn?: [TurnPoint, TurnPoint]; roster?: RosterChange }
+/** `label` es el paso en español, que es lo que lee una versión anterior; `event`, lo que se muestra (`stepText`). */
+export interface UndoStep { id: string; label: string; event?: StepEvent; fighters: UndoChange[]; turn?: [TurnPoint, TurnPoint]; roster?: RosterChange }
 export const turnPoint = ({ round, activeCombatantId, started }: EncounterTurn): TurnPoint => ({ round, activeCombatantId, started });
 export type Tracked = HealthState & Pick<Combatant, 'armorClass' | 'reactionUsed' | 'legendaryUsed'>;
 
@@ -90,18 +92,7 @@ export function pushUndo(json: string | undefined, step: Omit<UndoStep, 'fighter
   return text.length > MAX_LENGTH ? '[]' : text;
 }
 
-export function healthLabel(action: HealthAction, name: string): string {
-  switch (action.type) {
-    case 'damage': return `${action.amount} de daño a ${name}`;
-    case 'heal': return `curar ${action.amount} a ${name}`;
-    case 'temporary': return `la vida temporal de ${name}`;
-    case 'deathSave': return `la salvación de muerte de ${name}`;
-    case 'stabilize': return `estabilizar a ${name}`;
-    case 'knockout': return `dejar inconsciente a ${name}`;
-    case 'revive': return `revivir a ${name}`;
-    case 'exhaustion': return `el agotamiento de ${name}`;
-    case 'inspiration': return `la inspiración de ${name}`;
-    default: return `la concentración de ${name}`;
-  }
-}
-export const conditionStep = (condition: string, name: string, added: boolean) => `${added ? 'poner' : 'quitar'} ${conditionLabel(condition)} a ${name}`;
+export const healthStep = (action: HealthAction, name: string): StepEvent =>
+  action.type === 'damage' || action.type === 'heal' ? { kind: action.type, params: { amount: action.amount, name } }
+    : { kind: action.type === 'concentrationResult' ? 'concentration' : action.type, params: { name } };
+export const conditionStep = (condition: string, name: string, added: boolean): StepEvent => ({ kind: 'condition', params: { condition, name, added } });

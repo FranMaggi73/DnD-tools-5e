@@ -1,5 +1,6 @@
 <script lang="ts">
   import { page } from '$app/stores';
+  import { m } from '$lib/i18n';
   import Icon from './Icon.svelte';
 
   interface Props {
@@ -11,13 +12,13 @@
 
   let base = $derived(`/campaigns/${campaignId}`);
   let current = $derived($page.url.pathname.replace(/\/$/, ''));
-  const SECTIONS = [
-    { path: '', label: 'Inicio', icon: 'home' },
-    { path: '/combat', label: 'Combate', icon: 'swords' },
-    { path: '/characters', label: 'Personajes', icon: 'hero' },
-    { path: '/library', label: 'Biblioteca', icon: 'book' },
-    { path: '/notes', label: 'Notas', icon: 'quill' }
-  ] as const;
+  const SECTIONS = $derived([
+    { path: '', label: m.navigation.home, icon: 'home' },
+    { path: '/combat', label: m.navigation.combat, icon: 'swords' },
+    { path: '/characters', label: m.navigation.characters, icon: 'hero' },
+    { path: '/library', label: m.navigation.library, icon: 'book' },
+    { path: '/notes', label: m.navigation.notes, icon: 'quill' }
+  ] as const);
   const close = () => (isOpen = false);
 </script>
 
@@ -26,15 +27,15 @@
 {#if isOpen}<div class="fixed inset-0 z-40 bg-black/60" onclick={close} aria-hidden="true"></div>{/if}
 
 <!-- Cerrado queda «inert»: no se llega con el teclado a enlaces que no se ven. -->
-<nav class:open={isOpen} inert={!isOpen} aria-label="Menú">
-  <button type="button" class="btn-icon" onclick={close} aria-label="Cerrar menú"><Icon name="close" /></button>
-  <a href="/dashboard" onclick={close}><Icon name="left" />Mis campañas</a>
+<nav class:open={isOpen} inert={!isOpen} aria-label={m.navigation.menu}>
+  <button type="button" class="btn-icon" onclick={close} aria-label={m.navigation.closeMenu}><Icon name="close" /></button>
+  <a href="/dashboard" onclick={close}><Icon name="left" />{m.navigation.myCampaigns}</a>
   <hr />
   {#each SECTIONS as { path, label, icon }}
     <a href={base + path} aria-current={current === base + path ? 'page' : undefined} onclick={close}><Icon name={icon} />{label}</a>
   {/each}
   <hr />
-  <a href={`/sources?campaign=${encodeURIComponent(campaignId)}`} aria-current={current === '/sources' ? 'page' : undefined} onclick={close}><Icon name="sheet" />Fuentes y licencias</a>
+  <a href={`/sources?campaign=${encodeURIComponent(campaignId)}`} aria-current={current === '/sources' ? 'page' : undefined} onclick={close}><Icon name="sheet" />{m.navigation.sources}</a>
 </nav>
 
 <style>

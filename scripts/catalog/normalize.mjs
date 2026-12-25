@@ -4,18 +4,24 @@ const abilities = ['strength','dexterity','constitution','intelligence','wisdom'
 const bonus = name => Number(/\+([1-5])\b/.exec(name)?.[1] || 0);
 const clean = value => JSON.parse(JSON.stringify(value));
 const sourceMeta = source => ({key:source.key,name:source.display_name || source.name,edition:source.gamesystem?.name || '5e',licenses:source.licenses.map(v=>v.key)});
+// Open5e V2 dejó a medio limpiar algunas referencias de 5etools: «Cover|XPHB|Total Cover» se muestra «Total Cover».
+// Solo se tocan las formas conocidas; check.mjs rechaza cualquier otra que aparezca.
+export const cleanReferences = value => value
+  .replace(/ \[Area of Effect\]\|XPHB\|(?:Cone|Cube|Cylinder|Emanation|Line|Sphere)\b/g,'')
+  .replace(/\b(?:Cover\|XPHB\|(?=(?:Half|Three-Quarters|Total) Cover\b)|Short Rest\|XPHB\|(?=Short or Long Rest\b))/g,'');
+/** El inglés del catálogo no lleva agregados: el uso, el coste y la forma van en campos y la interfaz arma la frase. */
 export function normalizeMonster(raw, source) {
   const defenses=raw.resistances_and_immunities || {};
   const ordered=[...(raw.actions || [])].sort((a,b)=>(a.order_in_statblock || 0)-(b.order_in_statblock || 0));
   const action=v=>{
-    const notes=[];
-    if(v.legendary_action_cost>1) notes.push(`Coste: ${v.legendary_action_cost} acciones legendarias.`);
-    if(v.usage_limits) notes.push(v.usage_limits.type==='PER_DAY'?`${v.usage_limits.param}/día.`:`Recarga: ${v.usage_limits.param || v.usage_limits.type}.`);
-    if(v.limited_to_form) notes.push(`Forma: ${v.limited_to_form}.`);
-    return {name:v.name,desc:[...notes,v.desc || ''].join('\n')};
+    const fields={name:v.name,desc:cleanReferences(v.desc || '')};
+    if(v.legendary_action_cost>1) fields.legendary_action_cost=v.legendary_action_cost;
+    if(v.usage_limits) fields.usage_limits={type:v.usage_limits.type,param:v.usage_limits.param};
+    if(v.limited_to_form) fields.limited_to_form=v.limited_to_form;
+    return fields;
   };
   const actions=type=>ordered.filter(v=>v.action_type===type).map(action);
-  const extras=ordered.filter(v=>!['ACTION','BONUS_ACTION','REACTION','LEGENDARY_ACTION'].includes(v.action_type)).map(v=>({name:`${v.action_type || 'Rasgo'}: ${v.name}`,desc:v.desc || ''}));
+  const extras=ordered.filter(v=>!['ACTION','BONUS_ACTION','REACTION','LEGENDARY_ACTION'].includes(v.action_type)).map(v=>({name:`${v.action_type || 'Trait'}: ${v.name}`,desc:cleanReferences(v.desc || '')}));
   const cr={0.125:'1/8',0.25:'1/4',0.5:'1/2'}[raw.challenge_rating] || String(raw.challenge_rating ?? '—');
   const senses=[['darkvision_range','darkvision'],['blindsight_range','blindsight'],['tremorsense_range','tremorsense'],['truesight_range','truesight']]
     .filter(([key])=>raw[key]>0).map(([key,label])=>`${label} ${raw[key]} ft.`);
@@ -27,7 +33,7 @@ export function normalizeMonster(raw, source) {
     damage_vulnerabilities:defenses.damage_vulnerabilities_display || '',damage_resistances:defenses.damage_resistances_display || '',
     damage_immunities:defenses.damage_immunities_display || '',condition_immunities:defenses.condition_immunities_display || '',
     actions:actions('ACTION'),bonus_actions:actions('BONUS_ACTION'),reactions:actions('REACTION'),legendary_actions:actions('LEGENDARY_ACTION'),
-    special_abilities:[...(raw.traits || []).map(v=>({name:v.name,desc:v.desc || ''})),...extras],
+    special_abilities:[...(raw.traits || []).map(v=>({name:v.name,desc:cleanReferences(v.desc || '')})),...extras],
     document__slug:source.key,document__title:source.display_name || source.name,catalogSource:sourceMeta(source)};
   for(const key of abilities) { result[key]=raw.ability_scores?.[key]; result[`${key}_save`]=raw.saving_throws?.[key] ?? null; }
   if(!result.slug || !result.name || !Number.isFinite(result.hit_points) || !Number.isFinite(result.armor_class) || abilities.some(k=>!Number.isFinite(result[k]))) throw new Error(`Ficha incompleta: ${raw.key}`);
@@ -58,6 +64,8 @@ export function itemType(raw) {
   if(/treasure|gem|trade-good/.test(category)) return 'treasure';
   return 'other';
 }
+// Quién puede sintonizarlo es parte de la regla. Que haga falta, a secas, ya lo dice `requiresAttunement`.
+const attunementRule = detail => detail ? `Requires attunement ${detail.replace(/^requires attunement\s*/i,'')}.` : '';
 export function normalizeItem(raw, source, weaponMap, armorMap, magical=false) {
   const weapon=raw.weapon ? {...weaponMap.get(raw.weapon.key),...raw.weapon} : weaponMap.get(raw.key);
   const armor=raw.armor ? {...armorMap.get(raw.armor.key),...raw.armor} : armorMap.get(raw.key);
@@ -65,7 +73,7 @@ export function normalizeItem(raw, source, weaponMap, armorMap, magical=false) {
   const magicBonus=magical ? bonus(raw.name) : 0;
   const requiresAttunement=Boolean(raw.requires_attunement);
   const propertyText=(weapon?.properties || []).map(v=>`${text(v.property || v)}${v.detail?` (${v.detail})`:''}: ${v.property?.desc || ''}`).join('\n\n');
-  const description=[raw.desc || '',requiresAttunement?`Requiere sintonización${raw.attunement_detail?`: ${raw.attunement_detail}`:''}.`:'',propertyText].filter(Boolean).join('\n\n');
+  const description=[raw.desc || '',requiresAttunement?attunementRule(raw.attunement_detail):'',propertyText].filter(Boolean).join('\n\n');
   const catalogData={name:raw.name,type,description,quantity:1,value:Number(raw.cost) || 0,
     rarity:raw.rarity?.key || 'common',...(!['weapon','armor','shield'].includes(type)?{isMagical:magical,requiresAttunement}:{})};
   if(weapon?.damage_dice) catalogData.weaponData={weaponType:weapon.is_simple ? 'simple' : 'martial',damageDice:weapon.damage_dice,

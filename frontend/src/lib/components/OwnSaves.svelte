@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { m } from '$lib/i18n';
+  import { catalogName } from '$lib/api/catalogText';
+  import { errorText } from '$lib/i18n/errors';
   import { api } from '$lib/api/api';
   import { d20 } from '$lib/rules/dice';
   import { roll } from '$lib/stores/dice.svelte';
@@ -40,7 +43,7 @@
       await api.resolveOwnSave(character.id, action);
       return true;
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : 'No se pudo guardar.';
+      error = errorText(cause, m.combat.saveFailed);
       return false;
     } finally {
       busy = false;
@@ -55,50 +58,50 @@
     try { sessionStorage.setItem(turnKey, String(round)); } catch {}
   }
   function rollDeath() {
-    const result = unsaved ?? roll(d20(penalty), 'Salvación de muerte', { author: character.name })?.natural;
+    const result = unsaved ?? roll(d20(penalty), { kind: 'deathSave', key: '' }, { author: character.name })?.natural;
     if (result) deathSave(result);
   }
   function rollConcentration() {
-    const result = roll(d20(bonus), `Salvación de concentración, CD ${dc}`, { author: character.name });
+    const result = roll(d20(bonus), { kind: 'concentration', key: String(dc ?? 0) }, { author: character.name });
     if (result && dc !== null) save({ type: 'concentrationResult', success: result.total >= dc });
   }
 </script>
 
 {#snippet marks(label: string, count: number, tone: string)}
-  <p class="marks {tone}"><span>{label}</span>{#each [1, 2, 3] as step}<i class:on={count >= step}></i>{/each}<span class="sr-only">{count} de 3</span></p>
+  <p class="marks {tone}"><span>{label}</span>{#each [1, 2, 3] as step}<i class:on={count >= step}></i>{/each}<span class="sr-only">{m.combat.own.ofThree(count)}</span></p>
 {/snippet}
 
 {#if dying || (dc !== null && character.rules.concentration)}
-  <section class="saves" aria-label="Salvaciones pendientes">
+  <section class="saves" aria-label={m.combat.own.pending}>
     {#if dying}
-      <h3>Salvaciones de muerte</h3>
+      <h3>{m.combat.own.deathSaves}</h3>
       <div class="flex flex-wrap items-center gap-x-5 gap-y-1">
-        {@render marks('Éxitos', character.deathSaves.successes, 'good')}
-        {@render marks('Fallos', character.deathSaves.failures, 'bad')}
+        {@render marks(m.combat.own.successes, character.deathSaves.successes, 'good')}
+        {@render marks(m.combat.own.failures, character.deathSaves.failures, 'bad')}
       </div>
-      {#if readOnly}<p>Las tira quien juega el personaje. Si está en papel, cargala desde Vida y estados.</p>
-      {:else if rolled && unsaved === null}<p role="status">Ya tiraste la de esta ronda.</p>
-      {:else if !canRollDeath}<p>Vas a poder tirar cuando empiece tu turno. Con 10 o más es un éxito.</p>
+      {#if readOnly}<p>{m.combat.own.deathReadOnly}</p>
+      {:else if rolled && unsaved === null}<p role="status">{m.combat.own.alreadyRolled}</p>
+      {:else if !canRollDeath}<p>{m.combat.own.notYet}</p>
       {:else}
         <div class="flex flex-wrap items-center gap-2">
-          <button type="button" class="btn-ink" disabled={busy} onclick={rollDeath}>{unsaved === null ? 'Tirar la salvación' : `Guardar el ${unsaved} que salió`}</button>
+          <button type="button" class="btn-ink" disabled={busy} onclick={rollDeath}>{unsaved === null ? m.combat.own.roll : m.combat.own.keep(unsaved)}</button>
           <form class="flex items-center gap-2" onsubmit={(event) => { event.preventDefault(); if (validPhysical) deathSave(physical!); }}>
-            <label class="flex items-center gap-2">o cargar tu d20 <input type="number" inputmode="numeric" min="1" max="20" class="field-ink w-20 text-center" bind:value={physical} /></label>
-            {#if validPhysical}<button class="btn-ink" disabled={busy}>Usar</button>{/if}
+            <label class="flex items-center gap-2">{m.combat.own.typeD20} <input type="number" inputmode="numeric" min="1" max="20" class="field-ink w-20 text-center" bind:value={physical} /></label>
+            {#if validPhysical}<button class="btn-ink" disabled={busy}>{m.combat.own.use}</button>{/if}
           </form>
         </div>
       {/if}
     {/if}
     {#if dc !== null && character.rules.concentration}
-      <h3>Concentración en {character.rules.concentration}: salvación de Constitución, CD {dc}</h3>
-      {#if readOnly}<p>La tira quien juega el personaje. Si está en papel, cargala desde Vida y estados.</p>
+      <h3>{m.combat.own.concentration(catalogName('spells', character.rules.concentration), dc)}</h3>
+      {#if readOnly}<p>{m.combat.own.concentrationReadOnly}</p>
       {:else}
         <div class="flex flex-wrap items-center gap-2">
-          <button type="button" class="btn-ink" disabled={busy} onclick={rollConcentration}>Tirar ({formatModifier(bonus)})</button>
+          <button type="button" class="btn-ink" disabled={busy} onclick={rollConcentration}>{m.combat.own.rollWith(formatModifier(bonus))}</button>
           <div class="flex flex-wrap items-center gap-2">
-            <span>o, con tu dado:</span>
-            <button type="button" class="btn-quiet" disabled={busy} onclick={() => save({ type: 'concentrationResult', success: true })}>La superé</button>
-            <button type="button" class="btn-quiet" disabled={busy} onclick={() => save({ type: 'concentrationResult', success: false })}>La fallé</button>
+            <span>{m.combat.own.withYourDie}</span>
+            <button type="button" class="btn-quiet" disabled={busy} onclick={() => save({ type: 'concentrationResult', success: true })}>{m.combat.own.succeeded}</button>
+            <button type="button" class="btn-quiet" disabled={busy} onclick={() => save({ type: 'concentrationResult', success: false })}>{m.combat.own.failed}</button>
           </div>
         </div>
       {/if}

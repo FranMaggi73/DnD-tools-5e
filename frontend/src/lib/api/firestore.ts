@@ -4,13 +4,14 @@ import {
   type DocumentSnapshot, type QueryConstraint, type Transaction
 } from 'firebase/firestore';
 import { auth, db } from '$lib/firebase';
+import { m } from '$lib/i18n';
 import { normalizeRules, CONDITION_NAMES } from '$lib/rules/2024';
 import { publicCharacter } from '$lib/rules/tablePlay';
 import { DND_SKILLS } from '$lib/types';
 
 export function currentUser() {
   const user = auth.currentUser;
-  if (!user) throw new Error('Iniciá sesión para continuar.');
+  if (!user) throw new Error(m.errors.signIn);
   return user;
 }
 
@@ -25,7 +26,7 @@ export function normalize(value: any): any {
 }
 
 export function fromDoc<T>(snapshot: DocumentSnapshot): T {
-  if (!snapshot.exists()) throw new Error('El registro no existe o fue eliminado.');
+  if (!snapshot.exists()) throw new Error(m.errors.missing);
   const data = { ...normalize(snapshot.data()), id: snapshot.id };
   if ('currentHp' in data && 'deathSaves' in data) {
     data.rules = normalizeRules(data);
@@ -83,7 +84,7 @@ export async function ownedCharacter(tx: Transaction, id: string) {
   const character = fromDoc<any>(snapshot);
   if (character.userId !== currentUser().uid) {
     const campaign = fromDoc<any>(await tx.get(doc(db, 'events', character.campaignId)));
-    if (campaign.dmId !== currentUser().uid) throw new Error('Solo el dueño o el DM pueden editar.');
+    if (campaign.dmId !== currentUser().uid) throw new Error(m.errors.ownerOnly);
   }
   return character;
 }

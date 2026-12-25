@@ -1,5 +1,6 @@
-import { describe, expect, test } from 'vitest';
-import { automaticFail, isFresh, requestBonus, requestLabel, requestMode, savesOf } from '../frontend/src/lib/rules/rollRequest';
+import { afterEach, describe, expect, test } from 'vitest';
+import { setLocale } from '../frontend/src/lib/i18n';
+import { answerDetail, automaticFail, isFresh, OWN_DICE, requestBonus, requestLabel, requestMode, savedFail, savedRequestLabel, savesOf } from '../frontend/src/lib/rules/rollRequest';
 import { rollDice } from '../frontend/src/lib/rules/dice';
 import { monsterSave } from '../frontend/src/lib/rules/monsters';
 import { normalizeRules } from '../frontend/src/lib/rules/2024';
@@ -52,5 +53,23 @@ describe('Tiradas que pide el DM', () => {
   test('la salvación de una criatura sale de su ficha', () => {
     const monster = { dexterity: 14, dexterity_save: 5, wisdom: 8, wisdom_save: null } as unknown as Monster;
     expect([monsterSave(monster, 'dexterity'), monsterSave(monster, 'wisdom')]).toEqual([5, -1]);
+  });
+});
+
+describe('lo que se guarda queda en español y se muestra en el idioma elegido', () => {
+  afterEach(() => setLocale('es'));
+  const save = { kind: 'save' as const, key: 'dexterity' };
+
+  test.each([
+    ['en', 'Dexterity save', 'Fails without rolling: Paralyzed', 'With their own dice', '1d20 advantage (18, 7) + 5'],
+    ['es', 'Salvación de Destreza', 'Falla sin tirar: paralizado', 'Con dados propios', '1d20 ventaja (18, 7) + 5'],
+    ['pt-BR', 'Salvaguarda de Destreza', 'Falha sem rolar: paralisado', 'Com dados próprios', '1d20 vantagem (18, 7) + 5'],
+    ['zh-Hans', '敏捷豁免', '无需掷骰，自动失败：麻痹', '使用自己的骰子', '1d20 优势 (18, 7) + 5']
+  ] as const)('%s', async (code, label, fail, own, detail) => {
+    await setLocale(code);
+    expect([savedRequestLabel(save), savedRequestLabel({ kind: 'skill', key: 'Stealth' }), savedRequestLabel({ kind: 'initiative', key: '' })]).toEqual(['Salvación de Destreza', 'Sigilo', 'Iniciativa']);
+    expect([savedFail(save, ['Paralyzed']), savedFail(save, ['Prone']), OWN_DICE]).toEqual(['Falla sin tirar: paralizado', '', 'Con dados propios']);
+    expect(requestLabel(save)).toBe(label);
+    expect([answerDetail(savedFail(save, ['Paralyzed'])), answerDetail(OWN_DICE), answerDetail('1d20 ventaja (18, 7) + 5')]).toEqual([fail, own, detail]);
   });
 });

@@ -1,36 +1,28 @@
+import { m } from '$lib/i18n';
+import { live } from '$lib/i18n/live';
+import { formatNumber } from '$lib/i18n/format';
 import type { InventoryItem } from '$lib/api/inventory';
 import type { IconName } from '$lib/components/Icon.svelte';
 import type { DamageType } from '$lib/rules/2024';
 import { DAMAGE_LABELS } from './weaponForm';
 
-export const ITEM_TYPES: Record<string, { one: string; many: string; icon: IconName }> = {
-  weapon: { one: 'Arma', many: 'Armas', icon: 'swords' },
-  armor: { one: 'Armadura', many: 'Armaduras', icon: 'shield' },
-  shield: { one: 'Escudo', many: 'Escudos', icon: 'shield' },
-  tool: { one: 'Herramienta', many: 'Herramientas', icon: 'tool' },
-  consumable: { one: 'Consumible', many: 'Consumibles', icon: 'flask' },
-  treasure: { one: 'Tesoro', many: 'Tesoros', icon: 'gem' },
-  other: { one: 'Otro', many: 'Otros objetos', icon: 'bag' }
-};
+const ICONS: Record<string, IconName> = { weapon: 'swords', armor: 'shield', shield: 'shield', tool: 'tool', consumable: 'flask', treasure: 'gem', other: 'bag' };
+export const ITEM_TYPES: Record<string, { one: string; many: string; icon: IconName }> = live(() =>
+  Object.fromEntries(Object.entries(m.rules.items.types).map(([type, names]) => [type, { ...names, icon: ICONS[type] }])));
 export const itemType = (type: string) => ITEM_TYPES[type] ?? ITEM_TYPES.other;
 
-const RARITIES: Record<string, string> = {
-  common: 'Común', uncommon: 'Poco común', rare: 'Raro', 'very rare': 'Muy raro',
-  legendary: 'Legendario', artifact: 'Artefacto', varies: 'Rareza variable'
-};
-export const rarityLabel = (rarity = '') => RARITIES[rarity.toLowerCase()] ?? rarity;
+const RARITIES: Record<string, string> = live(() => m.rules.items.rarities);
+/** El catálogo escribe «very rare» y también «very-rare». */
+export const rarityLabel = (rarity = '') => RARITIES[rarity.toLowerCase().replace('-', ' ')] ?? rarity;
 export const damageLabel = (type = '') => DAMAGE_LABELS[type.toLowerCase() as DamageType] ?? type;
 
 /** Traduce lo conocido («Martial Melee Weapons», «Light Armor»); lo que no reconoce queda como está. */
 export function categoryLabel(category = '') {
-  const words = [
-    [/martial/i, 'Marcial'], [/simple/i, 'Simple'], [/light/i, 'Ligera'], [/medium/i, 'Media'],
-    [/heavy/i, 'Pesada'], [/shield/i, 'Escudo'], [/melee/i, 'cuerpo a cuerpo'], [/ranged/i, 'a distancia']
-  ] as const;
-  return words.filter(([pattern]) => pattern.test(category)).map(([, label]) => label).join(' ') || category;
+  const words = m.rules.items.categories;
+  return (Object.keys(words) as (keyof typeof words)[]).filter((word) => new RegExp(word, 'i').test(category)).map((word) => words[word]).join(' ') || category;
 }
 
-export const formatGold = (value: number) => value.toLocaleString('es-AR', { maximumFractionDigits: 2 });
+export const formatGold = (value: number) => formatNumber(value, { maximumFractionDigits: 2 });
 
 type Magical = Pick<InventoryItem, 'isMagical' | 'requiresAttunement' | 'weaponData' | 'armorData'>;
 export const isMagicalItem = (item: Magical) =>
@@ -40,7 +32,7 @@ export const needsAttunement = (item: Magical) =>
 
 /** Un arma editada puede dejar de pedir sintonización: ahí la marca guardada ya no cuenta. */
 export const isAttuned = (item: Magical & Pick<InventoryItem, 'attuned'>) => !!item.attuned && needsAttunement(item);
-export const attunementText = (item: Magical & Pick<InventoryItem, 'attuned'>) => (!needsAttunement(item) ? '' : item.attuned ? 'sintonizado' : 'requiere sintonización');
+export const attunementText = (item: Magical & Pick<InventoryItem, 'attuned'>) => (!needsAttunement(item) ? '' : item.attuned ? m.rules.items.attuned : m.rules.items.needsAttunement);
 
 const plus = (bonus?: number) => (bonus ? ` + ${bonus}` : '');
 export const weaponDamage = (weapon: NonNullable<InventoryItem['weaponData']>, dice = weapon.damageDice) =>
@@ -50,20 +42,21 @@ export const armorValue = (armor: NonNullable<InventoryItem['armorData']>) =>
 
 /** Lo que importa del objeto en un renglón. */
 export function itemSummary(item: InventoryItem) {
+  const text = m.rules.items;
   return [
-    item.unidentified && 'sin identificar',
+    item.unidentified && text.unidentified,
     item.weaponData && weaponDamage(item.weaponData),
-    item.weaponData?.properties?.versatile && `${item.weaponData.properties.versatile} a dos manos`,
-    item.armorData && `CA ${armorValue(item.armorData)}`,
+    item.weaponData?.properties?.versatile && text.twoHanded(item.weaponData.properties.versatile),
+    item.armorData && text.armorClass(armorValue(item.armorData)),
     item.rarity && !/^(common|none)$/i.test(item.rarity) && rarityLabel(item.rarity).toLowerCase(),
-    isMagicalItem(item) && 'mágico',
+    isMagicalItem(item) && text.magical,
     attunementText(item),
-    item.value > 0 && `${formatGold(item.value * item.quantity)} po`
-  ].filter(Boolean).join(', ');
+    item.value > 0 && text.gold(formatGold(item.value * item.quantity))
+  ].filter(Boolean).join(text.separator);
 }
 
 export function armorDexterity(type: string) {
-  if (/light/i.test(type)) return 'Se le suma la Destreza completa.';
-  if (/medium/i.test(type)) return 'Se le suma la Destreza, hasta +2.';
-  return /heavy/i.test(type) ? 'No se le suma la Destreza.' : '';
+  if (/light/i.test(type)) return m.rules.armor.dexterityFull;
+  if (/medium/i.test(type)) return m.rules.armor.dexterityMedium;
+  return /heavy/i.test(type) ? m.rules.armor.dexterityNone : '';
 }

@@ -1,3 +1,5 @@
+import { m } from '$lib/i18n';
+
 export interface ValidationResult {
   valid: boolean;
   error?: string;
@@ -6,21 +8,21 @@ export interface ValidationResult {
 // ===== VALIDACIÓN DE CAMPAÑAS =====
 export function validateCampaignName(name: string): ValidationResult {
   if (!name || !name.trim()) {
-    return { valid: false, error: 'El nombre no puede estar vacío' };
+    return { valid: false, error: m.dashboard.nameEmpty };
   }
   
   const trimmed = name.trim();
   
   if (trimmed.length < 3) {
-    return { valid: false, error: 'El nombre debe tener al menos 3 caracteres' };
+    return { valid: false, error: m.dashboard.nameShort };
   }
   
   if (trimmed.length > 100) {
-    return { valid: false, error: 'El nombre no puede tener más de 100 caracteres' };
+    return { valid: false, error: m.dashboard.nameLong };
   }
   
   if (/[<>{}[\]\\]/.test(trimmed)) {
-    return { valid: false, error: 'El nombre contiene caracteres no permitidos' };
+    return { valid: false, error: m.dashboard.nameCharacters };
   }
   
   return { valid: true };
@@ -29,17 +31,17 @@ export function validateCampaignName(name: string): ValidationResult {
 // ===== VALIDACIÓN DE PERSONAJES =====
 export function validateCharacterName(name: string): ValidationResult {
   if (!name || !name.trim()) {
-    return { valid: false, error: 'El nombre no puede estar vacío' };
+    return { valid: false, error: m.characters.validation.nameEmpty };
   }
   
   const trimmed = name.trim();
   
   if (trimmed.length < 2) {
-    return { valid: false, error: 'El nombre debe tener al menos 2 caracteres' };
+    return { valid: false, error: m.characters.validation.nameShort };
   }
   
   if (trimmed.length > 50) {
-    return { valid: false, error: 'El nombre no puede tener más de 50 caracteres' };
+    return { valid: false, error: m.characters.validation.nameLong };
   }
   
   return { valid: true };
@@ -47,17 +49,17 @@ export function validateCharacterName(name: string): ValidationResult {
 
 export function validateCharacterClass(className: string): ValidationResult {
   if (!className || !className.trim()) {
-    return { valid: false, error: 'La clase no puede estar vacía' };
+    return { valid: false, error: m.characters.validation.classEmpty };
   }
   
   const trimmed = className.trim();
   
   if (trimmed.length < 2) {
-    return { valid: false, error: 'La clase debe tener al menos 2 caracteres' };
+    return { valid: false, error: m.characters.validation.classShort };
   }
   
   if (trimmed.length > 50) {
-    return { valid: false, error: 'La clase no puede tener más de 50 caracteres' };
+    return { valid: false, error: m.characters.validation.classLong };
   }
   
   return { valid: true };
@@ -65,11 +67,11 @@ export function validateCharacterClass(className: string): ValidationResult {
 
 export function validateLevel(level: number): ValidationResult {
   if (level < 1) {
-    return { valid: false, error: 'El nivel mínimo es 1' };
+    return { valid: false, error: m.characters.validation.levelMin };
   }
   
   if (level > 20) {
-    return { valid: false, error: 'El nivel máximo es 20' };
+    return { valid: false, error: m.characters.validation.levelMax };
   }
   
   return { valid: true };
@@ -77,15 +79,15 @@ export function validateLevel(level: number): ValidationResult {
 
 export function validateHP(hp: number, max?: number): ValidationResult {
   if (hp < 0) {
-    return { valid: false, error: 'Los HP no pueden ser negativos' };
+    return { valid: false, error: m.characters.validation.hpNegative };
   }
   
   if (hp > 999) {
-    return { valid: false, error: 'Los HP no pueden ser mayores a 999' };
+    return { valid: false, error: m.characters.validation.hpLarge };
   }
   
   if (max !== undefined && hp > max) {
-    return { valid: false, error: 'Los HP no pueden ser mayores que el máximo' };
+    return { valid: false, error: m.characters.validation.hpOverMax };
   }
   
   return { valid: true };
@@ -93,11 +95,11 @@ export function validateHP(hp: number, max?: number): ValidationResult {
 
 export function validateArmorClass(ac: number): ValidationResult {
   if (ac < 1) {
-    return { valid: false, error: 'La CA mínima es 1' };
+    return { valid: false, error: m.characters.validation.armorMin };
   }
   
   if (ac > 30) {
-    return { valid: false, error: 'La CA máxima es 30' };
+    return { valid: false, error: m.characters.validation.armorMax };
   }
   
   return { valid: true };
@@ -105,11 +107,11 @@ export function validateArmorClass(ac: number): ValidationResult {
 
 export function validateInitiative(initiative: number): ValidationResult {
   if (initiative < -100) {
-    return { valid: false, error: 'La iniciativa mínima es -100' };
+    return { valid: false, error: m.characters.validation.initiativeMin };
   }
   
   if (initiative > 100) {
-    return { valid: false, error: 'La iniciativa máxima es +100' };
+    return { valid: false, error: m.characters.validation.initiativeMax };
   }
   
   return { valid: true };
@@ -118,17 +120,17 @@ export function validateInitiative(initiative: number): ValidationResult {
 // ===== VALIDACIÓN DE ENCUENTROS =====
 export function validateEncounterName(name: string): ValidationResult {
   if (!name || !name.trim()) {
-    return { valid: false, error: 'El nombre no puede estar vacío' };
+    return { valid: false, error: m.combat.errors.nameEmpty };
   }
   
   const trimmed = name.trim();
   
   if (trimmed.length < 3) {
-    return { valid: false, error: 'El nombre debe tener al menos 3 caracteres' };
+    return { valid: false, error: m.combat.errors.nameShort };
   }
   
   if (trimmed.length > 100) {
-    return { valid: false, error: 'El nombre no puede tener más de 100 caracteres' };
+    return { valid: false, error: m.combat.errors.nameLong };
   }
   
   return { valid: true };
@@ -137,13 +139,13 @@ export function validateEncounterName(name: string): ValidationResult {
 // ===== VALIDACIÓN DE NOTAS =====
 export function validateNoteTitle(title: string): ValidationResult {
   if (!title || !title.trim()) {
-    return { valid: false, error: 'El título no puede estar vacío' };
+    return { valid: false, error: m.notes.titleEmpty };
   }
   
   const trimmed = title.trim();
   
   if (trimmed.length > 200) {
-    return { valid: false, error: 'El título no puede tener más de 200 caracteres' };
+    return { valid: false, error: m.notes.titleLong };
   }
   
   return { valid: true };
@@ -151,7 +153,7 @@ export function validateNoteTitle(title: string): ValidationResult {
 
 export function validateNoteContent(content: string): ValidationResult {
   if (content.length > 10000) {
-    return { valid: false, error: 'El contenido no puede tener más de 10,000 caracteres' };
+    return { valid: false, error: m.notes.contentLong };
   }
   
   return { valid: true };
@@ -159,12 +161,12 @@ export function validateNoteContent(content: string): ValidationResult {
 
 export function validateNoteTags(tags: string[]): ValidationResult {
   if (tags.length > 10) {
-    return { valid: false, error: 'No puedes tener más de 10 etiquetas' };
+    return { valid: false, error: m.notes.tooManyTags };
   }
   
   for (const tag of tags) {
     if (tag.length > 30) {
-      return { valid: false, error: 'Las etiquetas no pueden tener más de 30 caracteres' };
+      return { valid: false, error: m.notes.tagLong };
     }
   }
   
@@ -179,22 +181,22 @@ export interface ValidationResult {
 
 export function validateItemName(name: string): ValidationResult {
   if (!name || !name.trim()) {
-    return { valid: false, error: 'El nombre no puede estar vacío' };
+    return { valid: false, error: m.inventory.validation.nameEmpty };
   }
   
   const trimmed = name.trim();
   
   if (trimmed.length < 1) {
-    return { valid: false, error: 'El nombre debe tener al menos 1 carácter' };
+    return { valid: false, error: m.inventory.validation.nameShort };
   }
   
   if (trimmed.length > 100) {
-    return { valid: false, error: 'El nombre no puede tener más de 100 caracteres' };
+    return { valid: false, error: m.inventory.validation.nameLong };
   }
   
   // ✅ NUEVO: Validar caracteres especiales peligrosos
   if (/[<>{}[\]\\]/.test(trimmed)) {
-    return { valid: false, error: 'El nombre contiene caracteres no permitidos' };
+    return { valid: false, error: m.inventory.validation.nameCharacters };
   }
   
   return { valid: true };
@@ -202,15 +204,15 @@ export function validateItemName(name: string): ValidationResult {
 
 export function validateItemQuantity(quantity: number): ValidationResult {
   if (quantity < 0) {
-    return { valid: false, error: 'La cantidad no puede ser negativa' };
+    return { valid: false, error: m.inventory.validation.quantityNegative };
   }
   
-  if (quantity > 9999) {
-    return { valid: false, error: 'La cantidad máxima es 9,999' };
+  if (quantity > 999) {
+    return { valid: false, error: m.inventory.validation.quantityMax };
   }
   
   if (!Number.isInteger(quantity)) {
-    return { valid: false, error: 'La cantidad debe ser un número entero' };
+    return { valid: false, error: m.inventory.validation.quantityWhole };
   }
   
   return { valid: true };
@@ -218,19 +220,19 @@ export function validateItemQuantity(quantity: number): ValidationResult {
 
 export function validateItemValue(value: number): ValidationResult {
   if (value < 0) {
-    return { valid: false, error: 'El valor no puede ser negativo' };
+    return { valid: false, error: m.inventory.validation.valueNegative };
   }
   
-  // ✅ CORREGIDO: Límite realista para items legendarios
-  if (value > 9999999) {
-    return { valid: false, error: 'El valor máximo es 9,999,999 gp' };
+  // Los mismos topes que las reglas de Firestore.
+  if (value > 999999) {
+    return { valid: false, error: m.inventory.validation.valueMax };
   }
   
   // ✅ NUEVO: Advertencia para valores muy altos (no error, solo warning)
   if (value > 500000) {
     return { 
       valid: true, 
-      error: 'Es un valor muy alto. Revisá que sea correcto.' 
+      error: m.inventory.validation.valueHigh 
     };
   }
   
@@ -238,8 +240,8 @@ export function validateItemValue(value: number): ValidationResult {
 }
 
 export function validateItemDescription(description: string): ValidationResult {
-  if (description.length > 2000) {
-    return { valid: false, error: 'La descripción no puede tener más de 2000 caracteres' };
+  if (description.length > 1000) {
+    return { valid: false, error: m.inventory.validation.descriptionLong };
   }
   
   return { valid: true };
@@ -249,23 +251,23 @@ export function validateItemDescription(description: string): ValidationResult {
 
 export function validateCurrency(currency: number): ValidationResult {
   if (currency < 0) {
-    return { valid: false, error: 'La moneda no puede ser negativa' };
+    return { valid: false, error: m.inventory.validation.coinNegative };
   }
   
   if (!Number.isInteger(currency)) {
-    return { valid: false, error: 'La moneda debe ser un número entero' };
+    return { valid: false, error: m.inventory.validation.coinWhole };
   }
   
   // ✅ CORREGIDO: Límite más realista
   if (currency > 999999999) {
-    return { valid: false, error: 'El máximo es 999,999,999' };
+    return { valid: false, error: m.inventory.validation.coinMax };
   }
   
   // ✅ NUEVO: Advertencia para cantidades muy altas
   if (currency > 100000) {
     return { 
       valid: true, 
-      error: 'Es una cantidad muy alta. Revisá que sea correcta.' 
+      error: m.inventory.validation.coinHigh 
     };
   }
   

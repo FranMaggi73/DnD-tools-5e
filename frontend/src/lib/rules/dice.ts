@@ -1,4 +1,5 @@
 // Lógica pura de dados: interpreta fórmulas, tira y arma el texto del resultado.
+// No importa nada: las comprobaciones de la traducción del catálogo cargan este archivo directamente con Node.
 export type RollMode = 'normal' | 'advantage' | 'disadvantage';
 export interface DiceTerm {
   count: number;
@@ -12,10 +13,22 @@ export interface DiceFormula {
 export interface DiceRoll {
   label: string;
   total: number;
-  /** Desglose legible: «1d20 ventaja (18, 7) + 5». */
+  /** Desglose: «1d20 ventaja (18, 7) + 5». Se guarda así, en español; para mostrarlo está `rollDetail`. */
   detail: string;
   /** Resultado natural cuando la tirada es un único d20; sirve para destacar 1 y 20. */
   natural: number | null;
+}
+
+export type DiceProblem = 'format' | 'noDice' | 'sides' | 'count' | 'modifier';
+/** Una fórmula que no sirve. El texto para la persona, en su idioma, sale de `errorText`. */
+export class DiceError extends Error {
+  problem: DiceProblem;
+  limit: number;
+  constructor(problem: DiceProblem, limit = 0) {
+    super(`Tirada inválida: ${problem}`);
+    this.problem = problem;
+    this.limit = limit;
+  }
 }
 
 export const ROLL_PREFIX = '🎲 ';
@@ -37,7 +50,7 @@ export function parseDice(text: string): DiceFormula {
     .replace(/[−–]/g, '-')
     .replace(/\s+/g, '');
   if (!source || source.length > 60 || !/^[+-]?(\d*d\d+|\d+)([+-](\d*d\d+|\d+))*$/.test(source)) {
-    throw new Error('Escribí una tirada como 2d6+3.');
+    throw new DiceError('format');
   }
   const formula: DiceFormula = { terms: [], modifier: 0 };
   for (const [, sign, body] of source.matchAll(/([+-]?)(\d*d\d+|\d+)/g)) {
@@ -47,14 +60,14 @@ export function parseDice(text: string): DiceFormula {
       formula.terms.push({ count: count === '' ? 1 : Number(count), sides: Number(sides), sign: factor });
     } else formula.modifier += factor * Number(body);
   }
-  if (!formula.terms.length) throw new Error('Agregá al menos un dado, por ejemplo 1d20.');
+  if (!formula.terms.length) throw new DiceError('noDice');
   if (formula.terms.some((term) => term.count < 1 || term.sides < 2 || term.sides > MAX_SIDES)) {
-    throw new Error(`Los dados van de 2 a ${MAX_SIDES} caras.`);
+    throw new DiceError('sides', MAX_SIDES);
   }
   if (formula.terms.reduce((sum, term) => sum + term.count, 0) > MAX_DICE) {
-    throw new Error(`Hasta ${MAX_DICE} dados por tirada.`);
+    throw new DiceError('count', MAX_DICE);
   }
-  if (Math.abs(formula.modifier) > 9999) throw new Error('El modificador es demasiado grande.');
+  if (Math.abs(formula.modifier) > 9999) throw new DiceError('modifier');
   return formula;
 }
 
@@ -101,10 +114,13 @@ export function rollMessage(roll: DiceRoll, author = ''): string {
 export const isRollMessage = (message: string) => message.startsWith(ROLL_PREFIX);
 
 export type TextPart = { text: string; formula?: undefined } | { text: string; formula: string; kind: 'attack' | 'dice' };
-/** Separa un texto de reglas en tramos comunes y tramos que se pueden tirar (ataques y dados). */
+/**
+ * Separa un texto de reglas en tramos comunes y tramos que se pueden tirar (ataques y dados), en cualquiera de los
+ * cuatro idiomas. `scripts/catalog/i18n/checks.mjs` controla las traducciones con este mismo patrón: van juntos.
+ */
 export function diceInText(text: string): TextPart[] {
   const parts: TextPart[] = [];
-  const pattern = /((?:Attack Roll|Ataque(?: [a-záéíóúñ]+){0,4}):\s*)?([+−-]\d+)(?=(\s+(?:to hit|para impactar|a impactar|para golpear|al ataque))?)|\b(\d+d\d+(?:\s*[+−-]\s*\d+(?!d))?)\b/g;
+  const pattern = /((?:Attack Roll:|Ataque(?: [a-záàâãéêíóôõúñ]+){0,6}:|(?:攻击检定：|命中))\s*)?([+−-]\d+)(?=(\s+(?:to hit|para impactar|a impactar|para acertar|para golpear|al ataque))?)|\b(\d+d\d+(?:\s*[+−-]\s*\d+(?!d))?)\b/g;
   let last = 0;
   for (const match of text.matchAll(pattern)) {
     const [whole, before = '', bonus, after, expression] = match;

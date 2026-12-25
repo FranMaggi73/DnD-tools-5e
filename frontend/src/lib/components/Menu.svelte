@@ -20,11 +20,11 @@
   onkeydown={(event) => { if (event.key === 'Escape') open = false; }}
 />
 
-<!-- Se cierra al elegir una opción, al tocar afuera o con Escape. -->
+<!-- Se cierra al elegir una opción, al tocar afuera o con Escape. Un campo adentro no la cierra. -->
 <details class="menu-box" bind:open bind:this={box}>
   <summary class="btn-icon" aria-label={label} title={label} onclick={(event) => (up = event.currentTarget.getBoundingClientRect().bottom + 180 > innerHeight)}>{#if trigger}{@render trigger()}{:else}<Icon name={icon} />{/if}</summary>
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-  <div class="popover" class:up onclick={() => (open = false)}>{@render children()}</div>
+  <div class="popover" class:up onclick={(event) => { if (!(event.target as Element).closest('label')) open = false; }}>{@render children()}</div>
 </details>
 
 <style>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from '$lib/i18n';
   import { untrack } from 'svelte';
   interface Props {
     round: number;
@@ -29,14 +30,14 @@
 
 <div class="turn-bar" class:mine>
   <div class="flex-1 min-w-0" role="status">
-    <p class="round">Ronda {round}</p>
-    <p class="who">{mine ? (summoned ? `¡Mové a ${current}!` : '¡Es tu turno!') : current || 'Empieza el combate'}</p>
+    <p class="round">{m.combat.turn.round(round)}</p>
+    <p class="who">{mine ? (summoned ? m.combat.turn.move(current) : m.combat.yourTurn) : current || m.combat.turn.begins}</p>
     {#if note}<p class="next">{note}</p>{/if}
-    {#if mineNext}<p class="next font-bold">Preparate: después te toca a vos.</p>
-    {:else if next}<p class="next truncate">Sigue {next}</p>{/if}
+    {#if mineNext}<p class="next font-bold">{m.combat.turn.youNext}</p>
+    {:else if next}<p class="next truncate">{m.combat.turn.next(next)}</p>{/if}
   </div>
   {#if canAdvance}
-    <button type="button" class="btn-gold shrink-0" disabled={busy} onclick={() => onNext?.()}>Siguiente<span class="wide">&nbsp;turno</span></button>
+    <button type="button" class="btn-gold shrink-0" disabled={busy} onclick={() => onNext?.()}><span class="wide">{m.combat.turn.advance}</span><span class="narrow">{m.combat.turn.advanceShort}</span></button>
   {/if}
 </div>
 
@@ -60,8 +61,9 @@
   .turn-bar.mine { background: var(--gold); color: var(--ink); }
   .turn-bar.mine :is(.round, .next) { opacity: 1; }
   .btn-gold { gap: 0; }
+  .narrow { display: none; }
   /* En celulares angostos, el lugar es para el nombre. */
-  @media (max-width: 479px) { .wide { display: none; } }
+  @media (max-width: 479px) { .wide { display: none; } .narrow { display: inline; } }
   @media (min-width: 640px) { .turn-bar { top: 4rem; padding-inline: 1rem; } .who { font-size: 1.625rem; } }
   @media (min-width: 1024px) { .turn-bar { top: 5rem; } }
 </style>

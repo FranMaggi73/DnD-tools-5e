@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { m } from '$lib/i18n';
+  import { catalogName, classText } from '$lib/api/catalogText';
   import type { CharacterForm } from '$lib/types';
   import { applyClass, applyExtraClass, subclassCasting, type CharacterOption } from '$lib/rules/characterBuilder';
   import { classLevels, gainsLabel, needsLabel } from '$lib/rules/classes';
@@ -53,18 +55,18 @@
   {const current = $derived(index ? build.extraClasses[index - 1].subclass : build.subclass)}
   {#if entry.key && entry.level < subclassFrom(index)}
     <div>
-      <p class="font-medium">Subclase</p>
-      <p class="text-ink-soft">En 2024 se elige al nivel 3{several ? ' de esta clase' : ''}.{current.name ? ` Tenés guardada ${current.name}.` : ''}</p>
+      <p class="font-medium">{m.builder.classes.subclass}</p>
+      <p class="text-ink-soft">{several ? m.builder.classes.subclassLaterHere : m.builder.classes.subclassLater}{current.name ? ` ${m.builder.classes.subclassSaved(catalogName('options', current.name, current.key))}` : ''}</p>
     </div>
   {:else if index}
-    <CatalogChoice label={`Subclase de ${entry.name || 'la clase'}`} type="subclass" edition={build.edition} scope={build.scope} parentKey={entry.key} bind:value={build.extraClasses[index - 1].subclass} onChoose={(option) => chooseSubclass(option, index)} />
+    <CatalogChoice label={entry.name ? m.builder.classes.subclassOf(classText(entry.name)) : m.builder.classes.subclassOfClass} type="subclass" edition={build.edition} scope={build.scope} parentKey={entry.key} bind:value={build.extraClasses[index - 1].subclass} onChoose={(option) => chooseSubclass(option, index)} />
   {:else}
-    <CatalogChoice label="Subclase" type="subclass" edition={build.edition} scope={build.scope} parentKey={entry.key} bind:value={build.subclass} onChoose={(option) => chooseSubclass(option, index)} />
+    <CatalogChoice label={m.builder.classes.subclass} type="subclass" edition={build.edition} scope={build.scope} parentKey={entry.key} bind:value={build.subclass} onChoose={(option) => chooseSubclass(option, index)} />
   {/if}
 {/snippet}
 
 {#snippet levelField(index: number)}
-  <label class="field w-28">Nivel de {levels[index].name || 'la clase'}
+  <label class="field w-28">{levels[index].name ? m.builder.classes.levelOf(classText(levels[index].name)) : m.builder.classes.levelOfClass}
     <input type="number" inputmode="numeric" min="1" max="19" class="input" value={levels[index].level} onchange={(event) => { setLevel(index, event.currentTarget.valueAsNumber); event.currentTarget.value = String(levels[index].level); }} />
   </label>
 {/snippet}
@@ -72,8 +74,8 @@
 <div class={['space-y-3', several && 'panel']}>
   <div class="grid grid-cols-1 gap-x-6 gap-y-4 md:grid-cols-2">
     <div class="space-y-2">
-      <CatalogChoice label={several ? 'Primera clase' : 'Clase'} type="class" edition={build.edition} scope={build.scope} bind:value={build.class} onChoose={(option) => chooseClass(option, 0)} />
-      <p class="text-ink-soft">{several ? 'La clase del nivel 1: da las salvaciones y el dado de golpe completo.' : 'Al elegirla se completan el dado de golpe y las salvaciones.'}</p>
+      <CatalogChoice label={several ? m.builder.classes.first : m.builder.classes.class} type="class" edition={build.edition} scope={build.scope} bind:value={build.class} onChoose={(option) => chooseClass(option, 0)} />
+      <p class="text-ink-soft">{several ? m.builder.classes.firstHint : m.builder.classes.hint}</p>
     </div>
     {@render subclassField(0)}
   </div>
@@ -84,20 +86,20 @@
   {const id = $derived(levels[i + 1].id)}
   <div class="panel space-y-3">
     <div class="grid grid-cols-1 gap-x-6 gap-y-4 md:grid-cols-2">
-      <CatalogChoice label="Otra clase" type="class" edition={build.edition} scope={build.scope} bind:value={extra.class} onChoose={(option) => chooseClass(option, i + 1)} />
+      <CatalogChoice label={m.builder.classes.another} type="class" edition={build.edition} scope={build.scope} bind:value={extra.class} onChoose={(option) => chooseClass(option, i + 1)} />
       {@render subclassField(i + 1)}
     </div>
     <div class="flex flex-wrap items-end justify-between gap-3">
       {@render levelField(i + 1)}
-      <button type="button" class="btn-quiet" onclick={() => removeClass(i + 1)}><Icon name="trash" />Quitar {extra.class.name || 'la clase'}</button>
+      <button type="button" class="btn-quiet" onclick={() => removeClass(i + 1)}><Icon name="trash" />{extra.class.name ? m.builder.classes.remove(classText(extra.class.name)) : m.builder.classes.removeClass}</button>
     </div>
-    {#if id && levels[i + 1].edition === '2024'}<p class="text-ink-soft">Pide 13 en {needsLabel(id)}{#if levels[0].id}, y 13 en {needsLabel(levels[0].id)} por {levels[0].name}{/if}. {gainsLabel(id) ? `Da ${gainsLabel(id)}.` : 'No da competencias nuevas.'}</p>{/if}
+    {#if id && levels[i + 1].edition === '2024'}<p class="text-ink-soft">{levels[0].id ? m.builder.classes.needsBoth(needsLabel(id), needsLabel(levels[0].id), classText(levels[0].name)) : m.builder.classes.needs(needsLabel(id))} {gainsLabel(id) ? m.builder.classes.gives(gainsLabel(id)) : m.builder.classes.givesNothing}</p>{/if}
   </div>
 {/each}
 
 <div>
-  <button type="button" class="btn" disabled={!build.class.name.trim() || form.level >= 20 && levels[0].level < 2} onclick={addClass}><Icon name="plus" />Sumar otra clase</button>
-  {#if !several}<p class="mt-1 text-ink-soft">Para multiclase: el nivel que subís va a la clase nueva.</p>{/if}
+  <button type="button" class="btn" disabled={!build.class.name.trim() || form.level >= 20 && levels[0].level < 2} onclick={addClass}><Icon name="plus" />{m.builder.classes.add}</button>
+  {#if !several}<p class="mt-1 text-ink-soft">{m.builder.classes.addHint}</p>{/if}
 </div>
 
 {#each levels as entry}{#if entry.key}<OptionReference optionKey={entry.key} level={entry.level} />{/if}{/each}

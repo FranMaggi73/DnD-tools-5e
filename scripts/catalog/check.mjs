@@ -2,6 +2,7 @@ import {readFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {resolve,sep} from 'node:path';
 import {createHash} from 'node:crypto';
+import {checkTranslations} from './i18n/published.mjs';
 const staticRoot=fileURLToPath(new URL('../../frontend/static/',import.meta.url));
 const folder=resolve(staticRoot,'catalog');
 const read=async path=>{
@@ -12,6 +13,15 @@ const read=async path=>{
   if(expected && createHash('sha256').update(body).digest('hex').slice(0,16)!==expected) throw new Error(`Hash de catálogo inválido: ${path}`);
   return JSON.parse(body);
 };
+// La ficha es la fuente en inglés de las traducciones: sin frases en español ni restos de 5etools.
+const spanish=/\d\/día\b|\b(?:Recarga|Coste|Forma): |Requiere sintonización/;
+const reference=/\|(?:XPHB|PHB|XDMG|DMG|XMM|MM)\b|\{@\w+ /;
+function checkText(value,key) {
+  if(typeof value==='string') {
+    if(spanish.test(value)) throw new Error(`Texto en español en la ficha en inglés: ${key}`);
+    if(reference.test(value)) throw new Error(`Referencia de 5etools sin limpiar: ${key}`);
+  } else if(value&&typeof value==='object') for(const child of Object.values(value)) checkText(child,key);
+}
 export async function checkCatalog() {
   const manifest=await read('/catalog/manifest.json');
   if(manifest.schemaVersion!==1) throw new Error('Versión de catálogo no compatible');
@@ -28,6 +38,7 @@ export async function checkCatalog() {
       if(!manifest.sourceLabels[row.sourceKey]) throw new Error(`Fuente desconocida: ${row.key}`);
       const record=packs[row.pack]?.[row.key];
       if(!record || record.slug!==row.key || !record.name) throw new Error(`Ficha ausente: ${row.key}`);
+      checkText(record,row.key);
       if(['monsters','options','spells'].includes(kind) && !/^[A-Za-z0-9_-]{1,200}$/.test(row.key)) throw new Error(`Identificador incompatible: ${row.key}`);
       if(kind==='spells'&&(record.classes||[]).some(key=>!classKeys.has(key)))throw new Error(`Clase de hechizo ausente: ${row.key}`);
     }
@@ -48,4 +59,5 @@ export async function checkCatalog() {
 }
 if(process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
   const counts=await checkCatalog(); console.log(`Catálogo: ${counts.monsters} monstruos y ${counts.items} objetos; archivos, fuentes y aliases OK.`);
+  const translated=await checkTranslations(); console.log(`Traducciones: ${Object.entries(translated).map(([lang,count])=>`${lang} ${count} fichas`).join(', ')}; al día y solo de fuentes permitidas.`);
 }

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from '$lib/i18n';
   interface Props {
     isMagical?: boolean;
     requiresAttunement?: boolean;
@@ -13,7 +14,7 @@
     requiresAttunement = $bindable(false),
     magicBonus = $bindable(0),
     maxBonus = 5,
-    bonusLabel = 'Bono mágico de ataque y daño',
+    bonusLabel = '',
     disabled = false
   }: Props = $props();
   function toggleMagic(event: Event) {
@@ -22,10 +23,10 @@
   }
 </script>
 
-<div class="magic-options" role="group" aria-label="Propiedades mágicas">
-  <label class="magic-check"><input type="checkbox" checked={isMagical} onchange={toggleMagic} {disabled} class="checkbox" /> Mágica</label>
-  <label class="magic-check"><input type="checkbox" bind:checked={requiresAttunement} aria-label="Requiere sintonización" disabled={disabled || !isMagical} class="checkbox" /> Sintonización</label>
-  <label class="magic-bonus"><span aria-hidden="true">+</span><input type="number" min="0" max={maxBonus} step="1" bind:value={magicBonus} aria-label={bonusLabel} disabled={disabled || !isMagical} class="input" /></label>
+<div class="magic-options" role="group" aria-label={m.inventory.magic.label}>
+  <label class="magic-check"><input type="checkbox" checked={isMagical} onchange={toggleMagic} {disabled} class="checkbox" /> {m.inventory.magic.magical}</label>
+  <label class="magic-check"><input type="checkbox" bind:checked={requiresAttunement} aria-label={m.inventory.magic.needsAttunement} disabled={disabled || !isMagical} class="checkbox" /> {m.inventory.magic.attunement}</label>
+  <label class="magic-bonus"><span aria-hidden="true">+</span><input type="number" min="0" max={maxBonus} step="1" bind:value={magicBonus} aria-label={bonusLabel || m.inventory.magic.bonus} disabled={disabled || !isMagical} class="input" /></label>
 </div>
 
 <style>

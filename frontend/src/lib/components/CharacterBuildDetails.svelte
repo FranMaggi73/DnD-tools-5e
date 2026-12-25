@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { m } from '$lib/i18n';
+  import { catalogName } from '$lib/api/catalogText';
   import Icon from './Icon.svelte';
   import type { CharacterForm } from '$lib/types';
   import { normalizeBuild, type BuildRef } from '$lib/rules/characterBuilder';
@@ -23,37 +25,38 @@
 </script>
 
 {#if form.build}
-  <h3 class="group-title mt-5">Dotes y elecciones</h3>
-  <p class="mb-3 text-ink-soft">Acá van las reglas de tu nivel. Anotá lo que elegiste: linajes, invocaciones, maestrías, estilos de combate, equipo inicial.</p>
+  <h3 class="group-title mt-5">{m.builder.details.title}</h3>
+  <p class="mb-3 text-ink-soft">{m.builder.details.hint}</p>
   {#each sheetOptions(form) as { key, level }}<OptionReference optionKey={key} {level} />{/each}
   <div class="space-y-4 border-t border-ink/20 pt-4">
     <div class="space-y-2">
-      <CatalogChoice label="Dote" type="feat" edition={form.build.edition} scope={form.build.scope} bind:value={feat} />
-      <button type="button" class="btn" disabled={!feat.name.trim() || form.build.feats.length >= 30} onclick={addFeat}><Icon name="plus" />Agregar dote</button>
+      <CatalogChoice label={m.builder.details.feat} type="feat" edition={form.build.edition} scope={form.build.scope} bind:value={feat} />
+      <button type="button" class="btn" disabled={!feat.name.trim() || form.build.feats.length >= 30} onclick={addFeat}><Icon name="plus" />{m.builder.details.addFeat}</button>
       {#if form.build.feats.length}
         <ul>
           {#each form.build.feats as item, i}
+            {const name = $derived(item.key ? catalogName('options', item.name, item.key) : item.name)}
             <li class="flex items-center justify-between gap-2 border-t border-ink/20">
-              <span class="font-medium">{item.name}</span>
-              <button type="button" class="btn-icon" aria-label={`Quitar dote ${item.name}`} onclick={() => { if (form.build) form.build.feats = form.build.feats.filter((_, n) => n !== i); }}><Icon name="close" /></button>
+              <span class="font-medium">{name}</span>
+              <button type="button" class="btn-icon" aria-label={m.builder.details.removeFeat(name)} onclick={() => { if (form.build) form.build.feats = form.build.feats.filter((_, n) => n !== i); }}><Icon name="close" /></button>
             </li>
           {/each}
         </ul>
       {/if}
     </div>
-    <label class="field">Elecciones y notas<textarea aria-label="Elecciones y notas" class="textarea" rows="3" bind:value={form.build.choices} maxlength="10000" placeholder="Ascendencia roja. Magic Initiate: Guidance, Sacred Flame, Cure Wounds…"></textarea></label>
+    <label class="field">{m.builder.details.choices}<textarea aria-label={m.builder.details.choices} class="textarea" rows="3" bind:value={form.build.choices} maxlength="10000" placeholder={m.builder.details.choicesPlaceholder}></textarea></label>
     <div>
-      <h3 class="group-title">Rasgos personalizados</h3>
+      <h3 class="group-title">{m.builder.details.custom}</h3>
       {#each form.build.customFeatures as feature, i}
         <div class="panel mb-3 space-y-2">
           <div class="flex gap-2">
-            <input aria-label={`Nombre del rasgo ${i + 1}`} class="input flex-1 min-w-0" bind:value={feature.name} maxlength="100" placeholder="Nombre del rasgo" />
-            <button type="button" class="btn-icon" aria-label={`Quitar rasgo ${i + 1}`} onclick={() => { if (form.build) form.build.customFeatures = form.build.customFeatures.filter((_, n) => n !== i); }}><Icon name="trash" /></button>
+            <input aria-label={m.builder.details.customNameOf(i + 1)} class="input flex-1 min-w-0" bind:value={feature.name} maxlength="100" placeholder={m.builder.details.customName} />
+            <button type="button" class="btn-icon" aria-label={m.builder.details.removeCustom(i + 1)} onclick={() => { if (form.build) form.build.customFeatures = form.build.customFeatures.filter((_, n) => n !== i); }}><Icon name="trash" /></button>
           </div>
-          <textarea aria-label={`Descripción del rasgo ${i + 1}`} class="textarea w-full" rows="3" bind:value={feature.desc} maxlength="4000" placeholder="Reglas y efectos"></textarea>
+          <textarea aria-label={m.builder.details.customText(i + 1)} class="textarea w-full" rows="3" bind:value={feature.desc} maxlength="4000" placeholder={m.builder.details.customTextPlaceholder}></textarea>
         </div>
       {/each}
-      <button type="button" class="btn" disabled={form.build.customFeatures.length >= 30} onclick={() => { if (form.build) form.build.customFeatures = [...form.build.customFeatures, { name: '', desc: '' }]; }}><Icon name="plus" />Agregar rasgo</button>
+      <button type="button" class="btn" disabled={form.build.customFeatures.length >= 30} onclick={() => { if (form.build) form.build.customFeatures = [...form.build.customFeatures, { name: '', desc: '' }]; }}><Icon name="plus" />{m.builder.details.addCustom}</button>
     </div>
   </div>
 {/if}

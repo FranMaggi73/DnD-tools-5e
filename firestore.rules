@@ -389,12 +389,17 @@ service cloud.firestore {
     integer(request.resource.data.revision,1,1000000000);
    allow delete: if owner(id);
   }
+  // El suceso, para armar la frase en el idioma de quien lee. Es opcional: una versión anterior escribe solo `message`.
+  function validEvent(d) {
+   return !d.keys().hasAny(['kind','paramsJson']) ||
+    (d.keys().hasAll(['kind','paramsJson']) && d.kind is string && d.kind.matches('[a-zA-Z]{1,40}') && text(d.paramsJson,2,3000));
+  }
   match /campaign_activity/{id} {
    allow read: if member(resource.data.campaignId) && (resource.data.visibility == 'public' || dm(resource.data.campaignId));
-   allow create: if member(request.resource.data.campaignId) && request.resource.data.keys().hasOnly(['id','campaignId','actorId','actorName','message','visibility','createdAt']) &&
+   allow create: if member(request.resource.data.campaignId) && request.resource.data.keys().hasOnly(['id','campaignId','actorId','actorName','message','kind','paramsJson','visibility','createdAt']) &&
     request.resource.data.id == id && request.resource.data.actorId == request.auth.uid && text(request.resource.data.actorName,1,200) &&
     text(request.resource.data.message,1,1500) && request.resource.data.createdAt == request.time &&
-    request.resource.data.visibility in ['public', 'dm'];
+    request.resource.data.visibility in ['public', 'dm'] && validEvent(request.resource.data);
    allow update: if false;
    allow delete: if dm(resource.data.campaignId);
   }

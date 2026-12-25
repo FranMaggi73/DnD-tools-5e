@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import { m } from '$lib/i18n';
   import Icon from './Icon.svelte';
   interface Props {
     title: string;
@@ -67,7 +68,7 @@
         <h2 {id}>{title}</h2>
         {#if subtitle}<p>{subtitle}</p>{/if}
       </div>
-      <button type="button" class="btn-icon" aria-label="Cerrar" disabled={busy} onclick={close}><Icon name="close" /></button>
+      <button type="button" class="btn-icon" aria-label={m.common.close} disabled={busy} onclick={close}><Icon name="close" /></button>
     </header>
     {#if top}<div class="top">{@render top()}</div>{/if}
     <div class="body">{@render children()}</div>

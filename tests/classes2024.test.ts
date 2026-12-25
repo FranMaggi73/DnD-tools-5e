@@ -81,7 +81,7 @@ describe('las 13 clases de 2024, del nivel 1 al 20', () => {
       const tasks = creationTasks(form, [option]);
       expect(tasks.some(task => task.label === 'Subclase')).toBe(level >= 3);
       if (want.cantrips) expect(tasks.find(task => task.id === 'cantrips')?.label).toBe(`Trucos (0/${row(want.cantrips)[level - 1]})`);
-      if (want.prepared) expect(tasks.find(task => task.id === 'prepared')?.label).toBe(`Hechizos preparados (0/${row(want.prepared)[level - 1]})`);
+      if (want.prepared) expect(tasks.find(task => task.id === 'prepared')?.label).toBe(`Conjuros preparados (0/${row(want.prepared)[level - 1]})`);
     }
   });
 
@@ -298,6 +298,6 @@ test('subir de nivel no toca los contadores que la persona ajustó ni repone los
     { id: 'b', name: 'Acción súbita (Action Surge)', current: 5, max: 5, recovery: 'short' }
   ];
   const next = followLevel(pools, suggestedPools(at(3)), suggestedPools(at(9)), () => 'nuevo');
-  expect(next).toEqual([{ id: 'a', name: 'Second Wind', current: 1, max: 3, recovery: 'manual' }, pools[1], { id: 'nuevo', name: 'Indomable (Indomitable)', current: 1, max: 1, recovery: 'long' }]);
+  expect(next).toEqual([{ id: 'a', name: 'Second Wind', current: 1, max: 3, recovery: 'manual' }, pools[1], { id: 'nuevo', key: 'fighter:indomitable', name: 'Indomable (Indomitable)', current: 1, max: 1, recovery: 'long' }]);
   expect(followLevel([pools[1]].map(pool => ({ ...pool, name: 'Otra cosa' })), suggestedPools(at(3)), suggestedPools(at(9)), () => 'nuevo')).toHaveLength(1);
 });

@@ -1,3 +1,4 @@
+import { m } from '$lib/i18n';
 import type { AbilityScores, CharacterForm, DeathSaves, Monster, Note, SavingThrows } from '$lib/types';
 import { DND_SKILLS } from '$lib/types';
 import type { ArmorData, Currency, InventoryItem, WeaponData } from '$lib/api/inventory';
@@ -49,11 +50,11 @@ export type Backup = { createdAt: string } & ({ kind: 'character'; character: Ch
 
 export const encodeBackup = (backup: Backup) => JSON.stringify({ app: BACKUP_APP, version: BACKUP_VERSION, ...backup });
 
-/** «personaje-lyra-2026-03-08.json»: sin acentos ni símbolos que algún sistema no acepte. */
+/** «personaje-lyra-2026-03-08.json», con la primera palabra en el idioma elegido: sin acentos ni símbolos que algún sistema no acepte. */
 export function backupFileName(kind: Backup['kind'], name: string, date = new Date()) {
   const plain = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
   const day = [date.getFullYear(), date.getMonth() + 1, date.getDate()].map((part) => String(part).padStart(2, '0')).join('-');
-  return [kind === 'character' ? 'personaje' : 'campania', plain, day].filter(Boolean).join('-') + '.json';
+  return [m.backup.fileNames[kind], plain, day].filter(Boolean).join('-') + '.json';
 }
 
 // ----- Lectura -----
@@ -75,7 +76,7 @@ function magic(value: Record<string, any>, maxBonus: number) {
 }
 function readWeapon(value: unknown): WeaponData | undefined {
   if (!isMap(value)) return undefined;
-  if (!DAMAGE.test(value.damageDice) || !DAMAGE_TYPES.includes(value.damageType)) throw new Error('el daño del arma no es válido');
+  if (!DAMAGE.test(value.damageDice) || !DAMAGE_TYPES.includes(value.damageType)) throw new Error(m.backup.read.weaponDamage);
   const from = isMap(value.properties) ? value.properties : {};
   const properties: Record<string, unknown> = {};
   for (const key of ['light', 'finesse', 'thrown', 'twoHanded', 'reach', 'loading', 'heavy', 'ammunition']) if (typeof from[key] === 'boolean') properties[key] = from[key];
@@ -93,7 +94,7 @@ function readArmor(value: unknown): ArmorData | undefined {
   };
 }
 function readItem(value: unknown, nested = false): ItemCopy {
-  if (!isMap(value) || !text(value.name, 100).trim()) throw new Error('El archivo tiene un objeto sin nombre.');
+  if (!isMap(value) || !text(value.name, 100).trim()) throw new Error(m.backup.read.itemUnnamed);
   const name = text(value.name, 100).trim();
   try {
     const type = ITEM_KINDS.includes(value.type) ? value.type : 'other';
@@ -114,7 +115,7 @@ function readItem(value: unknown, nested = false): ItemCopy {
       ...(type === 'weapon' && isMap(value.attack) ? { attack: { ...(abilities.includes(value.attack.ability) ? { ability: value.attack.ability } : {}), ...(typeof value.attack.trained === 'boolean' ? { trained: value.attack.trained } : {}) } } : {})
     };
   } catch (cause) {
-    throw new Error(`No se puede cargar «${name}»: ${cause instanceof Error ? cause.message : 'está dañado'}.`);
+    throw new Error(m.backup.read.item(name, cause instanceof Error ? cause.message : m.backup.read.damaged));
   }
 }
 function readInventory(value: Record<string, any>): InventoryCopy {
@@ -129,7 +130,7 @@ function readInventory(value: Record<string, any>): InventoryCopy {
 function readCharacter(value: unknown): CharacterCopy {
   const form = isMap(value) && isMap(value.form) ? value.form : null;
   const name = text(form?.name, 50).trim();
-  if (!isMap(value) || !form || name.length < 2) throw new Error('Al archivo le falta la ficha del personaje.');
+  if (!isMap(value) || !form || name.length < 2) throw new Error(m.backup.read.noSheet);
   const level = whole(form.level, 1, 20, 1);
   const maxHp = whole(form.maxHp, 1, 999, 10);
   const scores = Object.fromEntries(abilities.map((key) => [key, whole(form.abilityScores?.[key], 1, 30, 10)])) as unknown as AbilityScores;
@@ -178,14 +179,14 @@ function readNote(value: unknown): NoteCopy[] {
 }
 
 export function parseBackup(source: string): Backup {
-  if (source.length > BACKUP_MAX_SIZE) throw new Error('El archivo es demasiado grande para ser una copia de Grimorio de Aventuras.');
+  if (source.length > BACKUP_MAX_SIZE) throw new Error(m.backup.tooLarge);
   let data: unknown;
   try { data = JSON.parse(source); } catch { data = null; }
-  if (!isMap(data) || data.app !== BACKUP_APP) throw new Error('Ese archivo no es una copia de Grimorio de Aventuras.');
-  if (!Number.isInteger(data.version) || data.version > BACKUP_VERSION) throw new Error('La copia se hizo con una versión más nueva. Recargá la página y volvé a intentarlo.');
+  if (!isMap(data) || data.app !== BACKUP_APP) throw new Error(m.backup.read.notBackup);
+  if (!Number.isInteger(data.version) || data.version > BACKUP_VERSION) throw new Error(m.backup.read.newer);
   const createdAt = date(data.createdAt);
   if (data.kind === 'character') return { kind: 'character', createdAt, character: readCharacter(data.character) };
-  if (data.kind !== 'campaign' || !isMap(data.campaign)) throw new Error('El archivo está incompleto.');
+  if (data.kind !== 'campaign' || !isMap(data.campaign)) throw new Error(m.backup.read.incomplete);
   const { campaign } = data;
   return {
     kind: 'campaign', createdAt,
@@ -196,7 +197,7 @@ export function parseBackup(source: string): Backup {
       creatures: list(campaign.creatures, 1000).flatMap((entry) => (isMap(entry) && typeof entry.slug === 'string' && isOwn(entry.slug) ? [{ ...creatureSheet(entry), slug: entry.slug.slice(0, 200) }] : [])),
       templates: list(campaign.templates, 200).map((entry) => {
         const name = isMap(entry) ? text(entry.name, 100).trim() : '';
-        if (name.length < 3) throw new Error('El archivo tiene una plantilla de encuentro sin nombre.');
+        if (name.length < 3) throw new Error(m.backup.read.templateUnnamed);
         // En el archivo va el dato de si se ven los números tal como lo eligió el DM, no su negación guardada en la base.
         const creatures = isMap(entry) ? list(entry.creatures, 50).map((row) => (isMap(row) ? { ...row, showStats: row.hideStats !== true } : row)) : [];
         return { name, creatures: templateCreatures(creatures) };

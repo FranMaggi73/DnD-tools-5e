@@ -1,0 +1,1288 @@
+{
+ "checkedAt": "2026-12-23",
+ "attributions": {
+  "srd-2014": {
+   "url": "https://media.dndbeyond.com/compendium-images/srd/5.1/SRD_CC_v5.1.pdf",
+   "licenses": [
+    "cc-by-40"
+   ],
+   "text": [
+    "This work includes material taken from the System Reference Document 5.1 (“SRD 5.1”) by Wizards of the Coast LLC and available at https://dnd.wizards.com/resources/systems-reference-document. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License available at https://creativecommons.org/licenses/by/4.0/legalcode."
+   ]
+  },
+  "srd-2024": {
+   "url": "https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf",
+   "licenses": [
+    "cc-by-40"
+   ],
+   "text": [
+    "This work includes material from the System Reference Document 5.2 (“SRD 5.2”) by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.",
+    "This work includes material from the System Reference Document 5.2.1 (“SRD 5.2.1”) by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode."
+   ]
+  },
+  "bfrd": {
+   "url": "https://koboldpress.com/wp-content/uploads/2026/09/Black-Flag-Creative-Commons-FAQ-v2-3-1.pdf",
+   "licenses": [
+    "cc-by-40"
+   ],
+   "text": [
+    "This work includes material taken from the Black Flag Reference Document 1.2 (“BFRD 1.2”) by Kobold Press and available at https://koboldpress.com/Black-Flag-Roleplaying. The BFRD 1.2 is licensed under the Creative Commons Attribution 4.0 International License available at https://creativecommons.org/licenses/by/4.0/legalcode.",
+    "Black Flag Roleplaying Reference Document v1.2, © Open Design LLC d/b/a Kobold Press",
+    "This work includes material taken from the System Reference Document 5.1 (“SRD 5.1”) by Wizards of the Coast LLC and available at https://dnd.wizards.com/resources/systems-reference-document. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License available at https://creativecommons.org/licenses/by/4.0/legalcode."
+   ]
+  },
+  "a5e-ag": {
+   "url": "https://a5esrd.com/s/Legal-Information.pdf",
+   "licenses": [
+    "cc-by-40",
+    "ogl-10a"
+   ],
+   "text": [
+    "This work includes material taken from the A5E System Reference Document (A5ESRD) by EN Publishing and available at A5ESRD.com, based on Level Up: Advanced 5th Edition, available at www.levelup5e.com. The A5ESRD is licensed under the Creative Commons Attribution 4.0 International License available at https://creativecommons.org/licenses/by/4.0/legalcode."
+   ]
+  },
+  "a5e-ddg": {
+   "url": "https://a5esrd.com/s/Legal-Information.pdf",
+   "licenses": [
+    "cc-by-40",
+    "ogl-10a"
+   ],
+   "text": [
+    "This work includes material taken from the A5E System Reference Document (A5ESRD) by EN Publishing and available at A5ESRD.com, based on Level Up: Advanced 5th Edition, available at www.levelup5e.com. The A5ESRD is licensed under the Creative Commons Attribution 4.0 International License available at https://creativecommons.org/licenses/by/4.0/legalcode."
+   ]
+  },
+  "a5e-gpg": {
+   "url": "https://a5esrd.com/s/Legal-Information.pdf",
+   "licenses": [
+    "cc-by-40",
+    "ogl-10a"
+   ],
+   "text": [
+    "This work includes material taken from the A5E System Reference Document (A5ESRD) by EN Publishing and available at A5ESRD.com, based on Level Up: Advanced 5th Edition, available at www.levelup5e.com. The A5ESRD is licensed under the Creative Commons Attribution 4.0 International License available at https://creativecommons.org/licenses/by/4.0/legalcode."
+   ]
+  },
+  "a5e-mm": {
+   "url": "https://a5esrd.com/s/Legal-Information.pdf",
+   "licenses": [
+    "cc-by-40",
+    "ogl-10a"
+   ],
+   "text": [
+    "This work includes material taken from the A5E System Reference Document (A5ESRD) by EN Publishing and available at A5ESRD.com, based on Level Up: Advanced 5th Edition, available at www.levelup5e.com. The A5ESRD is licensed under the Creative Commons Attribution 4.0 International License available at https://creativecommons.org/licenses/by/4.0/legalcode."
+   ]
+  },
+  "spells-that-dont-suck": {
+   "url": "https://www.somanyrobots.com/s/Spells-That-Dont-Suck-compressed.pdf",
+   "licenses": [
+    "cc-by-40"
+   ],
+   "text": [
+    "Includes spells from Spells That Don't Suck by Omega Ankh and somanyrobots, which is licensed CC-BY and available here: https://www.somanyrobots.com/s/Spells-That-Dont-Suck-compressed.pdf",
+    "Includes spells from Kibbles' Casting Compendium 2.0 by KibblesTasty Homebrew LLC, which is licensed CC-BY and available here: https://www.kthomebrew.com/krd",
+    "By KibblesTasty: Arcanist's Sword, Arctic Breath, Cold Snap, Dust Cyclone, Flickering Strikes, Form of Fire, Form of Ice, Form of Stone, Form of Water, Form of Wind, Frighten, Lightning Tendril, Manipulate Earth, Manipulate Fire, Manipulate Water, Manipulate Wind, Martial Transformation"
+   ]
+  }
+ },
+ "declarations": {
+  "ccdx": {
+   "url": "https://d1vzi28wh99zvq.cloudfront.net/pdf_previews/252157-sample.pdf",
+   "text": [
+    "Product Identity: The following items are hereby identified as Product Identity, as defined in the Open Game License version 1.0a, Section 1(e), and are not Open Content: All trademarks, registered trademarks, proper names (characters, place names, new deities, etc.), dialogue, plots, story elements, locations, characters, artwork, graphics, sidebars, and trade dress. (Elements that have previously been designated as Open Game Content are not included in this declaration.)",
+    "Open Game Content: The Open content in this book includes the monster names, descriptions, monster statistics, and monster abilities. No other portion of this work may be reproduced in any form without permission."
+   ]
+  },
+  "tob-2023": {
+   "url": "https://d1vzi28wh99zvq.cloudfront.net/pdf_previews/190499-sample.pdf",
+   "text": [
+    "Product Identity: The following items are hereby identified as Product Identity, as defined in the Open Game License version 1.0a, Section 1(e), and are not Open Content: All trademarks, registered trademarks, proper names (characters, place names, new deities, etc.), dialogue, plots, story elements, locations, characters, artwork, sidebars, and trade dress. (Elements that have previously been designated as Open Game Content are not included in this declaration.)",
+    "Open Game Content: The Open Content includes the monster names, descriptions, statistics, and abilities. All other material is Product Identity, especially place names, character names, locations, story elements, background, sidebars, and fiction, and all text related to Archdevils, Demon Lords, Fey Ladies, and Fey Lords. No other portion of this work may be reproduced in any form without permission."
+   ]
+  },
+  "tob2": {
+   "url": "https://d1vzi28wh99zvq.cloudfront.net/pdf_previews/334518-sample.pdf",
+   "text": [
+    "Product Identity: The following items are hereby identified as Product Identity, as defined in the Open Game License version 1.0a, Section 1(e), and are not Open Content: All trademarks, registered trademarks, proper names (characters, place names, new deities, etc.), dialogue, plots, story elements, locations, characters, artwork, graphics, sidebars, and trade dress. (Elements that have previously been designated as Open Game Content are not included in this declaration.)",
+    "Open Game Content: The Open content in this book includes the monster names, descriptions, monster statistics, and monster abilities. No other portion of this work may be reproduced in any form without permission."
+   ]
+  },
+  "tob3": {
+   "url": "https://d1vzi28wh99zvq.cloudfront.net/pdf_previews/416964-sample.pdf",
+   "text": [
+    "Product Identity: The following items are hereby identified as Product Identity, as defined in the Open Game License version 1.0a, Section 1(e), and are not Open Content: All trademarks, registered trademarks, proper names (characters, place names, new deities, etc.), dialogue, plots, story elements, locations, characters, artwork, sidebars, and trade dress. (Elements that have previously been designated as Open Game Content are not included in this declaration.)",
+    "Open Game Content: The Open Content includes the monster names, descriptions, monster statistics, and monster abilities. All other material is Product Identity, especially place names, character names, locations, story elements, background, sidebars, and fiction, and all text related to Animal Lords, Archangels, Archdevils, Demon Lords, Fey Ladies, Fey Lords, and Fiend Lords. No other portion of this work may be reproduced in any form without permission."
+   ]
+  },
+  "toh": {
+   "url": "https://d1vzi28wh99zvq.cloudfront.net/pdf_previews/402102-sample.pdf",
+   "text": [
+    "Product Identity: The following items are hereby identified as Product Identity, as defined in the Open Game License version 1.0a, Section 1(e), and are not Open Content: All trademarks, registered trademarks, proper names (characters, place names, new deities, etc.), dialogue, plots, story elements, locations, characters, artwork, sidebars, and trade dress. (Elements that have previously been designated as Open Game Content are not included in this declaration.)",
+    "Open Game Content: The Open Content includes the races, subclasses, feats, items, spells, and magic items in each chapter (excluding all place names and specific character references, such as gods and NPCs). All other material is Product Identity, especially place names, character names, locations, story elements, background, fiction, and all text related to Draconic Rune Casting, Hedge Magic, the Black Powder Domain, Black Powder Sorcery, Buccaneer, Gunslinger, and School of Black Powder subclasses, the gunpowder rules and weapon property, gunpowder and bomb items, and weapons with the gunpowder property. No other portion of this work may be reproduced in any form without permission."
+   ]
+  },
+  "vom": {
+   "url": "https://d1vzi28wh99zvq.cloudfront.net/pdf_previews/378204-sample.pdf",
+   "text": [
+    "Product Identity: The following items are hereby identified as Product Identity, as defined in the Open Game License version 1.0a, Section 1(e), and are not Open Content: All trademarks, registered trademarks, proper names (characters, place names, new deities, etc.), dialogue, plots, story elements, locations, characters, artwork, sidebars, and trade dress. (Elements that have previously been designated as Open Game Content are not included in this declaration.)",
+    "Open Game Content: The Open Content includes the magic items in each chapter (excluding all place names and specific character references, such as gods and NPCs), except for the Specialty Consumable items within the Potions and Scrolls chapter and all items in the Fabled Magic Items chapter. All other material is Product Identity, especially place names, character names, locations, story elements, background, and fiction. Lugax and Kennich are copyright Luke Gygax 2021 and used with permission. No other portion of this work may be reproduced in any form without permission."
+   ]
+  },
+  "deepmx": {
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "text": [
+    "Product Identity: The following items are hereby identified as Product Identity, as defined in the Open Game License version 1.0a, Section 1(e), and are not Open Content: All trademarks, registered trademarks, proper names (characters, place names, new deities, etc.), dialogue, plots, story elements, locations, characters, artwork, sidebars, and trade dress. (Elements that have previously been designated as Open Game Content are not included in this declaration.)",
+    "Open Game Content: All content other than Product Identity and items provided by wikidot.com is Open content."
+   ]
+  },
+  "kp": {
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "text": [
+    "Product Identity: The following items are hereby identified as Product Identity, as defined in the Open Game License version 1.0a, Section 1(e), and are not Open Content: All trademarks, registered trademarks, proper names (characters, place names, new deities, etc.), dialogue, plots, story elements, locations, characters, artwork, sidebars, and trade dress. (Elements that have previously been designated as Open Game Content are not included in this declaration.)",
+    "Open Game Content: All content other than Product Identity and items provided by wikidot.com is Open content."
+   ]
+  },
+  "wz": {
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "text": [
+    "Product Identity: The following items are hereby identified as Product Identity, as defined in the Open Game License version 1.0a, Section 1(e), and are not Open Content: All trademarks, registered trademarks, proper names (characters, place names, new deities, etc.), dialogue, plots, story elements, locations, characters, artwork, sidebars, and trade dress. (Elements that have previously been designated as Open Game Content are not included in this declaration.)",
+    "Open Game Content: All content other than Product Identity and items provided by wikidot.com is Open content."
+   ]
+  }
+ },
+ "oglSection15": [
+  {
+   "text": "Open Game License v 1.0a Copyright 2000, Wizards of the Coast, Inc.",
+   "url": "https://api.open5e.com/v2/licenses/ogl-10a/",
+   "verified": "license"
+  },
+  {
+   "text": "System Reference Document Copyright 2000-2003, Wizards of the Coast, Inc.; Authors Jonathan Tweet, Monte Cook, Skip Williams, Rich Baker, Andy Collins, David Noonan, Rich Redman, Bruce R. Cordell, John D. Rateliff, Thomas Reid, James Wyatt, based on original material by E. Gary Gygax and Dave Arneson.",
+   "url": "https://api.open5e.com/v2/licenses/ogl-10a/",
+   "verified": "license"
+  },
+  {
+   "text": "System Reference Document 5.1 Copyright 2016, Wizards of the Coast, Inc.; Authors Mike Mearls, Jeremy Crawford, Chris Perkins, Rodney Thompson, Peter Lee, James Wyatt, Robert J. Schwalb, Bruce R. Cordell, Chris Sims, and Steve Townshend, based on original material by E. Gary Gygax and Dave Arneson.",
+   "url": "https://media.wizards.com/2016/downloads/DND/SRD-OGL_V5.1.pdf",
+   "verified": "publisher"
+  },
+  {
+   "text": "Creature Codex. © 2018 Open Design LLC; Authors Wolfgang Baur, Dan Dillon, Richard Green, James Haeck, Chris Harris, Jeremy Hochhalter, James Introcaso, Chris Lockey, Shawn Merwin, and Jon Sawatsky.",
+   "url": "https://api.open5e.com/v1/documents/",
+   "verified": "publisher-title",
+   "source": "ccdx"
+  },
+  {
+   "text": "Deep Magic for 5th Edition © 2020 Open Design LLC; Authors: Dan Dillon, Chris Harris, and Jeff Lee.",
+   "url": "https://api.open5e.com/v1/documents/",
+   "verified": "open5e",
+   "source": "deepm"
+  },
+  {
+   "text": "Tome of Beasts. Copyright 2016, Open Design; Authors Chris Harris, Dan Dillon, Rodrigo Garcia Carmona, and Wolfgang Baur.",
+   "url": "https://api.open5e.com/v1/documents/",
+   "verified": "open5e",
+   "source": "tob"
+  },
+  {
+   "text": "Tome of Beasts 1 ©2023 Open Design LLC; Authors: Daniel Kahn, Jeff Lee, and Mike Welham.",
+   "url": "http://kpogl.wikidot.com/legal:ogl",
+   "verified": "ogl-reproduction",
+   "source": "tob-2023"
+  },
+  {
+   "text": "Tome of Beasts 2. Copyright 2020 Open Design LLC; Authors Wolfgang Baur, Celeste Conowitch, Darrin Drader, James Introcaso, Philip Larwood, Jeff Lee, Kelly Pawlik, Brian Suskind, Mike Welham.",
+   "url": "https://api.open5e.com/v1/documents/",
+   "verified": "open5e",
+   "source": "tob2"
+  },
+  {
+   "text": "Tome of Beasts 3 © 2022 Open Design LLC; Authors: Eytan Bernstein, Celeste Conowitch, Benjamin L. Eastman, Robert Fairbanks, Scott Gable, Basheer Ghouse, Richard Green, Jeremy Hochhalter, Jeff Lee, Christopher Lockey, Sarah Madsen, Ben McFarland, Jonathan Miley, Kelly Pawlik, Sebastian Rombach, Chelsea Steverson, Brian Suskind, Mike Welham.",
+   "url": "http://kpogl.wikidot.com/legal:ogl",
+   "verified": "ogl-reproduction",
+   "source": "tob3"
+  },
+  {
+   "text": "Tome of Heroes © 2022 Open Design LLC; Authors: Celeste Conowitch, Jeff Lee, Sarah Madsen, Ben McFarland, Kelly Pawlik, Brian Suskind.",
+   "url": "http://kpogl.wikidot.com/legal:ogl",
+   "verified": "ogl-reproduction",
+   "source": "toh"
+  },
+  {
+   "text": "Vault of Magic. Copyright 2021 Open Design LLC; Authors Phillip Larwood, Jeff Lee, and Christopher Lockey.",
+   "url": "https://api.open5e.com/v1/documents/",
+   "verified": "open5e",
+   "source": "vom"
+  },
+  {
+   "text": "Critical Role: Tal’Dorei Campaign Setting is ©2017 Green Ronin Publishing, LLC. All rights reserved.",
+   "url": "https://api.open5e.com/v1/documents/",
+   "verified": "open5e",
+   "source": "tdcs"
+  },
+  {
+   "text": "Open5e.com Copyright 2019.",
+   "url": "https://api.open5e.com/v1/documents/",
+   "verified": "publisher",
+   "source": "open5e"
+  },
+  {
+   "text": "A5E System Reference Document (A5ESRD). Copyright 2023, EN Publishing (www.a5esrd.com). Based on Level Up: Advanced 5th Edition (www.levelup5e.com).",
+   "url": "https://a5esrd.com/s/Legal-Information.pdf",
+   "verified": "publisher"
+  },
+  {
+   "text": "Open Game License v 1.0 Copyright 2000, Wizards of the Coast, Inc.",
+   "url": "https://a5e.tools/node/2424",
+   "verified": "publisher"
+  },
+  {
+   "text": "Level Up: Advanced 5th Edition Adventurer's Guide. Copyright 2021, EN Publishing. www.levelup5e.com",
+   "url": "https://a5e.tools/node/2424",
+   "verified": "publisher"
+  },
+  {
+   "text": "Level Up: Advanced 5th Edition Trials & Treasures. Copyright 2021, EN Publishing. www.levelup5e.com",
+   "url": "https://a5e.tools/node/2424",
+   "verified": "publisher"
+  },
+  {
+   "text": "Level Up: Advanced 5th Edition Monstrous Menagerie. Copyright 2021, EN Publishing. www.levelup5e.com",
+   "url": "https://a5e.tools/node/2424",
+   "verified": "publisher"
+  },
+  {
+   "text": "Level Up System Reference Documents (LUSRDs). Copyright 2021, EN Publishing. www.levelup5e.com",
+   "url": "https://a5e.tools/node/2424",
+   "verified": "publisher"
+  },
+  {
+   "text": "A5E.tools. Copyright 2022, EN Publishing. www.a5e.tools",
+   "url": "https://a5e.tools/node/2424",
+   "verified": "publisher"
+  },
+  {
+   "text": "System Reference Document. Copyright 2000, Wizards of the Coast, Inc.; Authors Jonathan Tweet, Monte Cook, Skip Williams, based on material by E. Gary Gygax and Dave Arneson.",
+   "url": "https://a5e.tools/node/2424",
+   "verified": "publisher"
+  },
+  {
+   "text": "System Reference Document 5.0 Copyright 2016, Wizards of the Coast, Inc.; Authors Mike Mearls, Jeremy Crawford, Chris Perkins, Rodney Thompson, Peter Lee, James Wyatt, Robert J. Schwalb, Bruce R. Cordell, Chris Sims, and Steve Townshend, based on original material by E. Gary Gygax and Dave Arneson.",
+   "url": "https://a5e.tools/node/2424",
+   "verified": "publisher"
+  },
+  {
+   "text": "Pathfinder Roleplaying Game Reference Document. © 2011, Paizo Publishing, LLC; Author: Paizo Publishing, LLC.",
+   "url": "https://a5e.tools/node/2424",
+   "verified": "publisher"
+  },
+  {
+   "text": "Pathfinder Roleplaying Game Core Rulebook. © 2009, Paizo Publishing, LLC; Author: Jason Bulmahn, based on material by Jonathan Tweet, Monte Cook, and Skip Williams.",
+   "url": "https://a5e.tools/node/2424",
+   "verified": "publisher"
+  },
+  {
+   "text": "Pathfinder Roleplaying Game Bestiary. © 2009, Paizo Publishing, LLC; Author: Jason Bulmahn, based on material by Jonathan Tweet, Monte Cook, and Skip Williams.",
+   "url": "https://a5e.tools/node/2424",
+   "verified": "publisher"
+  },
+  {
+   "text": "Tome of Horrors. © 2002, Necromancer Games, Inc.; Authors: Scott Greene, with Clark Peterson, Erica Balsley, Kevin Baase, Casey Christofferson, Lance Hawvermale, Travis Hawvermale, Patrick Lawinger, and Bill Webb; Based on original content from TSR.",
+   "url": "https://a5e.tools/node/2424",
+   "verified": "publisher"
+  },
+  {
+   "text": "12 Perilous Towers © 2018 Open Design LLC; Authors: Jeff Lee.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "A Drinking Problem ©2020 Open Design LLC. Author Jonathan Miley.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "A Leeward Shore Author: Mike Welham. © 2018 Open Design LLC.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "A Night at the Seven Steeds. Author: Jon Sawatsky. © 2018 Open Design.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Advanced Bestiary, Copyright 2004, Green Ronin Publishing, LLC; Author Matthew Sernett.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Advanced Races: Aasimar. © 2014 Open Design; Author: Adam Roy.KoboldPress.com",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Advanced Races: Centaurs. © 2014 Open Design; Author: Karen McDonald. KoboldPress.com",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Advanced Races: Dragonkin © 2013 Open Design; Authors: Amanda Hamon Kunz.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Advanced Races: Gearforged. © 2013 Open Design; Authors: Thomas Benton.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Advanced Races: Gnolls. © 2015 Open Design; Authors: Ben McFarland and Brian Suskind.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Advanced Races: Kobolds © 2013 Open Design; Authors: Nicholas Milasich, Matt Blackie.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Advanced Races: Lizardfolk. © 2015 Open Design; Authors: Steven T.Helt, Stephen Rowe, and Dan Dillon.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Advanced Races: Ravenfolk © 2014 Open Design; Authors: Wade Rockett.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Advanced Races: Shadow Fey. © 2014 Open Design; Authors: Carlos and Holly Ovalle.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Advanced Races: Trollkin. © 2015 Open Design; Authors: Steven T.Helt, Stephen Rowe, and Dan Dillon.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Advanced Races: Werelions. © 2015 Open Design; Authors: Ben McFarland and Brian Suskind.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "An Enigma Lost in a Maze ©2018 Open Design. Author: Richard Pett.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Bastion of Rime and Salt. Author: Jon Sawatsky. © 2018 Open Design LLC.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Beneath the Witchwillow ©2020 Open Design LLC. Author Sarah Madsen.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Beyond Damage Dice © 2016 Open Design; Author: James J. Haeck.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Birds of a Feather Author Kelly Pawlik. © 2019 Open Design LLC.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Black Sarcophagus Author: Chris Lockey. © 2018 Open Design LLC.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Blood Vaults of Sister Alkava. © 2016 Open Design. Author: Bill Slavicsek.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Book of Lairs for Fifth Edition. Copyright 2016, Open Design; Authors Robert Adducci, Wolfgang Baur, Enrique Bertran, Brian Engard, Jeff Grubb, James J. Haeck, Shawn Merwin, Marc Radle, Jon Sawatsky, Mike Shea, Mike Welham, and Steve Winter.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Casting the Longest Shadow. © 2020 Open Design LLC. Author: Benjamin L Eastman.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Cat and Mouse © 2015 Open Design; Authors: Richard Pett with Greg Marks.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Courts of the Shadow Fey © 2019 Open Design LLC; Authors: Wolfgang Baur & Dan Dillon.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Creature Codex Lairs. © 2018 Open Design LLC; Author Shawn Merwin.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Dark Aerie. ©2019 Open Design LLC. Author Mike Welham.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Death of a Mage ©2020 Open Design LLC. Author R P Davis.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Deep Magic © 2020 Open Design LLC; Authors: Wolfgang Baur, Richard Green, Jeff Lee, Christopher Lockey, Kelly Pawlik, Mike Welham.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Deep Magic: Alkemancy © 2019 Open Design LLC; Author: Phillip Larwood.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Deep Magic: Angelic Seals and Wards © 2016 Open Design; Author: Dan Dillon.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Deep Magic: Battle Magic © 2016 Open Design; Author: Greg Marks.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Deep Magic: Blood and Doom © 2017 Open Design; Author: Chris Harris.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Deep Magic: Chaos Magic © 2016 Open Design; Author: Greg Marks.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Deep Magic: Clockwork © 2016 Open Design; Author: Scott Carter.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Deep Magic: Combat Divination © 2019 Open Design LLC; Author: Matt Corley.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Deep Magic: Dragon Magic © 2017 Open Design; Author: Shawn Merwin.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Deep Magic: Elemental Magic © 2017 Open Design; Author: Dan Dillon.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Deep Magic: Elven High Magic © 2016 Open Design; Author: Greg Marks.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Deep Magic: Hieroglyph Magic © 2018 Open Design LLC; Author: Michael Ohl.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Deep Magic: Illumination Magic © 2016 Open Design; Author: Greg Marks..",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Deep Magic: Ley Line Magic © 2016 Open Design; Author: Dan Dillon.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Deep Magic: Mythos Magic © 2018 Open Design LLC; Author: Christopher Lockey.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Deep Magic: Ring Magic © 2016 Open Design; Author: Dan Dillon.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Deep Magic: Runes © 2016 Open Design; Author: Chris Harris.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Deep Magic: Shadow Magic © 2016 Open Design; Author: Michael Ohl",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Deep Magic: Time Magic © 2018 Open Design LLC; Author: Carlos Ovalle.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Deep Magic: Void Magic © 2016 Open Design; Author: Dan Dillon.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Deep Magic: Winter © 2019 Open Design LLC; Author: Mike Welham.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Demon Cults & Secret Societies for 5th Edition. Copyright 2017 Open Design. Authors: Jeff Lee, Mike Welham, Jon Sawatsky.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Divine Favor: the Cleric. Author: Stefen Styrsky Copyright 2011, Open Design LLC, .",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Divine Favor: the Druid. Author: Stefen Styrsky ©2011, Open Design LLC.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Divine Favor: the Inquisitor. Author: Stefen Styrsky ©2011, Open Design LLC.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Divine Favor: the Oracle. Author: Stefen Styrsky ©2011, Open Design LLC.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Divine Favor: the Paladin. Author: Stefen Styrsky ©2011, Open Design LLC.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Eldritch Lairs for Fifth Edition. Copyright 2018, Open Design; Authors James J. Haeck, Jerry LeNeave, Mike Shea, Bill Slavicsek.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Empire of the Ghouls, ©2007 Wolfgang Baur, www.wolfgangbaur.com. All rights reserved.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Empire of the Ghouls © 2020 Open Design LLC; Authors: Wolfgang Baur, Richard Green, Jeff Lee, Christopher Lockey, Kelly Pawlik, and Mike Welham.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Expanding Codex ©2020 Open Design, LLC. Author: Mike Welham.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Fifth Edition Foes, © 2015, Necromancer Games, Inc.; Authors Scott Greene, Matt Finch, Casey Christofferson, Erica Balsley, Clark Peterson, Bill Webb, Skeeter Green, Patrick Lawinger, Lance Hawvermale, Scott Wylie Roberts “Myrystyr”, Mark R. Shipley, “Chgowiz”",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Firefalls of Ghoss. Author: Jon Sawatsky. © 2018 Open Design LLC.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Fowl Play. Author: Kelly Pawlik. © 2019 Open Design LLC.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Gold and Glory ©2020 Open Design LLC. Author Bryan Armor.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Grimalkin ©2016 Open Design; Authors: Richard Pett with Greg Marks",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Heart of the Damned. ©2021 Open Design LLC. Author: Jerry LeNeave.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Imperial Gazetteer, ©2010, Open Design LLC.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Items Wondrous Strange © 2017 Open Design; Authors: James Bitoy, Peter von Bleichert, Dan Dillon, James Haeck, Neal Litherland, Adam Roy, and Jon Sawatsky.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Kobold Quarterly issue 21,Copyright 2012, Open Design LLC.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "KPOGL Wiki https://kpogl.wikidot.com/",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Last Gasp © 2016 Open Design; Authors: Dan Dillon.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Legend of Beacon Rock ©2020 Open Design LLC. Author Paul Scofield.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Lost and Found. ©2020 Open Design LLC. Authors Jonathan and Beth Ball.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Mad Maze of the Moon Kingdom, Copyright 2018 Open Design LLC. Author: Richard Green.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Margreve Player's Guide © 2019 Open Design LLC; Authors: Dan Dillon, Dennis Sustare, Jon Sawatsky, Lou Anders, Matthew Corley, and Mike Welham.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Midgard Bestiary for Pathfinder Roleplaying Game, © 2012 Open Design LLC; Authors: Adam Daigle with Chris Harris, Michael Kortes, James MacKenzie, Rob Manning, Ben McFarland, Carlos Ovalle, Jan Rodewald, Adam Roy, Christina Stiles, James Thomas, and Mike Welham.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Midgard Campaign Setting © 2012 Open Design LLC. Authors: Wolfgang Baur, Brandon Hodge, Christina Stiles, Dan Voyce, and Jeff Grubb.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Midgard Heroes © 2015 Open Design; Author: Dan Dillon.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Midgard Heroes Handbook © 2018 Open Design LLC; Authors: Chris Harris, Dan Dillon, Greg Marks, Jon Sawatsky, Michael Ohl, Richard Green, Rich Howard, Scott Carter, Shawn Merwin, and Wolfgang Baur.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Midgard Magic: Ley Lines. © 2021 Open Design LLC; Authors: Nick Landry and Lou Anders with Dan Dillon.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Midgard Sagas ©2018 Open Design LLC; Authors: Wolfgang Baur, Dan Dillon, Robert Fairbanks, Greg Marks, Ben McFarland, Kelly Pawlik, Brian Suskind, and Troy Taylor.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Midgard Worldbook. Copyright ©2018 Open Design LLC. Authors: Wolfgang Baur, Dan Dillon, Richard Green, Jeff Grubb, Chris Harris, Brian Suskind, and Jon Sawatsky.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Monkey Business Author: Richard Pett. © 2018 Open Design LLC.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Monte Cook's Arcana Evolved Copyright 2005 Monte J. Cook. All rights reserved.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Moonlight Sonata. ©2021 Open Design LLC. Author: Celeste Conowitch.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "New Paths: The Expanded Shaman Copyright 2012, Open Design LLC.; Author: Marc Radle.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Northlands © 2011, Open Design LL C; Author: Dan Voyce; www.koboldpress.com.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Out of Phase Author: Celeste Conowitch. © 2019 Open Design LLC.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Pathfinder Advanced Players Guide. Copyright 2010, Paizo Publishing, LLC; Author: Jason Bulmahn.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Pathfinder Roleplaying Game Advanced Race Guide © 2012, Paizo Publishing, LLC; Authors: Dennis Baker, Jesse Benner, Benjamin Bruck, Jason Bulmahn, Adam Daigle, Jim Groves, Tim Hitchcock, Hal MacLean, Jason Nelson, Stephen Radney-MacFarland, Owen K.C. Stephens, Todd Stewart, and Russ Taylor.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Pathfinder Roleplaying Game Bestiary, © 2009, Paizo Publishing, LLC; Author Jason Bulmahn, based on material by Jonathan Tweet, Monte Cook, and Skip Williams.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Pathfinder Roleplaying Game Bestiary 2, © 2010, Paizo Publishing, LLC; Authors Wolfgang Baur, Jason Bulmahn, Adam Daigle, Graeme Davis, Crystal Frasier, Joshua J. Frost, Tim Hitchcock, Brandon Hodge, James Jacobs, Steve Kenson, Hal MacLean, Martin Mason, Rob McCreary, Erik Mona, Jason Nelson, Patrick Renie, Sean K Reynolds, F. Wesley Schneider, Owen K.C. Stephens, James L. Sutter, Russ Taylor, and Greg A. Vaughan, based on material by Jonathan Tweet, Monte Cook, and Skip Williams.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Pathfinder Roleplaying Game Bestiary 3, © 2011, Paizo Publishing, LLC; Authors Jesse Benner, Jason Bulmahn, Adam Daigle, James Jacobs, Michael Kenway, Rob McCreary, Patrick Renie, Chris Sims, F. Wesley Schneider, James L. Sutter, and Russ Taylor, based on material by Jonathan Tweet, Monte Cook, and Skip Williams. Pathfinder Roleplaying Game Ultimate Combat. © 2011, Paizo Publishing, LLC; Authors: Jason Bulmahn, Tim Hitchcock, Colin McComb, Rob McCreary, Jason Nelson, Stephen Radney-MacFarland, Sean K Reynolds, Owen K.C. Stephens, and Russ Taylor",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Pathfinder Roleplaying Game: Ultimate Equipment Copyright 2012, Paizo Publishing, LLC; Authors: Dennis Baker, Jesse Benner, Benjamin Bruck, Ross Byers, Brian J. Cortijo, Ryan Costello, Mike Ferguson, Matt Goetz, Jim Groves, Tracy Hurley, Matt James, Jonathan H. Keith, Michael Kenway, Hal MacLean, Jason Nelson, Tork Shaw, Owen K C Stephens, Russ Taylor, and numerous RPG Superstar contributors",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Pathfinder RPG Core Rulebook Copyright 2009, Paizo Publishing, LLC; Author: Jason Bulmahn, based on material by Jonathan Tweet, Monte Cook, and Skip Williams.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Pathfinder Ultimate Magic Copyright 2011, Paizo Publishing, LLC; Author: Jason Bulmahn.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Prepared: A Dozen Adventures for Fifth Edition. Copyright 2016, Open Design; Author Jon Sawatsky.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Prepared 2: A Dozen Fifth Edition One-Shot Adventures. Copyright 2017, Open Design; Author Jon Sawatsky.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Pride of the Mushroom Queen. Author: Mike Welham. © 2018 Open Design LLC.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Raid on the Savage Oasis ©2020 Open Design LLC. Author Jeff Lee.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Reclamation of Hallowhall. Author: Jeff Lee. © 2019 Open Design LLC.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Red Lenny's Famous Meat Pies. Author: James J. Haeck. © 2017 Open Design.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Return to Castle Shadowcrag. © 2018 Open Design; Authors Wolfgang Baur, Chris Harris, and Thomas Knauss.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Rumble in the Henhouse. © 2019 Open Design LLC. Author Kelly Pawlik.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Run Like Hell. ©2019 Open Design LLC. Author Mike Welham.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Sanctuary of Belches © 2016 Open Design; Author: Jon Sawatsky.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Shadow's Envy. Author: Mike Welham. © 2018 Open Design LLC.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Shadows of the Dusk Queen, © 2018, Open Design LLC; Author Marc Radle.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Skeletons of the Illyrian Fleet Author: James J. Haeck. © 2018 Open Design LLC.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Smuggler's Run Author: Mike Welham. © 2018 Open Design LLC.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Song Undying Author: Jeff Lee. © 2019 Open Design LLC.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Southlands Heroes © 2015 Open Design; Author: Rich Howard.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Spelldrinker's Cavern. Author: James J. Haeck. © 2017 Open Design.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Steam & Brass © 2006, Wolfgang Baur, www.wolfgangbaur.com.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Streets of Zobeck. © 2011, Open Design LLC. Authors: Ben McFarland, Mike Franke, Richard Pett, Christina Stiles, Matthew Stinson.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Streets of Zobeck for 5th Edition. Copyright 2017, Open Design; Authors Ben McFarland, Mike Franke, Richard Pett, Christina Stiles, and Matthew Stinson. Converted for the 5th Edition of Dungeons & Dragons by Chris Harris",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Storming the Queen's Desire Author: Mike Welham. © 2018 Open Design LLC.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Sunken Empires ©2010, Open Design, LL C; Authors: Brandon Hodge, David “Zeb” Cook, and Stefen Styrsky.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "System Reference Document Copyright 2000. Wizards of the Coast, Inc; Authors Jonathan Tweet, Monte Cook, Skip Williams, based on material by E. Gary Gygax and Dave Arneson.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Tales of the Old Margreve © 2019 Open Design LLC; Matthew Corley, Wolfgang Baur, Richard Green, James Introcaso, Ben McFarland, and Jon Sawatsky.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Tales of Zobeck, ©2008, Open Design LLC. Authors: Wolfgang Baur, Bill Collins, Tim and Eileen Connors, Ed Greenwood, Jim Groves, Mike McArtor, Ben McFarland, Joshua Stevens, Dan Voyce.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Terror at the Twelve Goats Tavern ©2020 Open Design LLC. Author Travis Legge.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "The Adoration of Quolo. ©2019 Open Design LLC. Authors Hannah Rose, James Haeck.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "The Bagiennik Game. Author: Jon Sawatsky. © 2018 Open Design LLC.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "The Beacon at the Top of the World. Author: Mike Welham. © 2019 Open Design LLC.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "The Book of Eldritch Might, Copyright 2004 Monte J. Cook. All rights reserved.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "The Book of Experimental Might Copyright 2008, Monte J. Cook. All rights reserved.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "The Book of Fiends, © 2003, Green Ronin Publishing; Authors Aaron Loeb, Erik Mona, Chris Pramas, Robert J. Schwalb.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "The Clattering Keep. Author: Jon Sawatsky. © 2017 Open Design.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "The Empty Village Author Mike Welham. © 2018 Open Design LLC.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "The Garden of Shade and Shadows ©2020 Open Design LLC. Author Brian Suskind.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "The Glowing Ossuary. ©2021 Open Design LLC. Author: Jerry LeNeave.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "The Infernal Salt Pits. Author: Richard Green. © 2018 Open Design LLC.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "The Lamassu's Secrets, Copyright 2018 Open Design LLC. Author: Richard Green.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "The Light of Memoria. © 2020 Open Design LLC. Author Victoria Jaczko.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "The Lost Temple of Anax Apogeion. Author: Mike Shea, AKA Sly Flourish. © 2018 Open Design LLC.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "The Nullifier's Dream © 2021 Open Design LLC. Author Jabari Weathers.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "The Raven's Call. Copyright 2013, Open Design LLC. Author: Wolfgang Baur.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "The Raven's Call 5th Edition © 2015 Open Design; Authors: Wolfgang Baur and Dan Dillon.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "The Returners' Tower. Author: Jon Sawatsky. © 2018 Open Design LLC.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "The Rune Crypt of Sianis. Author: Jon Sawatsky. © 2018 Open Design LLC.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "The Scarlet Citadel. © 2021 Open Design LLC. Authors: Steve Winter, Wolfgang Baur, Scott Gable, and Victoria Jaczo.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "The Scorpion's Shadow. Author: Chris Harris. © 2018 Open Design LLC.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "The Seal of Rhydaas. Author: James J. Haeck. © 2017 Open Design.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "The Sunken Library of Qezzit Qire. © 2019 Open Design LLC. Author Mike Welham.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "The Tomb of Mercy (C) 2016 Open Design. Author: Sersa Victory.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "The Wandering Whelp Author: Benjamin L. Eastman. © 2019 Open Design LLC.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "The White Worg Accord ©2020 Open Design LLC. Author Lou Anders.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "The Wilding Call Author Mike Welham. © 2019 Open Design LLC.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Three Little Pigs - Part One: Nulah's Tale. Author: Richard Pett. © 2019 Open Design LLC.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Three Little Pigs - Part Two: Armina's Peril. Author: Richard Pett. © 2019 Open Design LLC.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Three Little Pigs - Part Three: Madgit's Story. Author: Richard Pett. © 2019 Open Design LLC.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Tomb of Tiberesh © 2015 Open Design; Author: Jerry LeNeave.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Tome of Beasts 2 © 2020 Open Design; Authors: Wolfgang Baur, Celeste Conowitch, Darrin Drader, James Introcaso, Philip Larwood, Jeff Lee, Kelly Pawlik, Brian Suskind, and Mike Welham.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Tome of Beasts 2 Lairs © 2020 Open Design LLC; Authors: Philip Larwood, Jeff Lee",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Tome of Horrors. Copyright 2002, Necromancer Games, Inc.; Authors: Scott Greene, with Clark Peterson, Erica Balsley, Kevin Baase, Casey Christofferson, Lance Hawvermale, Travis Hawvermale, Patrick Lawinger, and Bill Webb; Based on original content from TSR.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Tome of Time. ©2021 Open Design LLC. Author: Lou Anders and Brian Suskind",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Underworld Lairs © 2020 Open Design LLC; Authors: Jeff Lee, Ben McFarland, Shawn Merwin, Kelly Pawlik, Brian Suskind, and Mike Welham.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Underworld Player's Guide © 2020 Open Design LLC; Authors: Wolfgang Baur, Dan Dillon, Jeff Lee, Christopher Lockey, Shawn Merwin, and Kelly Pawlik",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Unlikely Heroes for 5th Edition © 2016 Open Design; Author: Dan Dillon.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Wrath of the Bramble King Author: Mike Welham. © 2018 Open Design LLC.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Wrath of the River King © 2017 Open Design; Author: Wolfgang Baur and Robert Fairbanks",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Warlock Bestiary Authors: Jeff Lee with Chris Harris, James Introcaso, and Wolfgang Baur. © 2018 Open Design LLC.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Warlock Grimoire. Authors: Wolfgang Baur, Lysa Chen, Dan Dillon, Richard Green, Jeff Grubb, James J. Haeck, Chris Harris, Jeremy Hochhalter, Brandon Hodge, Sarah Madsen, Ben McFarland, Shawn Merwin, Kelly Pawlik, Richard Pett, Hannah Rose, Jon Sawatsky, Brian Suskind, Troy E. Taylor, Steve Winter, Peter von Bleichert. © 2019 Open Design LLC.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Warlock Grimoire 2. Authors: Wolfgang Baur, Celeste Conowitch, David “Zeb” Cook, Dan Dillon, Robert Fairbanks, Scott Gable, Richard Green, Victoria Jaczko, TK Johnson, Christopher Lockey, Sarah Madsen, Greg Marks, Ben McFarland, Kelly Pawlik, Lysa Penrose, Richard Pett, Marc Radle, Hannah Rose, Jon Sawatsky, Robert Schwalb, Brian Suskind, Ashley Warren, Mike Welham. © 2020 Open Design LLC.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Warlock Guide to the Shadow Realms. Author: Kelly Pawlik. © 2019 Open Design LLC.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Warlock Guide to Liminal Magic. Author: Sarah Madsen. © 2020 Open Design LLC.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Warlock Guide to the Planes. Authors: Brian Suskind and Wolfgang Baur. © 2021 Open Design LLC.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Warlock Part 1. Authors: Wolfgang Baur, Dan Dillon, Troy E. Taylor, Ben McFarland, Richard Green. © 2017 Open Design.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Warlock 2: Dread Magic. Authors: Wolfgang Baur, Dan Dillon, Jon Sawatsky, Richard Green. © 2017 Open Design.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Warlock 3: Undercity. Authors: James J. Haeck, Ben McFarland, Brian Suskind, Peter von Bleichert, Shawn Merwin. © 2018 Open Design.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Warlock 4: The Dragon Empire. Authors: Wolfgang Baur, Chris Harris, James J. Haeck, Jon Sawatsky, Jeremy Hochhalter, Brian Suskind. © 2018 Open Design.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Warlock 5: Rogue's Gallery. Authors: James J. Haeck, Shawn Merwin, Richard Pett. © 2018 Open Design.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Warlock 6: City of Brass. Authors: Richard Green, Jeff Grubb, Richard Pett, Steve Winter. © 2018 Open Design.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Warlock 7: Fey Courts. Authors: Wolfgang Baur, Shawn Merwin , Jon Sawatsky, Troy E. Taylor. © 2018 Open Design.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Warlock 8: Undead. Authors: Wolfgang Baur, Dan Dillon, Chris Harris, Kelly Pawlik. © 2018 Open Design.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Warlock 9: The World Tree. Authors: Wolfgang Baur, Sarah Madsen, Richard Green, and Kelly Pawlik. © 2018 Open Design LLC.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Warlock 10: The Magocracies. Authors: Dan Dillon, Ben McFarland, Kelly Pawlik, Troy E. Taylor. © 2019 Open Design LLC.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Warlock 11: Treasure Vaults. Authors: Lysa Chen, Richard Pett, Marc Radle, Mike Welham. © 2019 Open Design LLC.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Warlock 12: Dwarves. Authors: Wolfgang Baur, Ben McFarland and Robert Fairbanks, Hannah Rose, Ashley Warren. © 2019 Open Design LLC.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Warlock 13: War & Battle Authors: Kelly Pawlik and Brian Suskind. © 2019 Open Design LLC.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Warlock 14: Clockwork. Authors: Sarah Madsen and Greg Marks. © 2019 Open Design LLC.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Warlock 15: Boss Monsters. Authors: Celeste Conowitch, Scott Gable, Richard Green, TK Johnson, Kelly Pawlik, Robert Schwalb, Mike Welham. © 2019 Open Design LLC.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Warlock 16: The Eleven Hells. Authors: David “Zeb” Cook, Wolfgang Baur. © 2019 Open Design LLC.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Warlock 17: Halflings. Authors: Kelly Pawlik, Victoria Jaczko. © 2020 Open Design LLC.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Warlock 18: Blood Kingdoms. Author: Christopher Lockey. © 2020 Open Design LLC.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Warlock 19: Masters of the Arcane. Authors: Jon Sawatsky, Mike Welham. © 2020 Open Design LLC.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Warlock 20: Redtower. Author: Wolfgang Baur, Victoria Jaczko, Mike Welham. © 2020 Open Design LLC.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Warlock 21: Legends. Author: Lou Anders, Jon Sawatsky, Mike Welham. © 2020 Open Design LLC.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Warlock 22: Druids. Author: Wolfgang Baur, Jerry LeNeave, Mike Welham, Ashley Warren. © 2020 Open Design LLC.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Warlock 23: Bearfolk. Author: Celeste Conowitch, Sarah Madsen, Mike Welham. © 2020 Open Design LLC.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Warlock 24: Weird Fantasy. ©2021 Open Design LLC. Author: Jeff Lee, Mike Shea.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Warlock 25: Dungeons. ©2021 Open Design LLC. Authors: Christopher Lockey, Kelly Pawlik, Steve Winter.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Warlock 26: Dragons. ©2021 Open Design LLC. Authors: Celeste Conowitch, Gabriel Hicks, Richard Pett.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Zobeck Gazetteer, ©2008, Open Design LLC; Author: Wolfgang Baur.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Zobeck Gazetteer Volume 2: Dwarves of the Ironcrags ©2009, Open Design LLC.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Zobeck Gazetteer for 5th Edition. Copyright ©2018 Open Design LLC. Author: James Haeck.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  },
+  {
+   "text": "Zobeck Gazetteer for the Pathfinder Roleplaying Game, ©2012, Open Design LLC. Authors: Wolfgang Baur and Christina Stiles.",
+   "url": "https://github.com/open5e/open5e-api/pull/178",
+   "verified": "open5e"
+  }
+ ]
+}

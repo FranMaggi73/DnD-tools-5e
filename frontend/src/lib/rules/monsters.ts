@@ -1,5 +1,6 @@
+import { m } from '$lib/i18n';
 import { DAMAGE_TYPES, type DamageType } from './2024';
-import { getAbilityModifier, type AbilityKey, type Monster } from '$lib/types';
+import { getAbilityModifier, type AbilityKey, type Monster, type MonsterAction } from '$lib/types';
 
 /**
  * Bono de iniciativa de las criaturas de 2024 que suman algo más que su Destreza (SRD 5.2, vía Open5e).
@@ -133,14 +134,23 @@ export function monsterSave(monster: Monster, ability: AbilityKey): number {
 export interface Defenses { resistances: DamageType[]; vulnerabilities: DamageType[]; immunities: DamageType[] }
 
 const PHYSICAL = ['bludgeoning', 'piercing', 'slashing'];
-/** El catálogo está en inglés y las criaturas propias las escribe el DM en castellano. */
-const SPANISH: Record<string, string> = {
+/** El catálogo está en inglés y las criaturas propias las escribe el DM en su idioma. Las palabras van sin acentos. */
+const WORDS: Record<string, string> = {
   acido: 'acid', contundente: 'bludgeoning', frio: 'cold', fuego: 'fire', fuerza: 'force', relampago: 'lightning', electrico: 'lightning', electricidad: 'lightning', necrotico: 'necrotic',
   perforante: 'piercing', veneno: 'poison', psiquico: 'psychic', radiante: 'radiant', cortante: 'slashing', trueno: 'thunder',
-  mientras: 'while', excepto: 'except', salvo: 'except', solo: 'only', magico: 'magic', magica: 'magic', plata: 'silver', plateada: 'silver', adamantina: 'adamantine', arma: 'weapon', ataque: 'attack'
+  mientras: 'while', excepto: 'except', salvo: 'except', solo: 'only', magico: 'magic', magica: 'magic', plata: 'silver', plateada: 'silver', adamantina: 'adamantine', arma: 'weapon', ataque: 'attack',
+  // Portugués: solo lo que no se escribe igual que en español.
+  concussao: 'bludgeoning', gelido: 'cold', fogo: 'fire', igneo: 'fire', energia: 'force', energetico: 'force', forca: 'force', eletrico: 'lightning', eletricidade: 'lightning',
+  perfurante: 'piercing', venenoso: 'poison', trovejante: 'thunder', trovao: 'thunder', enquanto: 'while', exceto: 'except', apenas: 'only', somente: 'only', prata: 'silver', prateada: 'silver'
 };
-const inEnglish = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/hierro frio/g, 'cold iron')
-  .replace(/[a-z]+/g, (word) => SPANISH[word] ?? SPANISH[word.replace(/e?s$/, '')] ?? word);
+/** El chino no separa las palabras, así que se buscan adentro del texto. */
+const CHINESE: [RegExp, string][] = [
+  [/强酸/g, 'acid'], [/钝击/g, 'bludgeoning'], [/寒铁/g, 'cold iron'], [/寒冷/g, 'cold'], [/火焰/g, 'fire'], [/力场/g, 'force'], [/闪电/g, 'lightning'], [/暗蚀|黯蚀/g, 'necrotic'],
+  [/穿刺/g, 'piercing'], [/毒素/g, 'poison'], [/心灵/g, 'psychic'], [/光耀/g, 'radiant'], [/挥砍/g, 'slashing'], [/雷鸣/g, 'thunder'],
+  [/当|期间/g, 'while'], [/除/g, 'except'], [/仅|只/g, 'only'], [/魔法/g, 'magic'], [/银/g, 'silver'], [/精金/g, 'adamantine'], [/武器/g, 'weapon'], [/攻击/g, 'attack'], [/；/g, ';']
+];
+const inEnglish = (text: string) => CHINESE.reduce((result, [pattern, word]) => result.replace(pattern, word === ';' ? word : ` ${word} `), text).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/hierro frio|ferro frio/g, 'cold iron')
+  .replace(/[a-z]+/g, (word) => WORDS[word] ?? WORDS[word.replace(/e?s$/, '')] ?? word);
 /**
  * Tipos de daño del texto de una ficha. Lo que depende del arma («from nonmagical attacks») o de la
  * situación no se aplica solo: lo decide el DM con la ficha a la vista.
@@ -169,6 +179,16 @@ export function challenge(value: unknown): string {
   const text = String(value ?? '').trim();
   const known = ({ '0.125': '1/8', '0.25': '1/4', '0.5': '1/2' } as Record<string, string>)[text] || text;
   return CHALLENGES.includes(known) ? known : '';
+}
+/** El texto de una acción con su coste, su uso y su forma adelante. El catálogo los trae en campos aparte. */
+export function actionText({ desc, legendary_action_cost: cost, usage_limits: usage, limited_to_form: form }: Partial<MonsterAction>): string {
+  const text = m.rules.creatures.actionNotes;
+  const notes = [
+    !!cost && cost > 1 && text.cost(cost),
+    usage && (usage.type === 'PER_DAY' ? text.perDay(usage.param || 1) : text.recharge(String(usage.param || usage.type))),
+    form && text.form(form)
+  ].filter(Boolean);
+  return [...notes, typeof desc === 'string' ? desc : ''].join('\n');
 }
 /** Acciones legendarias por ronda. Lo habitual son tres; algunas fichas dicen otra cantidad en el texto. */
 export function monsterLegendary(monster: Pick<Monster, 'legendary_actions' | 'legendary_desc'>): number {

@@ -1,5 +1,6 @@
 import { doc, where, type QueryConstraint, type Transaction } from 'firebase/firestore';
 import { db } from '$lib/firebase';
+import { m } from '$lib/i18n';
 import type { Campaign, Character } from '$lib/types';
 import { currentUser, fromDoc, ownedCharacter } from './firestore';
 
@@ -21,11 +22,11 @@ export interface Holder { id: string; campaignId: string; character: Character |
 export async function holderOf(tx: Transaction, id: string): Promise<Holder> {
   if (!isFund(id)) {
     const character = await ownedCharacter(tx, id);
-    if (character.deleting) throw new Error('El personaje está siendo eliminado.');
+    if (character.deleting) throw new Error(m.inventory.errors.characterDeleting);
     return { id, campaignId: character.campaignId, character };
   }
   const campaign = fromDoc<Campaign & { deleted?: boolean }>(await tx.get(doc(db, 'events', id.slice(FUND.length))));
   const { uid } = currentUser();
-  if (campaign.deleted || (campaign.dmId !== uid && !campaign.playerIds.includes(uid))) throw new Error('Ya no estás en esa campaña.');
+  if (campaign.deleted || (campaign.dmId !== uid && !campaign.playerIds.includes(uid))) throw new Error(m.inventory.errors.notInCampaign);
   return { id, campaignId: campaign.id, character: null };
 }

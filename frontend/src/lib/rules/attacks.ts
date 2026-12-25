@@ -1,3 +1,4 @@
+import { m } from '$lib/i18n';
 import type { InventoryItem } from '$lib/api/inventory';
 import type { AbilityKey, Character } from '$lib/types';
 import { getAbilityModifier, getProficiencyBonus } from '$lib/types';
@@ -29,13 +30,14 @@ export interface Attack {
 export const ATTACK_ABILITIES: AbilityKey[] = ['strength', 'dexterity', 'constitution', 'intelligence', 'wisdom', 'charisma'];
 
 const fold = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-const words = (text: string) => fold(text).split(/[^a-z0-9]+/).filter(Boolean);
+const words = (text: string) => fold(text).split(/[^a-z0-9\u4e00-\u9fff]+/).filter(Boolean);
+// Los nombres y las competencias los puede escribir la persona: se buscan las palabras de los cuatro idiomas.
 type Weapon = Pick<InventoryItem, 'name'> & { weaponData: NonNullable<InventoryItem['weaponData']> };
 
-const kindOf = ({ weaponData }: Weapon) => (/martial|marcial/i.test(weaponData.weaponType) ? 'martial' : 'simple');
+const kindOf = ({ weaponData }: Weapon) => (/martial|marcia(?:l|is)|军用/i.test(weaponData.weaponType) ? 'martial' : 'simple');
 /** En el catálogo de 2014, a la ballesta pesada le falta la marca de munición y al hacha de mano, la de arrojadiza. */
 function isRanged({ name, weaponData: { weaponType, properties } }: Weapon) {
-  return !!properties.ammunition || /ranged|distancia/i.test(weaponType) || /bow\b|ballesta|\b(?:dart|dardo|net)\b/i.test(name) || (!!properties.range && !properties.thrown && !/axe\b|hacha/i.test(name));
+  return !!properties.ammunition || /ranged|dist[aâ]ncia|远程/i.test(weaponType) || /bow\b|ballesta|\b(?:dart|dardo|net|arco)\b|^(?:besta|rede)\b|弓|弩|飞镖|捕网/i.test(name) || (!!properties.range && !properties.thrown && !/axe\b|hacha|machad|斧/i.test(name));
 }
 
 /** Si la lista de competencias, que es texto libre, incluye esta arma: por su clase, por una propiedad o por su nombre. */
@@ -43,13 +45,13 @@ export function isTrained(weapon: Weapon, list: string): boolean {
   const kind = kindOf(weapon);
   const { properties } = weapon.weaponData;
   const name = new Set(words(weapon.name));
-  return list.split(/[,;\n]+|\s(?:and|y|e)\s/i).some((entry) => {
+  return list.split(/[,;，；、\n]+|\s(?:and|y|e)\s|和/i).some((entry) => {
     const text = fold(entry);
-    const simple = /simple/.test(text);
-    const martial = /martial|marcial/.test(text);
+    const simple = /simple|简易/.test(text);
+    const martial = /martial|marcia(?:l|is)|军用/.test(text);
     if (simple && kind === 'simple') return true;
     if (martial && kind === 'martial') {
-      const limits = [/finesse|sutil/.test(text) && 'finesse', /light|ligera/.test(text) && 'light'].filter((key): key is 'finesse' | 'light' => !!key);
+      const limits = [/finesse|sutil|acuidade|灵巧/.test(text) && 'finesse', /light|ligera|\bleves?\b|轻型/.test(text) && 'light'].filter((key): key is 'finesse' | 'light' => !!key);
       return !limits.length || limits.some((key) => properties[key]);
     }
     if (simple || martial) return false;
@@ -71,7 +73,7 @@ export function attacksOf(character: Character, items: InventoryItem[]): Attack[
   const monk = levels.find((entry) => entry.id === 'monk');
   const martialArts = monk && unarmored ? `1d${monk.edition === '2024' ? step(monk.level, [1, 6], [5, 8], [11, 10], [17, 12]) : step(monk.level, [1, 4], [5, 6], [11, 8], [17, 10])}` : '';
   const dancer = levels.find((entry) => entry.id === 'bard' && entry.level >= 3 && /college of dance/i.test(entry.subclass.name));
-  const archery = character.build?.feats.some((feat) => /^(archery|tiro con arco)$/i.test(feat.name.trim())) ? 2 : 0;
+  const archery = character.build?.feats.some((feat) => /^(archery|tiro con arco|arquearia|箭术)$/i.test(feat.name.trim())) ? 2 : 0;
   const list = character.build?.weapons.trim() || '';
   // El agotamiento resta en toda prueba de d20, y atacar es una.
   const tired = 2 * character.rules.exhaustion;
@@ -80,7 +82,7 @@ export function attacksOf(character: Character, items: InventoryItem[]): Attack[
     const { damageDice, damageType, properties, magicBonus: bonus = 0 } = item.weaponData;
     const ranged = isRanged(item);
     const monkWeapon = !!martialArts && !ranged && (kindOf(item) === 'simple' ? monk!.edition === '2024' || !(properties.twoHanded || properties.heavy)
-      : monk!.edition === '2024' ? !!properties.light : /shortsword|espada corta/i.test(item.name));
+      : monk!.edition === '2024' ? !!properties.light : /shortsword|espada (?:corta|curta)|短剑/i.test(item.name));
     const ability = item.attack?.ability || (properties.finesse || monkWeapon ? best(['strength', 'dexterity']) : ranged ? 'dexterity' : 'strength');
     const trained = item.attack?.trained ?? (monkWeapon || (list ? isTrained(item, list) : null));
     const magic = magicBonus(item, bonus);
@@ -102,7 +104,7 @@ export function attacksOf(character: Character, items: InventoryItem[]): Attack[
   const useDance = dance && faces(dance) + modifier('dexterity') > (martialArts ? faces(martialArts) + modifier(fist) : 1 + modifier('strength'));
   const hand = useDance ? best(['strength', 'dexterity']) : fist;
   attacks.push({
-    id: 'unarmed', name: 'Golpe sin armas', ability: hand, trained: true, toHit: modifier(hand) + proficiency - tired,
+    id: 'unarmed', name: m.rules.weapon.unarmed, ability: hand, trained: true, toHit: modifier(hand) + proficiency - tired,
     damage: useDance ? { dice: dance, bonus: modifier('dexterity') } : martialArts ? { dice: martialArts, bonus: modifier(fist) } : { dice: '', bonus: Math.max(0, 1 + modifier('strength')) },
     type: 'bludgeoning', ranged: false, thrown: false, reach: false
   });
@@ -118,7 +120,7 @@ const doubled = (text: string) => text.replace(/(\d*)d(\d+)/g, (_, count, sides)
  */
 export function damageRoll(damage: Damage, extra = '', critical = false): { formula: string; flat: number } {
   const more = extra.toLowerCase().replace(/\s+/g, '').replace(/^\+/, '').replace(/[−–]/g, '-');
-  if (more && !/^-?(\d*d\d+|\d+)([+-](\d*d\d+|\d+))*$/.test(more)) throw new Error('Lo que se suma va como 2, 1d6 o 1d6+2.');
+  if (more && !/^-?(\d*d\d+|\d+)([+-](\d*d\d+|\d+))*$/.test(more)) throw new Error(m.rules.weapon.extraDamage);
   const fixed = damage.dice || String(damage.bonus);
   const text = `${fixed}${damage.dice ? signed(damage.bonus) : ''}${more ? (more.startsWith('-') ? more : `+${more}`) : ''}`;
   if (!/d/.test(text)) return { formula: '', flat: Math.max(0, damage.bonus + (more ? more.split(/(?=[+-])/).reduce((sum, part) => sum + Number(part), 0) : 0)) };

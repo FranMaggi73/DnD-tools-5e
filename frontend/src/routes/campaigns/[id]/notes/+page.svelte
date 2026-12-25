@@ -4,6 +4,9 @@
   import { replaceState } from '$app/navigation';
   import { userStore } from '$lib/stores/authStore';
   import { api } from '$lib/api/api';
+  import { m } from '$lib/i18n';
+  import { errorText } from '$lib/i18n/errors';
+  import { formatDate } from '$lib/i18n/format';
   import { headerTitle } from '$lib/stores/uiStore';
   import { privateNotes } from '$lib/stores/privateNotes.svelte';
   import type { Campaign, CampaignMember, Note } from '$lib/types';
@@ -14,7 +17,7 @@
   import Icon, { type IconName } from '$lib/components/Icon.svelte';
   import Menu from '$lib/components/Menu.svelte';
 
-  headerTitle.set('Notas');
+  headerTitle.set(() => m.notes.title);
 
   import { 
     validateNoteTitle, 
@@ -86,14 +89,15 @@
   const db = getFirestore(app);
 
   // Categorías disponibles
-  const categories: { value: string; label: string; icon: IconName }[] = [
-    { value: 'session', label: 'Sesión', icon: 'calendar' },
-    { value: 'npc', label: 'NPC', icon: 'users' },
-    { value: 'location', label: 'Lugar', icon: 'map' },
-    { value: 'plot', label: 'Trama', icon: 'book' },
-    { value: 'other', label: 'Otro', icon: 'quill' },
+  const categories: { value: 'session' | 'npc' | 'location' | 'plot' | 'other'; icon: IconName }[] = [
+    { value: 'session', icon: 'calendar' },
+    { value: 'npc', icon: 'users' },
+    { value: 'location', icon: 'map' },
+    { value: 'plot', icon: 'book' },
+    { value: 'other', icon: 'quill' },
   ];
   const categoryOf = (value: string) => categories.find((category) => category.value === value) ?? categories[categories.length - 1];
+  const categoryLabel = (value: string) => m.notes.categories[categoryOf(value).value];
 
   onMount(async () => {
     await loadCampaign();
@@ -102,7 +106,7 @@
     try {
       players = (await api.getCampaignMembers(campaignId)).players;
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : 'No se pudo cargar la lista de jugadores.';
+      error = errorText(cause, m.notes.playersFailed);
     }
     // «Mandar una nota» desde la lista de la mesa abre el formulario con el jugador elegido.
     const target = $page.url.searchParams.get('para');
@@ -121,7 +125,7 @@
     try {
       campaign = await api.getCampaign(campaignId);
     } catch (err: any) {
-      error = err.message;
+      error = errorText(err);
     }
   }
 
@@ -170,7 +174,7 @@
         (err) => {
           console.error('Error en listener de notas personales:', err);
           ownNotes = [];
-          error = err.message;
+          error = errorText(err);
           loading = false;
         }
       );
@@ -194,7 +198,7 @@
         (err) => {
           console.error('Error en listener de notas compartidas:', err);
           ownNotes = [];
-          error = err.message;
+          error = errorText(err);
           loading = false;
         }
       );
@@ -212,7 +216,7 @@
       };
       
     } catch (err: any) {
-      error = err.message;
+      error = errorText(err);
       loading = false;
     }
   }
@@ -266,7 +270,7 @@
     
     // Verificar duplicado ANTES de cualquier otra validación
     if (form.tags.includes(trimmedTag)) {
-      tagError = `La etiqueta «${trimmedTag}» ya está`;
+      tagError = m.notes.repeatedTag(trimmedTag);
       tagInput = '';
       return;
     }
@@ -312,38 +316,38 @@
       else await api.createNote(campaignId, { ...data, ...(recipient ? { recipientId: recipient.userId, recipientName: recipient.userName } : {}) });
       closeForm();
     } catch (err: any) {
-      error = err.message;
+      error = errorText(err);
     } finally {
       saving = false;
     }
   }
 
   async function handleDelete(note: Note) {
-    if (!confirm(`¿Eliminar la nota «${note.title}»?`)) return;
+    if (!confirm(m.notes.confirmDelete(note.title))) return;
     
     try {
       await api.deleteNote(note.id);
     } catch (err: any) {
-      error = err.message;
+      error = errorText(err);
     }
   }
 
-  function formatDate(dateStr: string): string {
+  function noteDate(dateStr: string): string {
     try {
       const date = new Date(dateStr);
       
       if (isNaN(date.getTime())) {
-        return 'Fecha no disponible';
+        return m.notes.noDate;
       }
       
-      return date.toLocaleDateString('es', { 
+      return formatDate(date, { 
         day: '2-digit', 
         month: 'short', 
         year: 'numeric'
       });
     } catch (err) {
       console.error('Error formateando fecha:', err);
-      return 'Fecha no disponible';
+      return m.notes.noDate;
     }
   }
   // Validación reactiva
@@ -358,7 +362,7 @@
                    !validationErrors.tags && form.title.trim());
   let campaignId = $derived($page.params.id || '');
   let isDM = $derived(campaign && $userStore && campaign.dmId === $userStore.uid);
-  const audienceText = (note: Note) => (note.recipientId ? (note.recipientId === $userStore?.uid ? 'Solo para vos' : `Solo para ${note.recipientName}`) : note.isShared ? 'Compartida con los jugadores' : 'Privada, solo la ves vos');
+  const audienceText = (note: Note) => (note.recipientId ? (note.recipientId === $userStore?.uid ? m.notes.onlyYou : m.notes.onlyFor(note.recipientName ?? '')) : note.isShared ? m.notes.withPlayers : m.notes.private);
   // Filtrado reactivo
   let filteredNotes = $derived(
     notes.filter(note => {
@@ -385,30 +389,30 @@
 </script>
 
 {#snippet noteInfo(note: Note)}
-  <span class="text-ink-soft">{audienceText(note) && note.recipientId ? `${audienceText(note)}. ` : ''}{categoryOf(note.category).label}, {formatDate(note.updatedAt)}{note.authorId === $userStore?.uid ? '' : `, de ${note.authorName}`}</span>
+  <span class="text-ink-soft">{note.recipientId ? m.notes.sentence(audienceText(note)) : ''}{note.authorId === $userStore?.uid ? m.notes.info(categoryLabel(note.category), noteDate(note.updatedAt)) : m.notes.infoBy(categoryLabel(note.category), noteDate(note.updatedAt), note.authorName)}</span>
 {/snippet}
 
 <div class="mx-auto max-w-5xl p-3 sm:p-6">
   <div class="page-head">
-    <h1>Notas</h1>
-    <button type="button" onclick={openCreateModal} class="btn-gold"><Icon name="plus" />Nueva nota</button>
+    <h1>{m.notes.title}</h1>
+    <button type="button" onclick={openCreateModal} class="btn-gold"><Icon name="plus" />{m.notes.new}</button>
   </div>
-  {#if error && !showCreateModal && !showEditModal}<p class="notice mb-4" role="alert">{error}<button type="button" class="btn-icon -my-1.5 -mr-2 shrink-0" aria-label="Cerrar aviso" onclick={() => (error = '')}><Icon name="close" /></button></p>{/if}
+  {#if error && !showCreateModal && !showEditModal}<p class="notice mb-4" role="alert">{error}<button type="button" class="btn-icon -my-1.5 -mr-2 shrink-0" aria-label={m.notes.dismiss} onclick={() => (error = '')}><Icon name="close" /></button></p>{/if}
 
   {#if loading}
-    <p class="flex items-center justify-center gap-3 py-20" role="status"><span class="loading loading-spinner loading-md"></span>Cargando notas…</p>
+    <p class="flex items-center justify-center gap-3 py-20" role="status"><span class="loading loading-spinner loading-md"></span>{m.notes.loading}</p>
   {:else if !notes.length}
     <div class="parchment-sheet mx-auto max-w-xl p-6 text-center sm:p-10">
       <Icon name="quill" class="mx-auto mb-3 text-5xl" />
-      <h2 class="mb-2 text-2xl">Todavía no hay notas</h2>
-      <p>{isDM ? 'Son privadas hasta que elijas compartirlas con los jugadores.' : 'Las tuyas son privadas. Acá también vas a ver las que comparta el DM y las que te mande solo a vos.'}</p>
+      <h2 class="mb-2 text-2xl">{m.notes.emptyTitle}</h2>
+      <p>{isDM ? m.notes.emptyDm : m.notes.empty}</p>
     </div>
   {:else}
     <div class="parchment-sheet">
       <div class="flex flex-wrap gap-2 p-3 sm:p-4">
-        <input type="search" bind:value={searchQuery} aria-label="Buscar notas" placeholder="Buscar notas…" class="input flex-[2] min-w-48" />
-        <select bind:value={filterCategory} aria-label="Categoría" class="select flex-1 min-w-32"><option value="all">Todas las categorías</option>{#each categories as category}<option value={category.value}>{category.label}</option>{/each}</select>
-        <select bind:value={filterShared} aria-label="Quién las ve" class="select flex-1 min-w-32"><option value="all">Privadas y compartidas</option><option value="personal">Privadas</option><option value="shared">Compartidas</option><option value="direct">{isDM ? 'Para un jugador' : 'Solo para vos'}</option></select>
+        <input type="search" bind:value={searchQuery} aria-label={m.notes.search} placeholder={m.notes.searchPlaceholder} class="input flex-[2] min-w-48" />
+        <select bind:value={filterCategory} aria-label={m.notes.category} class="select flex-1 min-w-32"><option value="all">{m.notes.allCategories}</option>{#each categories as category}<option value={category.value}>{categoryLabel(category.value)}</option>{/each}</select>
+        <select bind:value={filterShared} aria-label={m.notes.whoSees} class="select flex-1 min-w-32"><option value="all">{m.notes.filters.all}</option><option value="personal">{m.notes.filters.personal}</option><option value="shared">{m.notes.filters.shared}</option><option value="direct">{isDM ? m.notes.filters.directDm : m.notes.filters.direct}</option></select>
       </div>
       <ul class="px-1 pb-1 sm:px-2 sm:pb-2">
         {#each filteredNotes as note (note.id)}
@@ -416,20 +420,20 @@
             <button type="button" class="row-button flex min-w-0 flex-1 gap-3" onclick={() => (readingNote = note)}>
               <Icon name={categoryOf(note.category).icon} class="mt-0.5 text-xl" />
               <span class="min-w-0 flex-1">
-                <strong class="text-lg leading-tight break-words">{note.title}</strong>{#if note.isShared} <span class="badge ml-1 align-text-bottom">Compartida</span>{/if}{#if isNew(note)} <span class="badge ml-1 align-text-bottom">Nueva</span>{/if}
+                <strong class="text-lg leading-tight break-words">{note.title}</strong>{#if note.isShared} <span class="badge ml-1 align-text-bottom">{m.notes.shared}</span>{/if}{#if isNew(note)} <span class="badge ml-1 align-text-bottom">{m.notes.isNew}</span>{/if}
                 {#if note.content}<span class="line-clamp-2 break-words">{note.content}</span>{/if}
-                <span class="block">{@render noteInfo(note)}{#if note.tags?.length}<span class="text-ink-soft">. {note.tags.map((tag) => `#${tag}`).join(' ')}</span>{/if}</span>
+                <span class="block">{@render noteInfo(note)}{#if note.tags?.length}<span class="text-ink-soft">{m.notes.tagList(note.tags.map((tag) => `#${tag}`).join(' '))}</span>{/if}</span>
               </span>
             </button>
             <!-- Solo el autor puede cambiarla: es lo mismo que exigen las reglas de Firestore -->
             {#if note.authorId === $userStore?.uid}
-              <Menu label={`Opciones de ${note.title}`}>
-                <button type="button" onclick={() => openEditModal(note)}><Icon name="edit" />Editar</button>
-                <button type="button" class="danger" onclick={() => handleDelete(note)}><Icon name="trash" />Eliminar</button>
+              <Menu label={m.notes.optionsOf(note.title)}>
+                <button type="button" onclick={() => openEditModal(note)}><Icon name="edit" />{m.notes.edit}</button>
+                <button type="button" class="danger" onclick={() => handleDelete(note)}><Icon name="trash" />{m.notes.delete}</button>
               </Menu>
             {/if}
           </li>
-        {:else}<li class="border-t border-ink/20 px-3 py-6 text-center">Ninguna nota coincide con esa búsqueda.</li>{/each}
+        {:else}<li class="border-t border-ink/20 px-3 py-6 text-center">{m.notes.noMatches}</li>{/each}
       </ul>
     </div>
   {/if}
@@ -437,52 +441,52 @@
 
 {#if readingNote}
   <Dialog title={readingNote.title} subtitle={audienceText(readingNote)} closeOnBackdrop onClose={() => (readingNote = null)}>
-    <p class="whitespace-pre-wrap break-words leading-relaxed">{readingNote.content || 'Sin contenido.'}</p>
+    <p class="whitespace-pre-wrap break-words leading-relaxed">{readingNote.content || m.notes.noContent}</p>
     {#if readingNote.tags?.length}<p class="mt-4 text-ink-soft">{readingNote.tags.map((tag) => `#${tag}`).join(' ')}</p>{/if}
     <p class="mt-4">{@render noteInfo(readingNote)}</p>
     {#snippet footer()}
-      {#if readingNote?.authorId === $userStore?.uid}<button type="button" class="btn" onclick={() => readingNote && openEditModal(readingNote)}><Icon name="edit" />Editar</button>{/if}
-      <button type="button" class="btn btn-primary" onclick={() => (readingNote = null)}>Cerrar</button>
+      {#if readingNote?.authorId === $userStore?.uid}<button type="button" class="btn" onclick={() => readingNote && openEditModal(readingNote)}><Icon name="edit" />{m.notes.edit}</button>{/if}
+      <button type="button" class="btn btn-primary" onclick={() => (readingNote = null)}>{m.common.close}</button>
     {/snippet}
   </Dialog>
 {/if}
 
 {#if showCreateModal || (showEditModal && editingNote)}
-  <Dialog title={editingNote ? 'Editar nota' : 'Nueva nota'} busy={saving} closeOnEscape={false} onClose={closeForm}>
+  <Dialog title={editingNote ? m.notes.editTitle : m.notes.new} busy={saving} closeOnEscape={false} onClose={closeForm}>
     <div class="space-y-4">
       {#if error}<p class="notice" role="alert">{error}</p>{/if}
       <div class="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <label class="field">Título
-          <input type="text" data-autofocus bind:value={form.title} onblur={() => handleBlur('title')} placeholder="Encuentro con el dragón rojo" class="input" aria-invalid={!!validationErrors.title} />
+        <label class="field">{m.notes.name}
+          <input type="text" data-autofocus bind:value={form.title} onblur={() => handleBlur('title')} placeholder={m.notes.namePlaceholder} class="input" aria-invalid={!!validationErrors.title} />
           {#if validationErrors.title}<span class="field-error">{validationErrors.title}</span>{/if}
         </label>
-        <label class="field">Categoría<select bind:value={form.category} class="select">{#each categories as category}<option value={category.value}>{category.label}</option>{/each}</select></label>
+        <label class="field">{m.notes.category}<select bind:value={form.category} class="select">{#each categories as category}<option value={category.value}>{categoryLabel(category.value)}</option>{/each}</select></label>
       </div>
-      <label class="field">Contenido
+      <label class="field">{m.notes.content}
         <textarea bind:value={form.content} onblur={() => handleBlur('content')} rows="10" class="textarea" aria-invalid={!!validationErrors.content}></textarea>
         {#if validationErrors.content}<span class="field-error">{validationErrors.content}</span>{/if}
       </label>
       <div class="field">
-        <span id="note-tags">Etiquetas</span>
+        <span id="note-tags">{m.notes.tags}</span>
         <span class="flex gap-2">
           <input type="text" aria-labelledby="note-tags" bind:value={tagInput} onkeydown={(event) => { if (event.key === 'Enter') { event.preventDefault(); addTag(); } }} placeholder="phandalin" class="input flex-1 min-w-0" />
-          <button type="button" onclick={addTag} class="btn" disabled={!tagInput.trim()}>Agregar</button>
+          <button type="button" onclick={addTag} class="btn" disabled={!tagInput.trim()}>{m.notes.addTag}</button>
         </span>
         {#if tagError || validationErrors.tags}<span class="field-error">{tagError || validationErrors.tags}</span>{/if}
         {#if form.tags.length}
           <span class="mt-1 flex flex-wrap gap-2">
-            {#each form.tags as tag}<button type="button" class="tag" aria-label={`Quitar la etiqueta ${tag}`} onclick={() => removeTag(tag)}>#{tag}<Icon name="close" /></button>{/each}
+            {#each form.tags as tag}<button type="button" class="tag" aria-label={m.notes.removeTag(tag)} onclick={() => removeTag(tag)}>#{tag}<Icon name="close" /></button>{/each}
           </span>
         {/if}
       </div>
       {#if isDM}
-        {#if editingNote?.recipientId}<p class="text-ink-soft">{audienceText(editingNote)}. Al guardar le vuelve a aparecer como nueva.</p>
-        {:else}<label class="field">Quién la ve<select class="select" bind:value={audience}><option value="me">Solo yo</option><option value="all">Todos los jugadores</option>{#if !editingNote}{#each players as player (player.userId)}<option value={player.userId}>Solo {player.userName}</option>{/each}{/if}</select></label>{/if}
+        {#if editingNote?.recipientId}<p class="text-ink-soft">{m.notes.resent(audienceText(editingNote))}</p>
+        {:else}<label class="field">{m.notes.audience}<select class="select" bind:value={audience}><option value="me">{m.notes.onlyMe}</option><option value="all">{m.notes.allPlayers}</option>{#if !editingNote}{#each players as player (player.userId)}<option value={player.userId}>{m.notes.onlyPlayer(player.userName)}</option>{/each}{/if}</select></label>{/if}
       {/if}
     </div>
     {#snippet footer()}
-      <button type="button" onclick={closeForm} class="btn" disabled={saving}>Cancelar</button>
-      <button type="button" onclick={saveNote} class="btn btn-primary" disabled={!isFormValid || saving}>{saving ? 'Guardando…' : editingNote ? 'Guardar cambios' : 'Guardar nota'}</button>
+      <button type="button" onclick={closeForm} class="btn" disabled={saving}>{m.common.cancel}</button>
+      <button type="button" onclick={saveNote} class="btn btn-primary" disabled={!isFormValid || saving}>{saving ? m.notes.saving : editingNote ? m.notes.saveChanges : m.notes.save}</button>
     {/snippet}
   </Dialog>
 {/if}

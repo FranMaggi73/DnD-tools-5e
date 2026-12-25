@@ -1,5 +1,8 @@
 <!-- frontend/src/routes/campaigns/[id]/characters/+page.svelte -->
 <script lang="ts">
+  import { m } from '$lib/i18n';
+  import { errorText } from '$lib/i18n/errors';
+  import { compareText } from '$lib/i18n/format';
   import {normalizeBuild} from '$lib/rules/characterBuilder';
   import { onMount, onDestroy } from 'svelte';
   import { page } from '$app/stores';
@@ -21,7 +24,7 @@
   import { getFirestore, collection, query, where, onSnapshot } from 'firebase/firestore';
   import { app } from '$lib/firebase';
 
-  headerTitle.set('Personajes');
+  headerTitle.set(() => m.characters.title);
 
   let campaignId = $derived($page.params.id || '');
 
@@ -117,9 +120,9 @@
   let otherCharacters = $derived<(Character | PublicCharacter)[]>(isDM ? characters.filter(c => c.userId !== $userStore?.uid) : companions);
 
   let tabs = $derived([
-    ['sheets', 'Fichas', 'sheet'],
-    ...(isDM && characters.length ? [['summary', 'Resumen', 'users']] : []),
-    ['fund', 'Fondo', 'coins']
+    ['sheets', m.characters.sheets, 'sheet'],
+    ...(isDM && characters.length ? [['summary', m.characters.summary, 'users']] : []),
+    ['fund', m.characters.fund, 'coins']
   ] as [Tab, string, IconName][]);
 
   onMount(async () => {
@@ -136,7 +139,7 @@
     const uid = $userStore?.uid || '';
     const fail = (err: Error) => {
       console.error('Error en listener de personajes:', err);
-      error = err.message;
+      error = errorText(err);
       loading = false;
     };
     // La ficha completa es de quien la juega y del DM: el resto de la mesa recibe un resumen.
@@ -154,7 +157,7 @@
     );
     if (!isDM) companionsUnsubscribe = onSnapshot(
       query(collection(db, 'character_public'), where('campaignId', '==', campaignId)),
-      (snapshot) => (companions = snapshot.docs.map(entry => entry.data() as PublicCharacter).filter(entry => entry.userId !== uid).sort((a, b) => a.name.localeCompare(b.name, 'es'))),
+      (snapshot) => (companions = snapshot.docs.map(entry => entry.data() as PublicCharacter).filter(entry => entry.userId !== uid).sort((a, b) => compareText(a.name, b.name))),
       fail
     );
   }
@@ -163,7 +166,7 @@
     try {
       campaign = await api.getCampaign(campaignId);
     } catch (err: any) {
-      error = err.message;
+      error = errorText(err);
     }
   }
 
@@ -213,17 +216,17 @@
       showFormModal = false;
       resetForm();
     } catch (err: any) {
-      submitError = err.message;
+      submitError = errorText(err);
     } finally {submitting=false;}
   }
 
   async function handleDelete(character: Character) {
-    if (!confirm(`¿Eliminar a ${character.name}?`)) return;
+    if (!confirm(m.characters.confirmDelete(character.name))) return;
     
     try {
       await api.deleteCharacter(character.id);
     } catch (err: any) {
-      error = err.message;
+      error = errorText(err);
     }
   }
 
@@ -234,22 +237,22 @@
 </script>
 
 <div class="p-3 sm:p-6 max-w-6xl mx-auto">
-  <h1 class="sr-only">Personajes</h1>
+  <h1 class="sr-only">{m.characters.title}</h1>
   {#if error}
-    <p class="notice mb-4" role="alert">{error}<button type="button" class="btn-icon -my-1.5 -mr-2 shrink-0" aria-label="Cerrar aviso" onclick={() => (error = '')}><Icon name="close" /></button></p>
+    <p class="notice mb-4" role="alert">{error}<button type="button" class="btn-icon -my-1.5 -mr-2 shrink-0" aria-label={m.characters.dismiss} onclick={() => (error = '')}><Icon name="close" /></button></p>
   {/if}
 
   {#if loading}
-    <p class="flex items-center justify-center gap-3 py-20" role="status"><span class="loading loading-spinner loading-md"></span>Cargando personajes…</p>
+    <p class="flex items-center justify-center gap-3 py-20" role="status"><span class="loading loading-spinner loading-md"></span>{m.characters.loading}</p>
   {:else}
-    <div class="segmented on-leather mb-4 max-w-2xl" role="tablist" aria-label="Qué se ve del grupo">
+    <div class="segmented on-leather mb-4 max-w-2xl" role="tablist" aria-label={m.characters.groupViews}>
       {#each tabs as [id, label, icon] (id)}<button type="button" role="tab" aria-selected={tab === id} onclick={() => (tab = id)}><Icon name={icon} />{label}</button>{/each}
     </div>
     {#if tab === 'summary' && isDM && characters.length}
-      <section class="parchment-sheet p-4 sm:p-6" aria-label="Resumen del grupo"><PartySummary {characters} /></section>
+      <section class="parchment-sheet p-4 sm:p-6" aria-label={m.characters.partySummary}><PartySummary {characters} /></section>
     {:else if tab === 'fund'}
       <section class="parchment-sheet space-y-4 p-4 sm:p-6" aria-labelledby="fund">
-        <div><h2 id="fund" class="text-2xl">Fondo del grupo</h2><p class="text-ink-soft">Lo maneja toda la mesa. Cada movimiento queda en la bitácora.</p></div>
+        <div><h2 id="fund" class="text-2xl">{m.characters.partyFund}</h2><p class="text-ink-soft">{m.characters.fundHint}</p></div>
         <InventoryPanel {campaignId} isOwner dm={isDM} />
       </section>
     {:else}
@@ -258,11 +261,11 @@
     {:else if !isDM || !characters.length}
       <div class="parchment-sheet mx-auto max-w-xl p-6 sm:p-10 text-center">
         <Icon name="hero" class="mx-auto mb-3 text-5xl" />
-        <h2 class="mb-2 text-2xl">Todavía no tenés personaje</h2>
-        <p class="mb-6">Crealo paso a paso: la vida y las competencias se calculan solas.</p>
+        <h2 class="mb-2 text-2xl">{m.characters.noneTitle}</h2>
+        <p class="mb-6">{m.characters.noneHint}</p>
         <div class="flex flex-wrap justify-center gap-2">
-          <button type="button" class="btn-ink" onclick={openCreateModal}>Crear mi personaje</button>
-          <button type="button" class="btn-quiet" onclick={() => (restoring = { userId: $userStore?.uid || '', current: '' })}><Icon name="upload" />Cargar una copia</button>
+          <button type="button" class="btn-ink" onclick={openCreateModal}>{m.characters.createMine}</button>
+          <button type="button" class="btn-quiet" onclick={() => (restoring = { userId: $userStore?.uid || '', current: '' })}><Icon name="upload" />{m.characters.loadCopy}</button>
         </div>
       </div>
     {/if}
@@ -270,8 +273,8 @@
     {#if otherCharacters.length > 0}
       <section class:mt-8={!!myCharacter || !isDM}>
         <div class="page-head">
-          <h2>{myCharacter || !isDM ? 'Compañeros' : 'Personajes'}</h2>
-          {#if isDM && !myCharacter}<button type="button" class="btn-quiet" onclick={openCreateModal}><Icon name="plus" />Crear personaje</button>{/if}
+          <h2>{myCharacter || !isDM ? m.characters.companions : m.characters.title}</h2>
+          {#if isDM && !myCharacter}<button type="button" class="btn-quiet" onclick={openCreateModal}><Icon name="plus" />{m.characters.create}</button>{/if}
         </div>
         <ul class="parchment-sheet overflow-clip">
           {#each otherCharacters as character (character.id)}

@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { m } from '$lib/i18n';
+  import { creatureName, fighterName } from '$lib/api/catalogText';
+  import { errorText } from '$lib/i18n/errors';
   import CharacterPlayModal from '$lib/components/CharacterPlayModal.svelte';
   import PublicCombatCard from '$lib/components/PublicCombatCard.svelte';
   import ActivityPanel from '$lib/components/ActivityPanel.svelte';
@@ -22,6 +25,7 @@
   import Dialog from '$lib/components/Dialog.svelte';
   import EncounterDifficulty from '$lib/components/EncounterDifficulty.svelte';
   import GroupHealthModal from '$lib/components/GroupHealthModal.svelte';
+  import { stepText } from '$lib/rules/activity';
   import { readUndo } from '$lib/rules/undo';
   import Icon from '$lib/components/Icon.svelte';
   import PartySummary from '$lib/components/PartySummary.svelte';
@@ -38,7 +42,7 @@
   import { getFirestore, collection, doc, query, where, onSnapshot, orderBy } from 'firebase/firestore';
   import { app } from '$lib/firebase';
 
-  headerTitle.set('Combate');
+  headerTitle.set(() => m.navigation.combat);
 
   import { validateEncounterName } from '$lib/utils/validation';
 
@@ -131,7 +135,7 @@
             encounter = fromDoc<Encounter>(snapshot.docs[0]);
             if (isDM && encounter.publicVersion !== 2 && migrationAttempted !== encounter.id) {
               migrationAttempted = encounter.id;
-              api.syncPublicCombat(encounter.id).catch((cause) => (error = cause.message));
+              api.syncPublicCombat(encounter.id).catch((cause) => (error = errorText(cause)));
             }
 
             // Setup listener para combatientes cuando hay encuentro activo
@@ -144,7 +148,7 @@
               if (isDM) turnUnsubscribe = onSnapshot(
                 doc(db, 'encounter_turns', encounter.id),
                 (entry) => (turn = entry.exists() ? fromDoc<EncounterTurn>(entry) : null),
-                (cause) => (error = cause.message),
+                (cause) => (error = errorText(cause)),
               );
             }
           }
@@ -155,12 +159,12 @@
           encounter = null;
           sheetCombatant = null;
           combatants = [];
-          error = err.message;
+          error = errorText(err);
           loading = false;
         },
       );
     } catch (err: any) {
-      error = err.message;
+      error = errorText(err);
       loading = false;
     }
   }
@@ -195,7 +199,7 @@
         console.error('Error en listener de combatientes:', err);
         combatants = [];
         publicCombatants = [];
-        error = err.message;
+        error = errorText(err);
         selectedCombatant = null;
         sheetCombatant = null;
       },
@@ -205,7 +209,7 @@
     try {
       campaign = await api.getCampaign(campaignId);
     } catch (err: any) {
-      error = err.message;
+      error = errorText(err);
     }
   }
 
@@ -218,7 +222,7 @@
         ...(!isDM ? [where('userId', '==', $userStore?.uid || '')] : []),
       ),
       (snapshot) => (characters = snapshot.docs.map((d) => fromDoc<Character>(d))),
-      (cause) => (error = cause.message),
+      (cause) => (error = errorText(cause)),
     );
   }
 
@@ -235,7 +239,7 @@
       showName = false;
       encounterTouched = false;
     } catch (err: any) {
-      error = err.message;
+      error = errorText(err);
     }
   }
 
@@ -246,12 +250,12 @@
   }
 
   async function endEncounter() {
-    if (!encounter || !confirm('¿Finalizar este encuentro? Los HP actuales se guardarán en los personajes.')) return;
+    if (!encounter || !confirm(m.combat.confirmEnd)) return;
     try {
       await api.endEncounter(encounter.id);
       // No necesitamos resetear manualmente, el listener lo hará
     } catch (err: any) {
-      error = err.message;
+      error = errorText(err);
     }
   }
 
@@ -262,7 +266,7 @@
   }
   async function handleAddCharacters(entries: { character: Character; initiative: number }[]) {
     if (!encounter) return;
-    const undo = { id: api.newUndoId(), label: entries.length === 1 ? `sumar a ${entries[0].character.name}` : `sumar a ${entries.length} personajes` };
+    const undo = { id: api.newUndoId(), count: entries.length };
     for (const { character, initiative } of entries) {
       await api.addCombatant(encounter.id, {
         type: 'character',
@@ -285,7 +289,7 @@
       await action();
       return true;
     } catch (cause: any) {
-      error = cause.message;
+      error = errorText(cause);
       return false;
     } finally {
       processing = false;
@@ -299,7 +303,7 @@
     const step = undoStep.id;
     run(async () => {
       const skipped = await api.undoCombat(id, step);
-      if (skipped.length) throw new Error(`Cambió algo después y no se pudo volver atrás en: ${skipped.join(', ')}. Acomodalo a mano.`);
+      if (skipped.length) throw new Error(m.combat.undoSkipped(skipped.join(m.combat.separator)));
     });
   }
   async function applyGroup(...[action, targets]: [Parameters<typeof api.applyGroupHealth>[1], Parameters<typeof api.applyGroupHealth>[2]]) {
@@ -307,7 +311,7 @@
     const { id } = encounter;
     if (!(await run(() => api.applyGroupHealth(id, action, targets)))) return;
     // Repartido el daño, la salvación que lo pedía ya está resuelta.
-    if (rollRequests.sharing && rollRequests.request) api.closeRequest(campaignId, rollRequests.request.requestId).catch((cause) => (error = cause.message));
+    if (rollRequests.sharing && rollRequests.request) api.closeRequest(campaignId, rollRequests.request.requestId).catch((cause) => (error = errorText(cause)));
     closeGroup();
   }
   function closeGroup() {
@@ -332,18 +336,18 @@
   let summoners = $derived(characters.map(({ id, name }) => ({ id, name, initiative: combatants.find((fighter) => fighter.characterId === id)?.initiative ?? null })));
   const changeInitiative = (combatant: Combatant, initiative: number) => run(() => api.updateCombatant(combatant.id, { initiative }));
   function restartTurns() {
-    if (!encounter || !confirm('¿Volver a la ronda 1, desde la iniciativa más alta? La vida y las condiciones no cambian.')) return;
+    if (!encounter || !confirm(m.combat.confirmRestart)) return;
     const id = encounter.id;
     run(() => api.resetEncounter(id));
   }
 
   async function handleRemoveCombatant(combatant: Combatant) {
-    if (!confirm(`¿Sacar a ${combatant.name} del combate?`)) return;
+    if (!confirm(m.combat.confirmRemove(fighterName(combatant)))) return;
     try {
       await api.removeCombatant(combatant.id);
       // El listener actualizará automáticamente
     } catch (err: any) {
-      error = err.message;
+      error = errorText(err);
     }
   }
 
@@ -379,7 +383,7 @@
     try {
       selectedCombatant = await action(selectedCombatant.id);
     } catch (cause: any) {
-      error = cause.message;
+      error = errorText(cause);
     } finally {
       processing = false;
     }
@@ -435,13 +439,20 @@
   });
   let turnId = $derived(currentTurnCombatant?.id || '');
   let round = $derived((isDM && turn?.round) || encounter?.round || 1);
-  let title = $derived((isDM && turn?.title) || encounter?.name || '');
+  /** Sin nombre a la vista se guarda siempre `PUBLIC_TITLE`: cada uno lo lee en su idioma. */
+  const formName = ({ characterId }: Combatant) => {
+    const form = characters.find((entry) => entry.id === characterId)?.build?.form;
+    return form && creatureName(form.name, form.slug);
+  };
+  const shownName = (name: string) => (name === PUBLIC_TITLE ? m.combat.hiddenTitle : name);
+  let title = $derived((isDM && turn?.title) || shownName(encounter?.name || ''));
   // El DM también puede tener personaje, pero el aviso de turno es para los jugadores.
   let ownTurn = $derived(!isDM && !!myCharacter && currentTurnCombatant?.characterId === myCharacter.id);
   let summonTurn = $derived(!isDM && !!myCharacter && currentTurnCombatant?.allyId === myCharacter.id);
   let myTurn = $derived(ownTurn || summonTurn);
   $effect(() => {
-    headerTitle.set(myTurn ? '¡Es tu turno!' : 'Combate');
+    const mine = myTurn;
+    headerTitle.set(() => (mine ? m.combat.yourTurn : m.navigation.combat));
   });
 
   // Al cambiar el turno, la tarjeta activa queda a la vista. No se mueve al abrir la pantalla.
@@ -467,7 +478,7 @@
     <div class="fixed inset-x-3 top-16 lg:top-24 z-40 mx-auto max-w-xl" role="alert">
       <div class="notice shadow-xl">
         <span>{error}</span>
-        <button class="btn-icon -my-1.5 -mr-2 shrink-0" aria-label="Cerrar aviso" onclick={() => (error = '')}><Icon name="close" /></button>
+        <button class="btn-icon -my-1.5 -mr-2 shrink-0" aria-label={m.combat.dismiss} onclick={() => (error = '')}><Icon name="close" /></button>
       </div>
     </div>
   {/if}
@@ -483,13 +494,13 @@
         <div class="flex items-center justify-center h-full p-4">
           <div class="parchment-sheet max-w-xl w-full p-6 sm:p-10 text-center">
             <Icon name="swords" class="mx-auto mb-3 text-5xl" />
-            <h1 class="text-2xl sm:text-3xl mb-3">No hay combate activo</h1>
+            <h1 class="text-2xl sm:text-3xl mb-3">{m.combat.noneTitle}</h1>
             <p class="mb-6">
-              {isDM ? 'Iniciá un encuentro y sumá al grupo y a las criaturas.' : 'Cuando el DM inicie un encuentro, va a aparecer acá.'}
+              {isDM ? m.combat.noneDm : m.combat.nonePlayer}
             </p>
             <div class="flex flex-wrap justify-center gap-3">
-              {#if isDM}<button onclick={() => (showCreateEncounterModal = true)} class="btn-ink">Iniciar encuentro</button>{/if}
-              {#if myCharacter}<button class="btn-quiet" onclick={() => (showOwnSheet = true)}><Icon name="sheet" />Mi ficha</button>{/if}
+              {#if isDM}<button onclick={() => (showCreateEncounterModal = true)} class="btn-ink">{m.combat.start}</button>{/if}
+              {#if myCharacter}<button class="btn-quiet" onclick={() => (showOwnSheet = true)}><Icon name="sheet" />{m.combat.mySheet}</button>{/if}
             </div>
           </div>
         </div>
@@ -499,15 +510,15 @@
           <div class="encounter-header">
             <div class="min-w-0 basis-60 grow">
               <h1>{title}</h1>
-              <p>{combatantCount} {combatantCount === 1 ? 'combatiente' : 'combatientes'}{#if isDM && title !== encounter.name}. Los jugadores ven «{encounter.name}»{/if}</p>
+              <p>{isDM && title !== shownName(encounter.name) ? m.combat.fightersSeenAs(combatantCount, shownName(encounter.name)) : m.combat.fighters(combatantCount)}</p>
               {#if isDM}<EncounterDifficulty {creatures} levels={partyLevels} />{/if}
             </div>
             <div class="flex flex-wrap gap-2">
-              {#if myCharacter}<button class="btn-quiet" onclick={() => (showOwnSheet = true)}><Icon name="sheet" />Mi ficha</button>{/if}
+              {#if myCharacter}<button class="btn-quiet" onclick={() => (showOwnSheet = true)}><Icon name="sheet" />{m.combat.mySheet}</button>{/if}
               {#if isDM}
-                <button class="btn-quiet" onclick={() => (showAddCombatantModal = true)}><Icon name="plus" />Agregar</button>
-                {#if combatants.length}<button class="btn-icon" title="Volver a la ronda 1" aria-label="Volver a la ronda 1, desde la iniciativa más alta" disabled={processing} onclick={restartTurns}><Icon name="restart" /></button>{/if}
-                <button class="btn-quiet" onclick={endEncounter}><Icon name="flag" />Finalizar</button>
+                <button class="btn-quiet" onclick={() => (showAddCombatantModal = true)}><Icon name="plus" />{m.combat.add}</button>
+                {#if combatants.length}<button class="btn-icon" title={m.combat.restart} aria-label={m.combat.restartLabel} disabled={processing} onclick={restartTurns}><Icon name="restart" /></button>{/if}
+                <button class="btn-quiet" onclick={endEncounter}><Icon name="flag" />{m.combat.end}</button>
               {/if}
             </div>
           </div>
@@ -516,13 +527,13 @@
           {#if combatantCount}
             <TurnBar
               {round}
-              current={currentTurnCombatant?.name || ''}
-              next={nextCombatant?.name || ''}
+              current={currentTurnCombatant ? fighterName(currentTurnCombatant) : ''}
+              next={nextCombatant ? fighterName(nextCombatant) : ''}
               mine={myTurn}
               summoned={summonTurn}
               mineNext={!isDM && !!myCharacter && nextCombatant?.characterId === myCharacter.id}
               turnKey={`${round}-${turnId}`}
-              note={isDM && (currentTurnCombatant as Combatant | null)?.hidden ? 'Turno oculto: los jugadores siguen viendo el anterior.' : ''}
+              note={isDM && (currentTurnCombatant as Combatant | null)?.hidden ? m.combat.hiddenTurn : ''}
               canAdvance={!!isDM}
               busy={processing}
               onNext={nextTurn}
@@ -531,10 +542,10 @@
 
           {#if isDM && (combatants.length || undoStep)}
             <div class="tools">
-              {#if combatants.length}<button type="button" class="btn-quiet" onclick={() => { error = ''; showGroupHealth = true; }}><Icon name="heart" />Daño a varios</button>
-              <button type="button" class="btn-quiet" onclick={() => (rollRequests.asking = {})}><Icon name="d20" />Pedir una tirada</button>{/if}
-              {#if characters.length}<button type="button" class="btn-quiet" onclick={() => (showParty = true)}><Icon name="users" />Ver al grupo</button>{/if}
-              {#if undoStep}<button type="button" class="btn-quiet min-w-0" disabled={processing} onclick={undo}><Icon name="undo" /><span class="min-w-0 break-words text-left">Deshacer: {undoStep.label}</span></button>{/if}
+              {#if combatants.length}<button type="button" class="btn-quiet" onclick={() => { error = ''; showGroupHealth = true; }}><Icon name="heart" />{m.combat.damageMany}</button>
+              <button type="button" class="btn-quiet" onclick={() => (rollRequests.asking = {})}><Icon name="d20" />{m.combat.askRoll}</button>{/if}
+              {#if characters.length}<button type="button" class="btn-quiet" onclick={() => (showParty = true)}><Icon name="users" />{m.combat.seeParty}</button>{/if}
+              {#if undoStep}<button type="button" class="btn-quiet min-w-0" disabled={processing} onclick={undo}><Icon name="undo" /><span class="min-w-0 break-words text-left">{m.combat.undo(stepText(undoStep))}</span></button>{/if}
             </div>
           {/if}
 
@@ -543,7 +554,7 @@
           {/if}
 
           <!-- COMBATIENTES -->
-          {#if !isDM}<ol class="parchment-sheet" aria-label="Combatientes por orden de iniciativa">
+          {#if !isDM}<ol class="parchment-sheet" aria-label={m.combat.order}>
               {#each publicCombatants as fighter (fighter.id)}<PublicCombatCard
                   {fighter}
                   current={fighter.id === encounter.activeCombatantId}
@@ -551,21 +562,21 @@
                   summoned={!!myCharacter && fighter.allyId === myCharacter.id}
                   onViewSheet={() => (fighter.allyId ? (summonId = fighter.id) : (showOwnSheet = true))}
                 />{/each}{#if !publicCombatants.length}<li class="p-4">
-                  No hay combatientes visibles. El DM puede abrir Combate para actualizar la vista compartida.
+                  {m.combat.noVisible}
                 </li>{/if}
             </ol>
           {:else if combatants.length === 0}
             <div class="parchment-sheet p-8 text-center">
-              <p class="text-xl font-bold">Todavía no hay combatientes</p>
-              <p class="mb-4">Sumá al grupo y a las criaturas.</p>
-              <button class="btn-ink" onclick={() => (showAddCombatantModal = true)}><Icon name="plus" />Agregar</button>
+              <p class="text-xl font-bold">{m.combat.emptyTitle}</p>
+              <p class="mb-4">{m.combat.empty}</p>
+              <button class="btn-ink" onclick={() => (showAddCombatantModal = true)}><Icon name="plus" />{m.combat.add}</button>
             </div>
           {:else}
-            <ol class="parchment-sheet" aria-label="Combatientes por orden de iniciativa">
+            <ol class="parchment-sheet" aria-label={m.combat.order}>
               {#each combatants as combatant (combatant.id)}
                 <CombatantCard
                   {combatant}
-                  form={characters.find((entry) => entry.id === combatant.characterId)?.build?.form?.name}
+                  form={formName(combatant)}
                   isCurrentTurn={combatant.id === turnId}
                   busy={processing}
                   onHealth={quickHealth}
@@ -587,7 +598,7 @@
   <!-- Con un combate en curso, las plantillas quedan abajo: arriba va lo que se usa en cada turno. -->
   {#if !loading && isDM && encounter}<div class="w-full max-w-6xl mx-auto px-3 sm:px-4 pt-3"><EncounterTemplates {campaignId} {encounter} {combatants} /><OwnCreatures /></div>{/if}
   {#if !loading}<details class="w-full max-w-6xl mx-auto px-3 sm:px-4 py-3" ontoggle={(event) => (activityOpen = event.currentTarget.open)}>
-      <summary class="cursor-pointer py-2.5 font-bold text-[#ecdcb6]">Bitácora de la campaña</summary
+      <summary class="cursor-pointer py-2.5 font-bold text-[#ecdcb6]">{m.combat.log}</summary
 >{#if activityOpen}<ActivityPanel {campaignId} isDM={!!isDM} />{/if}
     </details>{/if}
 </div>
@@ -597,21 +608,21 @@
     />{/key}{/if}
 
 {#if showCreateEncounterModal}
-  <Dialog title="Iniciar encuentro" size="sm" onClose={closeEncounterModal}>
-    <label class="field">Nombre del encuentro
-      <input type="text" data-autofocus bind:value={encounterName} oninput={handleEncounterInput} placeholder="Emboscada en el camino" class="input" aria-invalid={!!encounterValidationError && encounterTouched} onkeydown={(event) => { if (event.key === 'Enter' && isEncounterValid) createEncounter(); }} />
-      {#if encounterValidationError && encounterTouched}<span class="field-error">{encounterValidationError}</span>{:else}<small>Entre 3 y 100 caracteres.</small>{/if}
+  <Dialog title={m.combat.start} size="sm" onClose={closeEncounterModal}>
+    <label class="field">{m.combat.create.name}
+      <input type="text" data-autofocus bind:value={encounterName} oninput={handleEncounterInput} placeholder={m.combat.create.placeholder} class="input" aria-invalid={!!encounterValidationError && encounterTouched} onkeydown={(event) => { if (event.key === 'Enter' && isEncounterValid) createEncounter(); }} />
+      {#if encounterValidationError && encounterTouched}<span class="field-error">{encounterValidationError}</span>{:else}<small>{m.combat.create.hint}</small>{/if}
     </label>
-    <label class="mt-4 flex items-start gap-2.5"><input type="checkbox" class="checkbox" bind:checked={showName} /><span>Mostrar este nombre a los jugadores<span class="block text-ink-soft">{showName ? 'Lo ven en Combate y en la bitácora.' : `Ellos ven solo «${PUBLIC_TITLE}».`}</span></span></label>
-    {#if awake.length}<label class="mt-4 flex items-start gap-2.5"><input type="checkbox" class="checkbox" bind:checked={playersRoll} /><span>Que cada jugador tire su iniciativa<span class="block text-ink-soft">{playersRoll ? 'Les aparece el botón, y a medida que tiran se suman al combate.' : 'Los sumás vos desde «Agregar».'}</span></span></label>{/if}
+    <label class="mt-4 flex items-start gap-2.5"><input type="checkbox" class="checkbox" bind:checked={showName} /><span>{m.combat.create.show}<span class="block text-ink-soft">{showName ? m.combat.create.shown : m.combat.create.hidden(m.combat.hiddenTitle)}</span></span></label>
+    {#if awake.length}<label class="mt-4 flex items-start gap-2.5"><input type="checkbox" class="checkbox" bind:checked={playersRoll} /><span>{m.combat.create.playersRoll}<span class="block text-ink-soft">{playersRoll ? m.combat.create.playersRollOn : m.combat.create.playersRollOff}</span></span></label>{/if}
     {#snippet footer()}
-      <button type="button" class="btn" onclick={closeEncounterModal}>Cancelar</button>
-      <button type="button" class="btn btn-primary" onclick={createEncounter} disabled={!isEncounterValid}>Iniciar combate</button>
+      <button type="button" class="btn" onclick={closeEncounterModal}>{m.common.cancel}</button>
+      <button type="button" class="btn btn-primary" onclick={createEncounter} disabled={!isEncounterValid}>{m.combat.create.submit}</button>
     {/snippet}
   </Dialog>
 {/if}
 
-{#if showParty && isDM}<Dialog title="El grupo" size="xl" closeOnBackdrop onClose={() => (showParty = false)}><PartySummary characters={party} onAsk={() => (showParty = false)} /></Dialog>{/if}
+{#if showParty && isDM}<Dialog title={m.combat.party} size="xl" closeOnBackdrop onClose={() => (showParty = false)}><PartySummary characters={party} onAsk={() => (showParty = false)} /></Dialog>{/if}
 {#if showGroupHealth && isDM}{#key !!saves}<GroupHealthModal {combatants} {saves} busy={processing} {error} onApply={applyGroup} onClose={closeGroup} />{/key}{/if}
 
 <HPModal

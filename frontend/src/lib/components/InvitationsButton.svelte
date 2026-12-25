@@ -6,6 +6,9 @@
   import { api } from '$lib/api/api';
   import type { Invitation } from '$lib/types';
   import { invitationsOpen, pendingInvitations } from '$lib/stores/uiStore';
+  import { m } from '$lib/i18n';
+  import { errorText } from '$lib/i18n/errors';
+  import Rich from '$lib/i18n/Rich.svelte';
   import Avatar from './Avatar.svelte';
   import Dialog from './Dialog.svelte';
   import Icon from './Icon.svelte';
@@ -60,7 +63,7 @@
       const result = await api.invitationLinks.join(code);
       window.location.href = `/campaigns/${result.campaign.id}`;
     } catch (err: any) {
-      joinError = err.message || 'Error al unirse a la campaña';
+      joinError = errorText(err, m.invitations.joinFailed);
     } finally {
       joining = false;
     }
@@ -73,7 +76,7 @@
       await loadInvitations();
       onInvitationResponded();
     } catch (err: any) {
-      alert(err.message);
+      alert(errorText(err));
     } finally {
       loading = false;
     }
@@ -95,7 +98,7 @@
 <svelte:window onkeydown={(event) => { if (event.key === 'Escape') invitationsOpen.set(false); }} />
 
 <div class="invitations">
-  <button type="button" class="btn-icon relative" aria-label={invitations.length ? `Invitaciones: ${invitations.length} sin responder` : 'Invitaciones'} aria-expanded={$invitationsOpen} onclick={() => ($invitationsOpen = !$invitationsOpen)}>
+  <button type="button" class="btn-icon relative" aria-label={invitations.length ? m.invitations.pending(invitations.length) : m.invitations.title} aria-expanded={$invitationsOpen} onclick={() => ($invitationsOpen = !$invitationsOpen)}>
     <Icon name="mail" class="text-xl" />
     {#if invitations.length}<span class="count" aria-hidden="true">{invitations.length}</span>{/if}
   </button>
@@ -105,29 +108,29 @@
         <div class="flex gap-3 border-b border-ink/20 px-2 py-3">
           <span class="h-11 w-11 shrink-0 overflow-hidden rounded-full"><Avatar src={invitation.fromPhoto} name={invitation.fromName} /></span>
           <div class="min-w-0 flex-1">
-            <p class="leading-snug break-words">{invitation.fromName} te invita a <strong>{invitation.campaignName}</strong></p>
+            <p class="leading-snug break-words"><Rich parts={m.invitations.from(invitation.fromName, invitation.campaignName)} /></p>
             <div class="mt-2 flex flex-wrap gap-2">
-              <button type="button" class="btn-ink" onclick={() => respond(invitation.id, 'accept')} disabled={loading}>Unirme</button>
-              <button type="button" class="btn-quiet" onclick={() => respond(invitation.id, 'reject')} disabled={loading}>Rechazar</button>
+              <button type="button" class="btn-ink" onclick={() => respond(invitation.id, 'accept')} disabled={loading}>{m.invitations.join}</button>
+              <button type="button" class="btn-quiet" onclick={() => respond(invitation.id, 'reject')} disabled={loading}>{m.invitations.decline}</button>
             </div>
           </div>
         </div>
-      {:else}<p class="px-3 py-3">No tenés invitaciones pendientes.</p>{/each}
-      <button type="button" onclick={() => { showJoinModal = true; $invitationsOpen = false; }}><Icon name="link" />Unirme con un código</button>
+      {:else}<p class="px-3 py-3">{m.invitations.none}</p>{/each}
+      <button type="button" onclick={() => { showJoinModal = true; $invitationsOpen = false; }}><Icon name="link" />{m.invitations.joinWithCode}</button>
     </div>
   {/if}
 </div>
 
 {#if showJoinModal}
-  <Dialog title="Unirme con un código" size="sm" layer={70} busy={joining} onClose={closeJoin}>
+  <Dialog title={m.invitations.joinWithCode} size="sm" layer={70} busy={joining} onClose={closeJoin}>
     {#if joinError}<p class="notice mb-3" role="alert">{joinError}</p>{/if}
-    <label class="field">Código o enlace de invitación
+    <label class="field">{m.invitations.codeLabel}
       <input type="text" data-autofocus autocomplete="off" autocapitalize="none" spellcheck="false" bind:value={joinCode} onkeydown={(event) => { if (event.key === 'Enter') handleJoinWithCode(); }} class="input" />
-      <small>Pegá lo que te pasó quien dirige la campaña.</small>
+      <small>{m.invitations.codeHint}</small>
     </label>
     {#snippet footer()}
-      <button type="button" onclick={closeJoin} class="btn" disabled={joining}>Cancelar</button>
-      <button type="button" onclick={handleJoinWithCode} class="btn btn-primary" disabled={!joinCode.trim() || joining}>{joining ? 'Uniéndote…' : 'Unirme'}</button>
+      <button type="button" onclick={closeJoin} class="btn" disabled={joining}>{m.common.cancel}</button>
+      <button type="button" onclick={handleJoinWithCode} class="btn btn-primary" disabled={!joinCode.trim() || joining}>{joining ? m.invitations.joining : m.invitations.join}</button>
     {/snippet}
   </Dialog>
 {/if}

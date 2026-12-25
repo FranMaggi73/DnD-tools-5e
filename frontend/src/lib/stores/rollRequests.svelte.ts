@@ -1,3 +1,4 @@
+import { compareText } from '$lib/i18n/format';
 import { collection, doc, onSnapshot, query, where } from 'firebase/firestore';
 import { db } from '$lib/firebase';
 import { fromDoc } from '$lib/api/firestore';
@@ -57,7 +58,7 @@ class RollRequests {
     let watched = '';
     const stops = [
       onSnapshot(query(collection(db, 'characters'), where('campaignId', '==', campaignId), ...(isDM ? [] : [where('userId', '==', uid)])), (rows) => {
-        this.characters = rows.docs.map((entry) => fromDoc<Character>(entry)).sort((a, b) => a.name.localeCompare(b.name, 'es'));
+        this.characters = rows.docs.map((entry) => fromDoc<Character>(entry)).sort((a, b) => compareText(a.name, b.name));
         const mine = this.characters[0]?.id || '';
         if (isDM || mine === watched) return;
         watched = mine;

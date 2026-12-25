@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from '$lib/i18n';
   import type { Snippet } from 'svelte';
   import Icon from './Icon.svelte';
   interface Props {
@@ -25,7 +26,7 @@
         <h2 {id}>{title}</h2>
         {#if subtitle}<p class="text-ink-soft break-words">{subtitle}</p>{/if}
       </div>
-      <button type="button" class="btn-icon shrink-0" aria-label="Achicar" title="Achicar" onclick={() => (open = false)}><Icon name="minus" /></button>
+      <button type="button" class="btn-icon shrink-0" aria-label={m.rolls.minimize} title={m.rolls.minimize} onclick={() => (open = false)}><Icon name="minus" /></button>
     </header>
     <div class="body">{@render children()}</div>
     {#if footer}<footer>{@render footer()}</footer>{/if}

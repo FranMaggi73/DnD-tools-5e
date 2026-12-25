@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from '$lib/i18n';
   interface Props {
     src?: string | null;
     name?: string | null;
@@ -14,7 +15,7 @@
 </script>
 
 {#if src && failed !== src}
-  <img {src} alt={name || 'Usuario'} referrerpolicy="no-referrer" class="object-cover w-full h-full {className}" onerror={() => (failed = src || '')} />
+  <img {src} alt={name || m.common.user} referrerpolicy="no-referrer" class="object-cover w-full h-full {className}" onerror={() => (failed = src || '')} />
 {:else}
-  <span class="flex items-center justify-center w-full h-full bg-primary text-white font-bold {className}" role="img" aria-label={name || 'Usuario'}>{initials}</span>
+  <span class="flex items-center justify-center w-full h-full bg-primary text-white font-bold {className}" role="img" aria-label={name || m.common.user}>{initials}</span>
 {/if}

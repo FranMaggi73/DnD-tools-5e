@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { m } from '$lib/i18n';
+  import { catalogName, classText, featureName } from '$lib/api/catalogText';
   import { catalogApi } from '$lib/api/catalog';
   import type { CharacterForm } from '$lib/types';
   import { normalizeBuild, type CharacterOption } from '$lib/rules/characterBuilder';
@@ -27,7 +29,7 @@
       );
       if (signature === current) options = rows;
     } catch {
-      if (signature === current) error = 'No se pudieron consultar todas las elecciones del catálogo. Reintentá.';
+      if (signature === current) error = m.builder.review.failed;
     } finally {
       if (signature === current) loading = false;
     }
@@ -41,16 +43,16 @@
   $effect(() => {
     load(keys);
   });
-  let tasks = $derived(creationTasks(form, options));
+  let tasks = $derived(creationTasks(form, options, { className: classText, option: ({ name, slug }) => catalogName('options', name, slug), feature: featureName }));
   let pending = $derived(tasks.filter((t) => !t.done).length);
 </script>
 
 <details class="fold">
-  <summary>Revisión del personaje{pending ? `: ${pending} ${pending === 1 ? 'cosa pendiente' : 'cosas pendientes'}` : ': todo listo'}</summary>
+  <summary>{pending ? m.builder.review.pending(pending) : m.builder.review.ready}</summary>
   <div>
-    <p class="mb-2 text-ink-soft">Una guía para no olvidarse nada al crear o subir de nivel. No impide guardar.</p>
-    {#if loading}<p role="status">Consultando los rasgos del nivel…</p>{/if}
-    {#if error}<p class="notice my-2">{error} <button class="btn-quiet" type="button" onclick={() => load(keys)}>Reintentar</button></p>{/if}
+    <p class="mb-2 text-ink-soft">{m.builder.review.hint}</p>
+    {#if loading}<p role="status">{m.builder.review.loading}</p>{/if}
+    {#if error}<p class="notice my-2">{error} <button class="btn-quiet" type="button" onclick={() => load(keys)}>{m.common.retry}</button></p>{/if}
     {#each tasks as task}
       <label class="flex items-start gap-2.5 border-t border-ink/20 py-2.5">
         <input class="checkbox mt-0.5" type="checkbox" checked={task.done} disabled={readonly || !task.manual} onchange={() => toggle(task.id)} />

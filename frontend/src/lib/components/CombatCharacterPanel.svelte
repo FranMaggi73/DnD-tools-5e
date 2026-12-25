@@ -1,4 +1,8 @@
 <script lang="ts">
+  import { m } from '$lib/i18n';
+  import { catalogName } from '$lib/api/catalogText';
+  import { errorText } from '$lib/i18n/errors';
+  import Rich from '$lib/i18n/Rich.svelte';
   import type { Character } from '$lib/types';
   import type { PublicCombatant } from '$lib/rules/tablePlay';
   import { normalizeBuild } from '$lib/rules/characterBuilder';
@@ -39,83 +43,85 @@
     try {
       await api.applyCharacterHealth(character.id, action);
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : 'No se pudo guardar.';
+      error = errorText(cause, m.characters.saveFailed);
     } finally {
       busy = false;
     }
   }
   async function endConcentration() {
-    if (busy || !confirm(`¿Terminar ${character.rules.concentration}?`)) return;
+    if (busy || !confirm(m.characters.combat.confirmEnd(catalogName('spells', character.rules.concentration)))) return;
     busy = true;
     error = '';
     try {
       await api.endConcentration(character.id);
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : 'No se pudo guardar.';
+      error = errorText(cause, m.characters.saveFailed);
     } finally {
       busy = false;
     }
   }
   async function rest(kind: 'short' | 'long') {
     if (busy) return;
-    if (!confirm(`¿Completar un descanso ${kind === 'short' ? 'corto' : 'largo'} y recuperar los recursos configurados?`)) return;
+    if (!confirm(kind === 'short' ? m.characters.combat.confirmShortRest : m.characters.combat.confirmLongRest)) return;
     busy = true;
     error = '';
     try {
       await api.restCharacter(character.id, kind, kind === 'short' ? availableDice(character, dice) : 0);
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : 'No se pudo descansar.';
+      error = errorText(cause, m.characters.combat.restFailed);
     } finally {
       busy = false;
     }
   }
 </script>
 
+{#snippet plain(text: string)}{text}{/snippet}
+
 <section class="space-y-4">
-  {#if fighter?.id === currentId}<p class="flex items-center gap-2 rounded-lg bg-[#daa520] px-3 py-2 font-bold text-ink"><Icon name="swords" />¡Es tu turno!</p>{/if}
+  {#if fighter?.id === currentId}<p class="flex items-center gap-2 rounded-lg bg-[#daa520] px-3 py-2 font-bold text-ink"><Icon name="swords" />{m.characters.combat.yourTurn}</p>{/if}
   <FormBanner {character} canChange />
   <div class="figures">
     <div class="col-span-2">
-      <small>Vida</small><strong>{character.currentHp} de {character.maxHp}{#if character.temporaryHp}{' '}<span class="text-hero">+{character.temporaryHp}</span>{/if}</strong>
+      <small>{m.characters.hp}</small><strong><Rich parts={m.characters.hpOf(character.currentHp, character.maxHp)} mark={plain} />{#if character.temporaryHp}{' '}<span class="text-hero">+{character.temporaryHp}</span>{/if}</strong>
       <LifeBar current={character.currentHp} max={character.maxHp} />
     </div>
-    <div><small>CA</small><strong>{fighter?.armorClass || armorOf(character)}</strong></div>
+    <div><small>{m.characters.armorClass}</small><strong>{fighter?.armorClass || armorOf(character)}</strong></div>
   </div>
   <div class="flex flex-wrap items-center gap-2">
-    <StateChips conditions={character.conditions} rules={character.rules} empty="Sin condiciones" />
-    {#if character.rules.concentration && character.rules.concentrationSaveDC === null}<button type="button" class="btn-quiet" disabled={busy} onclick={endConcentration}>Dejar de concentrarse</button>{/if}
+    <StateChips conditions={character.conditions} rules={character.rules} empty={m.characters.combat.noConditions} />
+    {#if character.rules.concentration && character.rules.concentrationSaveDC === null}<button type="button" class="btn-quiet" disabled={busy} onclick={endConcentration}>{m.characters.combat.endConcentration}</button>{/if}
   </div>
   {#if fighter}<OwnSaves {character} fighterId={fighter.id} {round} readOnly={character.userId !== $userStore?.uid} canRollDeath={fighter.id === currentId || !fighter.name} />{/if}
   {#if error}<p role="alert" class="notice">{error}</p>{/if}
   {#if !fighter}
     <details class="fold">
-      <summary>Vida y estados</summary>
+      <summary>{m.characters.state.health}</summary>
       <HealthControls target={character} {busy} onHealth={health} />
     </details>
-  {:else}<p class="text-ink-soft">Durante el combate, el resto de la vida y los estados los maneja el DM.</p>{/if}
+  {:else}<p class="text-ink-soft">{m.characters.combat.dmHandles}</p>{/if}
 
   <div class="grid grid-cols-1 gap-x-8 gap-y-4 md:grid-cols-2">
     {#if diceTray.campaignId}
       <div>
         <CharacterAttacks {character} />
-        <h3 class="group-title mt-4">Tirar</h3>
+        <h3 class="group-title mt-4">{m.characters.combat.roll}</h3>
         <CharacterRolls {character} />
       </div>
     {/if}
     <div>
       <ResourcePanel {character} />
       <details class="fold">
-        <summary>Hechizos preparados y trucos ({preparedBuild.spells.length})</summary>
+        <summary>{m.characters.combat.prepared(preparedBuild.spells.length)}</summary>
         <CharacterSpellbook build={preparedBuild} level={character.level} abilityScores={character.abilityScores} editable={false} caster={character} />
       </details>
       <details class="fold">
-        <summary>Descansos</summary>
+        <summary>{m.characters.state.rests}</summary>
         <div class="space-y-3">
-          <p class="text-ink-soft">Fuera del combate. Recupera la vida, los dados de golpe y los recursos que correspondan a cada descanso.</p>
+          <p class="text-ink-soft">{m.characters.combat.restHint}</p>
           <HitDiceFields {character} bind:dice />
           <div class="flex gap-2">
-            <button type="button" class="btn flex-1" disabled={busy || !!fighter} onclick={() => rest('short')}>Descanso corto</button>
-            <button type="button" class="btn flex-1" disabled={busy || !!fighter} onclick={() => rest('long')}>Descanso largo</button>
+            <button type="button" class="btn flex-1" disabled={busy || !!fighter} onclick={() => rest('short')}>{m.characters.state.shortRest}</button>
+            <button type="button" class="btn flex-1" disabled={busy || !!fighter} onclick={() => rest('long')}>{m.characters.state.longRest}</button>
           </div>
         </div>
       </details>

@@ -4,4 +4,5 @@ import { writable } from 'svelte/store';
 export const pendingInvitations = writable(0);
 export const invitationsOpen = writable(false);
 
-export const headerTitle = writable<string>('Grimorio de Aventuras');
+/** Vacío muestra el nombre de la aplicación. Un texto traducido se pasa como función, así cambia con el idioma. */
+export const headerTitle = writable<string | (() => string)>('');

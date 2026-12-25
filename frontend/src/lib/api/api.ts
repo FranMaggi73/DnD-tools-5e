@@ -2,6 +2,7 @@ export { sparkApi as api } from './spark';
 import type { Monster, MonsterSearchResult, Condition, ConditionSearchResult } from '$lib/types';
 import { catalogApi } from './catalog';
 import { CONDITION_NAMES, CONDITION_INFO } from '$lib/rules/2024';
+import { m } from '$lib/i18n';
 import { plainText } from '$lib/utils/plainText';
 
 // Compatibility facade: all data now comes from our hosted catalog.
@@ -29,7 +30,7 @@ export const open5eApi = {
   },
   getCondition: async (slug: string): Promise<Condition> => {
     const name=CONDITION_NAMES.find(name=>name.toLowerCase()===slug.toLowerCase());
-    if(!name) throw new Error('Condición no encontrada');
+    if(!name) throw new Error(m.rules.conditionNotFound);
     return {slug:name.toLowerCase(),name,desc:CONDITION_INFO[name].description};
   },
 

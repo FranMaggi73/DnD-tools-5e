@@ -1,5 +1,8 @@
 <script lang="ts">
+  import { m } from '$lib/i18n';
+  import { fighterName } from '$lib/api/catalogText';
   import { untrack } from 'svelte';
+  import { errorText } from '$lib/i18n/errors';
   import { api } from '$lib/api/api';
   import { challenge, CHALLENGES } from '$lib/rules/monsters';
   import type { Combatant } from '$lib/types';
@@ -29,30 +32,30 @@
       await api.setCombatVisibility(fighter.id, { hidden, hideStats, notes, armorClass: armorClass!, ...(creature ? { legendaryMax: legendaryMax!, cr } : {}) });
       onClose?.();
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : 'No se pudo guardar.';
+      error = errorText(cause, m.encounter.saveFailed);
     } finally {
       busy = false;
     }
   }
 </script>
 
-<Dialog title={fighter.name} subtitle="Ajustes y notas. Los jugadores no ven esta ventana." size="sm" {busy} {onClose}>
+<Dialog title={fighterName(fighter)} subtitle={m.encounter.settings.subtitle} size="sm" {busy} {onClose}>
   <div class="space-y-4">
     <div class="grid grid-cols-2 gap-3">
-      <label class="field">CA en este combate<input class="input" type="number" inputmode="numeric" min="1" max="99" bind:value={armorClass} /></label>
+      <label class="field">{m.encounter.settings.ac}<input class="input" type="number" inputmode="numeric" min="1" max="99" bind:value={armorClass} /></label>
       {#if creature}
-        <label class="field">Desafío<select class="select" bind:value={cr}><option value="">Sin dato</option>{#each CHALLENGES as value}<option {value}>{value}</option>{/each}</select></label>
-        <label class="field col-span-2">Acciones legendarias por ronda<input class="input" type="number" inputmode="numeric" min="0" max="10" bind:value={legendaryMax} /></label>
+        <label class="field">{m.encounter.challenge}<select class="select" bind:value={cr}><option value="">{m.encounter.noData}</option>{#each CHALLENGES as value}<option {value}>{value}</option>{/each}</select></label>
+        <label class="field col-span-2">{m.encounter.settings.legendary}<input class="input" type="number" inputmode="numeric" min="0" max="10" bind:value={legendaryMax} /></label>
       {/if}
     </div>
-    {#if !creature}<p class="text-ink-soft">La CA vale solo en este combate: la ficha no cambia.</p>{/if}
-    <label class="flex items-start gap-2.5"><input class="checkbox" type="checkbox" bind:checked={hidden} /><span>Ocultar a los jugadores<span class="block text-ink-soft">No aparece en su lista de combate.</span></span></label>
-    <label class="flex items-start gap-2.5"><input class="checkbox" type="checkbox" bind:checked={hideStats} /><span>Reservar la vida y la CA<span class="block text-ink-soft">Ven solo si está herido, malherido o caído.</span></span></label>
-    <label class="field">Notas privadas<textarea class="textarea" rows="4" maxlength="4000" bind:value={notes}></textarea></label>
+    {#if !creature}<p class="text-ink-soft">{m.encounter.settings.acHint}</p>{/if}
+    <label class="flex items-start gap-2.5"><input class="checkbox" type="checkbox" bind:checked={hidden} /><span>{m.encounter.settings.hide}<span class="block text-ink-soft">{m.encounter.settings.hideHint}</span></span></label>
+    <label class="flex items-start gap-2.5"><input class="checkbox" type="checkbox" bind:checked={hideStats} /><span>{m.encounter.hideStats}<span class="block text-ink-soft">{m.encounter.settings.statsHint}</span></span></label>
+    <label class="field">{m.encounter.settings.notes}<textarea class="textarea" rows="4" maxlength="4000" bind:value={notes}></textarea></label>
     {#if error}<p role="alert" class="notice">{error}</p>{/if}
   </div>
   {#snippet footer()}
-    <button type="button" class="btn" disabled={busy} onclick={() => onClose?.()}>Cancelar</button>
-    <button type="button" class="btn btn-primary" disabled={busy || !valid} onclick={save}>{busy ? 'Guardando…' : 'Guardar'}</button>
+    <button type="button" class="btn" disabled={busy} onclick={() => onClose?.()}>{m.common.cancel}</button>
+    <button type="button" class="btn btn-primary" disabled={busy || !valid} onclick={save}>{busy ? m.encounter.saving : m.encounter.save}</button>
   {/snippet}
 </Dialog>

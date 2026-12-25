@@ -38,6 +38,9 @@ coincidir con el proyecto elegido en la CLI.
 
 ## Desarrollo y publicación
 
+Para probarla con datos de ejemplo, sin tocar el proyecto real: `node scripts/demo/start.mjs`.
+Está explicado en [docs/probar-local.md](docs/probar-local.md).
+
 ```sh
 pnpm dev
 pnpm build
@@ -51,6 +54,11 @@ el frontend automáticamente. También se puede indicar el proyecto explícitame
 pnpm exec firebase deploy --project TU_PROJECT_ID --only "firestore,hosting"
 ```
 
+Ese comando sube todo a la vez y no garantiza que las reglas nuevas ya se apliquen
+cuando se abre la aplicación nueva. Si una versión escribe campos que las reglas
+anteriores rechazan, hay que publicar en dos pasos, como se explica en
+[Publicar los cuatro idiomas](#publicar-los-cuatro-idiomas).
+
 Esperá a que los índices terminen de crearse antes de probar las consultas. El
 directorio publicado es `frontend/build`; las rutas de campañas y `/join/CODIGO`
 usan el fallback estático de Hosting. Toda la aplicación se publica como archivos
@@ -58,11 +66,44 @@ estáticos; los permisos y la validación de datos se despliegan como reglas de 
 El proyecto Android de Capacitor usa el frontend empaquetado en `frontend/build`,
 con la misma configuración de Firebase que la versión web.
 
+### Publicar los cuatro idiomas
+
+La bitácora guarda dos campos nuevos, `kind` y `paramsJson`, que las reglas publicadas
+antes no aceptan. La primera vez, **las reglas van antes que la aplicación**:
+
+1. Publicá solo las reglas. La versión anterior de la aplicación sigue andando con ellas:
+
+   ```sh
+   pnpm exec firebase deploy --project TU_PROJECT_ID --only firestore:rules
+   ```
+
+2. Esperá 10 minutos. Un cambio de reglas puede tardar eso en llegar a las pestañas abiertas.
+3. Publicá la aplicación. Los índices no cambiaron:
+
+   ```sh
+   pnpm exec firebase deploy --project TU_PROJECT_ID --only hosting
+   ```
+
+4. Si repartís la versión de Android, generala y entregala recién ahora.
+
+No uses `pnpm deploy` para esta publicación. Si la aplicación sale antes que las reglas, todo
+lo que escribe en la bitácora falla con un error de permisos: daño, descansos, hechizos,
+tiradas compartidas y el comienzo de un combate. No queda nada guardado a medias, y se arregla
+publicando las reglas. Si hay que volver atrás, volvé la aplicación y dejá las reglas nuevas:
+sirven para las dos versiones.
+
 ### Pruebas en GitHub
 
 `.github/workflows/pruebas.yml` corre con cada cambio que se sube: revisa los tipos y
 el catálogo, compila, y ejecuta las pruebas de reglas de juego y permisos contra el
 emulador. No usa claves ni toca el proyecto real, y no publica nada.
+
+## Idiomas
+
+La interfaz abre en inglés y se puede cambiar a español, portugués de Brasil o chino
+simplificado. Cómo se agregan textos está en [docs/idiomas.md](docs/idiomas.md), y lo que falta,
+repartido en lotes, en
+[docs/idiomas-pendientes.md](docs/idiomas-pendientes.md).
 
 ## Reglas base 2024
 
@@ -115,13 +156,21 @@ guardándose en Firestore.
 La importación usa Open5e V2 y conserva equivalencias de V1 para las referencias
 ya guardadas. Las variantes de distintas publicaciones o ediciones conservan IDs
 separados y muestran su fuente. Los índices priorizan coincidencias exactas y,
-entre resultados equivalentes, contenido de 2024. Los datos no se traducen ni se
+entre resultados equivalentes, contenido de 2024. Los datos no se
 convierten automáticamente de una edición a otra. No se descargan ilustraciones.
+
+Las fichas originales quedan solo en inglés. Las traducciones van aparte, en `catalog/i18n`:
+se descargan solo las del idioma elegido y lo que falta se ve en inglés. Salen de
+`scripts/catalog/i18n/memory`; al sumar textos, corré `pnpm catalog:translate`. El diseño
+está en [docs/i18n/catalogo.md](docs/i18n/catalogo.md). El uso, el coste y la forma de cada acción van en
+`usage_limits`, `legendary_action_cost` y `limited_to_form`; la interfaz arma la frase
+con `actionText`. `catalog:check` rechaza frases en español y restos de 5etools.
 
 ```sh
 pnpm catalog:import   # Generar desde las descargas en caché, si existen
 pnpm catalog:refresh  # Actualizar desde la API pública
-pnpm catalog:check    # Validar archivos, hashes, fuentes y referencias
+pnpm catalog:translate # Rehacer solo las traducciones publicadas
+pnpm catalog:check    # Validar archivos, hashes, fuentes, referencias y traducciones
 pnpm build
 ```
 
@@ -303,7 +352,8 @@ Los contadores se configuran desde Ver ficha o el desplegable Recursos de Person
 con máximo y recuperación manual, corta
 o larga. Sus cambios se guardan en `character_resources`, separados de la ficha;
 los descansos recuperan salud y recursos juntos. Las sugerencias salen de las clases
-y su nivel, con su recuperación, y se pueden agregar todas juntas. La revisión del creador señala elecciones pendientes
+y su nivel, con su recuperación, y se pueden agregar todas juntas. Su nombre sale en el
+idioma de quien mira; uno escrito a mano queda como está. La revisión del creador señala elecciones pendientes
 y permite confirmar las elecciones manuales al subir de nivel.
 
 La ficha arma los ataques con las armas del inventario y el golpe sin armas: característica,
@@ -388,10 +438,13 @@ La página del DM actualiza automáticamente
 los encuentros anteriores al abrirlos por primera vez. `encounters.characterIds`
 permite comprobar si un personaje participa sin leer los detalles privados. Al
 desplegar esta versión deben publicarse reglas, índices y Hosting juntos; las
-pestañas antiguas deben recargarse.
+pestañas antiguas deben recargarse. Para el cambio de la bitácora, el orden está en
+[Publicar los cuatro idiomas](#publicar-los-cuatro-idiomas).
 
 La bitácora registra nuevas operaciones de combate, vida, descansos y recursos;
-los eventos privados solo los lee el DM. La interfaz consulta las últimas 100
+los eventos privados solo los lee el DM. Cada entrada guarda el tipo de suceso y sus
+datos, y la frase se arma en el idioma de quien la lee; las anteriores a ese cambio
+quedan en español. La interfaz consulta las últimas 100
 entradas al abrirla, pero no hay borrado automático de entradas históricas. La
 biblioteca permite filtrar por libro, edición y tipo, consultar sin cerrar el
 creador y guardar hasta 200 favoritos y 12 búsquedas recientes por usuario en

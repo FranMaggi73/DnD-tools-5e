@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { m } from '$lib/i18n';
+  import { fighterName } from '$lib/api/catalogText';
   import { STATE_LABELS, type PublicCombatant } from '$lib/rules/tablePlay';
   import { conditionLabel } from '$lib/rules/2024';
   import FighterRow from './FighterRow.svelte';
@@ -20,12 +22,12 @@
 
 {#snippet chips()}{#if state && fallen}<StatusChip label={STATE_LABELS[state]} icon="skull" tone={state === 'stable' ? 'plain' : 'severe'} />{/if}{#each fighter.conditions as condition}<StatusChip label={conditionLabel(condition)} />{/each}{/snippet}
 {#snippet extra()}
-  <button type="button" class="btn-ink w-full sm:w-auto" aria-label={`Ver ficha de ${fighter.name} y tirar`} onclick={() => onViewSheet?.()}><Icon name="d20" />{summoned ? 'Su ficha y ataques' : 'Mi ficha y tiradas'}</button>
+  <button type="button" class="btn-ink w-full sm:w-auto" aria-label={m.combat.card.openAndRoll(fighterName(fighter))} onclick={() => onViewSheet?.()}><Icon name="d20" />{summoned ? m.combat.card.summonSheet : m.combat.card.ownSheet}</button>
 {/snippet}
 
 <FighterRow
   id={fighter.id}
-  name={fighter.name}
+  name={fighterName(fighter)}
   hero={!!fighter.characterId || !!fighter.allyId}
   ally={fighter.allyName}
   {current}

@@ -91,6 +91,24 @@ describe('Guardarlas y usarlas', () => {
     expect(JSON.stringify(seen)).not.toMatch(/own_|fire|45/);
   });
 
+  test('a creature retired from the catalog still fights with its saved numbers and warns only the DM', async () => {
+    login('dm');
+    vi.stubGlobal('fetch', vi.fn(async (path: string) => new Response(JSON.stringify(path.endsWith('manifest.json')
+      ? { schemaVersion: 1, monsters: { index: '/catalog/x/monsters-index.json' }, sourceLabels: {} } : { rows: [], packs: [], aliases: {} }), { status: 200 })));
+    try {
+      const c = await api.createCampaign({ name: 'Aventura' });
+      const key = 'tob-2023_akyishigal';
+      await api.saveEncounterTemplate(c.id, 'Nido', [{ name: 'Akyishigal', initiative: 12, maxHp: 200, armorClass: 18, monsterSlug: key, notes: 'Huye a la mitad.', cr: '12' }] as any);
+      const saved = await getDocs(query(collection(state.db, 'encounter_templates'), where('campaignId', '==', c.id)));
+      const encounter = await api.startEncounterTemplate(saved.docs[0].id);
+      const [fighter] = await api.getCombatants(encounter.id);
+      expect(fighter).toMatchObject({ name: 'Akyishigal', maxHp: 200, currentHp: 200, armorClass: 18, monsterSlug: key, cr: '12' });
+      expect(fighter.notes).toMatch(/^Huye a la mitad\.\nSu ficha ya no está en el catálogo/);
+      const seen = (await getDoc(doc(state.db, 'combat_public', fighter.id))).data();
+      expect(JSON.stringify(seen)).not.toMatch(/catálogo|tob-2023/);
+    } finally { vi.unstubAllGlobals(); }
+  });
+
   test('the campaign backup brings them back and its templates find them', async () => {
     login('dm');
     const first = await api.createCampaign({ name: 'Primera' });

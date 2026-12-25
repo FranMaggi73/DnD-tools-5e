@@ -1,10 +1,11 @@
 <script lang="ts">
+  import { m } from '$lib/i18n';
   import { formatModifier } from '$lib/types';
   import type { DiceRoll } from '$lib/rules/dice';
+  import { shownRollLabel, type RollWhat } from '$lib/rules/rollLabel';
   import { rollCheck } from '$lib/stores/dice.svelte';
   interface Props {
-    /** Nombre completo de la tirada, como sale en la bandeja de dados. */
-    label: string;
+    what: RollWhat;
     bonus: number;
     /** Sin quien tire, el valor es solo de lectura. */
     author?: string | null;
@@ -15,15 +16,15 @@
   }
 
   function check() {
-    const result = rollCheck(label, bonus, { author: author! });
+    const result = rollCheck(what, bonus, { author: author! });
     if (result) onRoll?.(result);
   }
-  let { label, bonus, author = null, trained = false, compact = false, onRoll }: Props = $props();
+  let { what, bonus, author = null, trained = false, compact = false, onRoll }: Props = $props();
 </script>
 
 <!-- El borde avisa que el valor se puede tocar para tirar. -->
 {#if author !== null}
-  <button type="button" class="check" class:trained class:compact data-roll aria-label={`Tirar ${label} (${formatModifier(bonus)})`} onclick={check}>{formatModifier(bonus)}</button>
+  <button type="button" class="check" class:trained class:compact data-roll aria-label={m.rolls.tray.rollFor(shownRollLabel(what), formatModifier(bonus))} onclick={check}>{formatModifier(bonus)}</button>
 {:else}<span class="check plain" class:trained class:compact>{formatModifier(bonus)}</span>{/if}
 
 <style>

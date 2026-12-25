@@ -1,5 +1,8 @@
 <script lang="ts">
+  import { m } from '$lib/i18n';
+  import { catalogName } from '$lib/api/catalogText';
   import { untrack } from 'svelte';
+  import { errorText } from '$lib/i18n/errors';
   import debounce from 'lodash/debounce';
   import { api, open5eApi } from '$lib/api/api';
   import { getCreature } from '$lib/api/creatures';
@@ -89,6 +92,7 @@
 
   // Campos autocompletables del monstruo
   let name = $state('');
+  let shownAs = $derived(selectedMonster ? catalogName('monsters', name, selectedMonster.slug) : name);
   let maxHp = $state(0);
   let armorClass = $state(10);
   let cr = $state('');
@@ -152,7 +156,7 @@
       if (keepOpen) resetForm();
       else handleClose();
     } catch (cause) {
-      submitError = cause instanceof Error ? cause.message : 'No se pudo agregar. Reintentá.';
+      submitError = errorText(cause, m.encounter.add.failed);
     } finally {
       saving = false;
     }
@@ -185,7 +189,7 @@
       console.error('Error buscando monstruos:', err);
       suggestions = own;
       noResults = !own.length;
-      lookupError = 'No se pudo cargar el catálogo. Podés reintentar la búsqueda o crear la criatura manualmente.';
+      lookupError = m.encounter.add.catalogFailed;
     } finally {
       loading = false;
     }
@@ -215,7 +219,7 @@
       touched.maxHp = true;
       touched.armorClass = true;
     } catch {
-      lookupError = 'No se pudo cargar la ficha completa. Volvé a seleccionarla.';
+      lookupError = m.encounter.add.sheetFailed;
     } finally {
       loading = false;
     }
@@ -293,11 +297,11 @@
 </script>
 
 {#if isOpen}
-  <Dialog title="Agregar al combate" size="md" tall busy={saving} onClose={handleClose}>
+  <Dialog title={m.encounter.add.title} size="md" tall busy={saving} onClose={handleClose}>
     {#snippet top()}
-      <div class="segmented" role="tablist" aria-label="Tipo de combatiente">
-        <button type="button" role="tab" aria-selected={activeTab === 'player'} aria-controls="player-panel" onclick={() => (activeTab = 'player')}><Icon name="users" />Grupo</button>
-        <button type="button" role="tab" aria-selected={activeTab === 'monster'} aria-controls="monster-panel" onclick={() => (activeTab = 'monster')}><Icon name="skull" />Monstruo</button>
+      <div class="segmented" role="tablist" aria-label={m.encounter.add.tabs}>
+        <button type="button" role="tab" aria-selected={activeTab === 'player'} aria-controls="player-panel" onclick={() => (activeTab = 'player')}><Icon name="users" />{m.encounter.add.party}</button>
+        <button type="button" role="tab" aria-selected={activeTab === 'monster'} aria-controls="monster-panel" onclick={() => (activeTab = 'monster')}><Icon name="skull" />{m.encounter.add.monster}</button>
       </div>
     {/snippet}
 
@@ -305,10 +309,10 @@
       <div id="player-panel" role="tabpanel">
         {#if players.length}
           <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-            <p class="flex-1 min-w-48">Escribí la iniciativa que sacó cada uno, tirá por ellos o pediles que tiren desde su pantalla.</p>
+            <p class="flex-1 min-w-48">{m.encounter.add.partyIntro}</p>
             <div class="flex flex-wrap gap-2">
-              <button type="button" class="btn" disabled={!chosen.length || saving} onclick={() => submit(() => onAskInitiative?.(chosen))}><Icon name="users" />Que tire cada uno</button>
-              <button type="button" class="btn" disabled={!chosen.length || saving} onclick={() => chosen.forEach(rollFor)}><Icon name="d20" />Tirar por todos</button>
+              <button type="button" class="btn" disabled={!chosen.length || saving} onclick={() => submit(() => onAskInitiative?.(chosen))}><Icon name="users" />{m.encounter.add.askEach}</button>
+              <button type="button" class="btn" disabled={!chosen.length || saving} onclick={() => chosen.forEach(rollFor)}><Icon name="d20" />{m.encounter.add.rollAll}</button>
             </div>
           </div>
           <ul>
@@ -319,7 +323,7 @@
                     <input type="checkbox" class="checkbox" bind:checked={picks[player.id].on} />
                     <span class="min-w-0">
                       <strong class="block break-words leading-tight">{player.name}</strong>
-                      <span class="text-ink-soft">Iniciativa {formatModifier(initiativeTotal(player))}, vida {player.currentHp} de {player.maxHp}</span>
+                      <span class="text-ink-soft">{m.encounter.add.playerLine(formatModifier(initiativeTotal(player)), player.currentHp, player.maxHp)}</span>
                     </span>
                   </label>
                   <input
@@ -329,43 +333,43 @@
                     max="100"
                     placeholder="—"
                     class="input w-16 shrink-0 px-1 text-center text-lg font-bold"
-                    aria-label={`Iniciativa de ${player.name}`}
+                    aria-label={m.encounter.add.initiativeOf(player.name)}
                     disabled={!picks[player.id].on}
                     bind:value={picks[player.id].value}
                   />
-                  <button type="button" class="btn-icon shrink-0" title="Tirar iniciativa" aria-label={`Tirar iniciativa de ${player.name}`} disabled={!picks[player.id].on} onclick={() => rollFor(player)}><Icon name="d20" class="text-2xl" /></button>
+                  <button type="button" class="btn-icon shrink-0" title={m.encounter.add.rollInitiative} aria-label={m.encounter.add.rollInitiativeOf(player.name)} disabled={!picks[player.id].on} onclick={() => rollFor(player)}><Icon name="d20" class="text-2xl" /></button>
                 </li>
               {/if}
             {/each}
           </ul>
-          {#if missing}<p class="border-t border-ink/20 pt-2.5 text-ink-soft" role="status">Falta la iniciativa de {missing} {missing === 1 ? 'personaje' : 'personajes'}.</p>{/if}
+          {#if missing}<p class="border-t border-ink/20 pt-2.5 text-ink-soft" role="status">{m.encounter.add.missing(missing)}</p>{/if}
         {:else}
-          <p class="py-8 text-center">{inCombat ? 'Todo el grupo ya está en el combate.' : 'Todavía no hay personajes creados en esta campaña.'}</p>
+          <p class="py-8 text-center">{inCombat ? m.encounter.add.allFighting : m.encounter.add.noCharacters}</p>
         {/if}
       </div>
     {:else}
       <div class="space-y-4" id="monster-panel" role="tabpanel">
-        <label class="field">Buscar una criatura
-          <input type="search" bind:value={searchQuery} placeholder="kobold, goblin, dragon…" class="input" oninput={handleSearch} />
-          <small>Entre las tuyas y en el catálogo, que está en inglés. También la podés cargar a mano, acá abajo.</small>
+        <label class="field">{m.encounter.add.search}
+          <input type="search" bind:value={searchQuery} placeholder={m.catalog.examples.monsters} class="input" oninput={handleSearch} />
+          <small>{m.encounter.add.searchHint}</small>
         </label>
         {#if ownCreatures.all.length && !searchQuery.trim() && !name.trim()}
           <div class="flex flex-wrap items-center gap-2">
-            <span class="text-ink-soft">Tuyas:</span>
+            <span class="text-ink-soft">{m.encounter.add.yours}</span>
             {#each ownCreatures.all.slice(0, 6) as own (own.slug)}<button type="button" class="btn max-w-full" onclick={() => selectSuggestion(own)}><span class="truncate">{own.name}</span></button>{/each}
-            {#if ownCreatures.all.length > 6}<span class="text-ink-soft">y {ownCreatures.all.length - 6} más: buscalas por nombre.</span>{/if}
+            {#if ownCreatures.all.length > 6}<span class="text-ink-soft">{m.encounter.add.moreOwn(ownCreatures.all.length - 6)}</span>{/if}
           </div>
         {/if}
         {#if lookupError}<p class="notice" role="alert">{lookupError}</p>{/if}
-        {#if loading}<p class="flex items-center gap-2" role="status"><span class="loading loading-spinner loading-sm"></span> Buscando criaturas…</p>{/if}
-        {#if noResults && !loading && !lookupError}<p>No hay criaturas con ese nombre.</p>{/if}
+        {#if loading}<p class="flex items-center gap-2" role="status"><span class="loading loading-spinner loading-sm"></span> {m.encounter.add.searching}</p>{/if}
+        {#if noResults && !loading && !lookupError}<p>{m.encounter.add.noneFound}</p>{/if}
         {#if suggestions.length > 0 && !loading}
           <ul class="max-h-64 overflow-y-auto rounded-lg border border-ink/20">
             {#each suggestions as s}
               <li class="border-b border-ink/20 last:border-0">
                 <button type="button" class="row-button flex items-center justify-between gap-3" onclick={() => selectSuggestion(s)}>
-                  <span class="min-w-0"><strong class="block">{s.name}</strong><span class="text-ink-soft">{isOwn(s.slug) ? `${CREATURE_TYPES[s.type] || s.type}, tuya` : s.type}{s.catalogSource ? `, ${s.catalogSource.name} ${s.catalogSource.edition}` : ''}</span></span>
-                  {#if s.challenge_rating}<span class="shrink-0 text-ink-soft">Desafío {s.challenge_rating}</span>{/if}
+                  <span class="min-w-0"><strong class="block">{catalogName('monsters', s.name, s.slug)}</strong><span class="text-ink-soft">{isOwn(s.slug) ? m.encounter.add.ownType(CREATURE_TYPES[s.type] || s.type) : CREATURE_TYPES[s.type] || s.type}{s.catalogSource ? `${m.rules.items.separator}${s.catalogSource.name} ${s.catalogSource.edition}` : ''}</span></span>
+                  {#if s.challenge_rating}<span class="shrink-0 text-ink-soft">{m.encounter.add.challengeOf(s.challenge_rating)}</span>{/if}
                 </button>
               </li>
             {/each}
@@ -373,41 +377,41 @@
         {/if}
 
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 border-t border-ink/20 pt-4">
-          <div class="col-span-2"><label class="field">Nombre
+          <div class="col-span-2"><label class="field">{m.encounter.add.name}
             <input type="text" bind:value={name} onblur={() => handleBlur('name')} class="input" aria-invalid={!!validationErrors.name} />
-            {#if validationErrors.name}<span class="field-error">{validationErrors.name}</span>{:else}<small>Los jugadores ven este nombre.</small>{/if}
+            {#if validationErrors.name}<span class="field-error">{validationErrors.name}</span>{:else}<small>{shownAs !== name ? m.catalog.shownAs(shownAs) : m.encounter.add.nameHint}</small>{/if}
           </label></div>
-          <label class="field">Vida máxima
+          <label class="field">{m.encounter.add.maxHp}
             <input type="number" inputmode="numeric" min="1" max="999" bind:value={maxHp} onblur={() => handleBlur('maxHp')} class="input" aria-invalid={!!validationErrors.maxHp} />
             {#if validationErrors.maxHp}<span class="field-error">{validationErrors.maxHp}</span>{/if}
           </label>
-          <label class="field">CA
+          <label class="field">{m.encounter.add.ac}
             <input type="number" inputmode="numeric" min="1" max="30" bind:value={armorClass} onblur={() => handleBlur('armorClass')} class="input" aria-invalid={!!validationErrors.armorClass} />
             {#if validationErrors.armorClass}<span class="field-error">{validationErrors.armorClass}</span>{/if}
           </label>
-          <label class="field">Cantidad<input aria-label="Cantidad de criaturas" class="input" type="number" inputmode="numeric" min="1" max="20" bind:value={count} /></label>
-          {#if following}<!-- Actúa con quien la trajo. -->{:else if rollInitiative}<label class="field">Bono de iniciativa
+          <label class="field">{m.encounter.add.count}<input aria-label={m.encounter.add.countLabel} class="input" type="number" inputmode="numeric" min="1" max="20" bind:value={count} /></label>
+          {#if following}<!-- Actúa con quien la trajo. -->{:else if rollInitiative}<label class="field">{m.encounter.add.initiativeBonus}
             <input type="number" min="-30" max="30" bind:value={initiativeBonus} class="input" aria-invalid={!validBonus} />
-            {#if !validBonus}<span class="field-error">Entre −30 y 30.</span>{/if}
-          </label>{:else}<label class="field">Iniciativa
+            {#if !validBonus}<span class="field-error">{m.encounter.add.bonusRange}</span>{/if}
+          </label>{:else}<label class="field">{m.encounter.add.initiative}
             <input type="number" min="-100" max="100" bind:value={initiative} onblur={() => handleBlur('initiative')} class="input" aria-invalid={!!validationErrors.initiative} />
             {#if validationErrors.initiative}<span class="field-error">{validationErrors.initiative}</span>{/if}
           </label>{/if}
-          <label class="field">Desafío<select class="select" bind:value={cr}><option value="">Sin dato</option>{#each CHALLENGES as value}<option {value}>{value}</option>{/each}</select></label>
-          <label class="field">Legendarias<input aria-label="Acciones legendarias por ronda" class="input" type="number" inputmode="numeric" min="0" max="10" bind:value={legendaryMax} /></label>
+          <label class="field">{m.encounter.challenge}<select class="select" bind:value={cr}><option value="">{m.encounter.noData}</option>{#each CHALLENGES as value}<option {value}>{value}</option>{/each}</select></label>
+          <label class="field">{m.encounter.add.legendary}<input aria-label={m.encounter.add.legendaryLabel} class="input" type="number" inputmode="numeric" min="0" max="10" bind:value={legendaryMax} /></label>
         </div>
         {#if name.trim() && cr && !ally}<EncounterDifficulty {levels} creatures={[...creatures, ...Array.from({ length: Math.min(20, Math.max(1, count || 1)) }, () => ({ name, cr }))]} />{/if}
         {#if summoners.length}
-          <label class="field">De qué lado pelea<select class="select" bind:value={allyId} onchange={() => (hideStats = !allyId)}><option value="">Es del DM</option>{#each summoners as entry (entry.id)}<option value={entry.id}>Invocación de {entry.name}</option>{/each}</select>
-            {#if ally}<small>{ally.name} va a poder abrir su ficha y tirar sus ataques. La vida la llevás vos.</small>{/if}
+          <label class="field">{m.encounter.add.side}<select class="select" bind:value={allyId} onchange={() => (hideStats = !allyId)}><option value="">{m.encounter.add.dmSide}</option>{#each summoners as entry (entry.id)}<option value={entry.id}>{m.encounter.add.summonOf(entry.name)}</option>{/each}</select>
+            {#if ally}<small>{m.encounter.add.summonHint(ally.name)}</small>{/if}
           </label>
         {/if}
         <div class="space-y-3">
-          {#if ally && ally.initiative !== null}<label class="flex items-center gap-2.5"><input class="checkbox" type="checkbox" bind:checked={followAlly} />Actúa justo después de {ally.name}</label>{/if}
-          {#if !selectedMonster && name.trim()}<label class="flex items-start gap-2.5"><input class="checkbox" type="checkbox" bind:checked={keep} /><span>Guardarla en tus criaturas<span class="block text-ink-soft">Para usarla de nuevo y completarle los ataques después.</span></span></label>{/if}
-          {#if !following}<label class="flex items-center gap-2.5"><input class="checkbox" type="checkbox" bind:checked={rollInitiative} />{count > 1 ? 'Tirar su iniciativa, una sola para todas' : 'Tirar su iniciativa'}</label>{/if}
-          <label class="flex items-center gap-2.5"><input class="checkbox" type="checkbox" bind:checked={hidden} />Ocultar al grupo</label>
-          <label class="flex items-start gap-2.5"><input class="checkbox" type="checkbox" bind:checked={hideStats} /><span>Reservar la vida y la CA<span class="block text-ink-soft">{hideStats ? 'Los jugadores ven solo si está herido, malherido o caído.' : 'Los jugadores van a ver los números.'}</span></span></label>
+          {#if ally && ally.initiative !== null}<label class="flex items-center gap-2.5"><input class="checkbox" type="checkbox" bind:checked={followAlly} />{m.encounter.add.follow(ally.name)}</label>{/if}
+          {#if !selectedMonster && name.trim()}<label class="flex items-start gap-2.5"><input class="checkbox" type="checkbox" bind:checked={keep} /><span>{m.encounter.add.keep}<span class="block text-ink-soft">{m.encounter.add.keepHint}</span></span></label>{/if}
+          {#if !following}<label class="flex items-center gap-2.5"><input class="checkbox" type="checkbox" bind:checked={rollInitiative} />{count > 1 ? m.encounter.add.rollTheirsGroup : m.encounter.add.rollTheirs}</label>{/if}
+          <label class="flex items-center gap-2.5"><input class="checkbox" type="checkbox" bind:checked={hidden} />{m.encounter.add.hide}</label>
+          <label class="flex items-start gap-2.5"><input class="checkbox" type="checkbox" bind:checked={hideStats} /><span>{m.encounter.hideStats}<span class="block text-ink-soft">{hideStats ? m.encounter.add.statsHidden : m.encounter.add.statsShown}</span></span></label>
         </div>
       </div>
     {/if}
@@ -415,10 +419,10 @@
 
     {#snippet footer()}
       {#if activeTab === 'monster'}
-        <button type="button" class="btn" onclick={() => handleAddMonster(true)} disabled={!isMonsterValid || saving}>Agregar y seguir</button>
-      {:else}<button type="button" class="btn" onclick={handleClose} disabled={saving}>Cancelar</button>{/if}
+        <button type="button" class="btn" onclick={() => handleAddMonster(true)} disabled={!isMonsterValid || saving}>{m.encounter.add.addMore}</button>
+      {:else}<button type="button" class="btn" onclick={handleClose} disabled={saving}>{m.common.cancel}</button>{/if}
       <button type="button" class="btn btn-primary" onclick={() => (activeTab === 'player' ? handleAddParty() : handleAddMonster())} disabled={saving || (activeTab === 'player' ? !isPlayerValid : !isMonsterValid)}>
-        {saving ? 'Agregando…' : activeTab === 'player' && chosen.length > 1 ? `Agregar a los ${chosen.length}` : 'Agregar'}
+        {saving ? m.encounter.add.adding : activeTab === 'player' && chosen.length > 1 ? m.encounter.add.addAll(chosen.length) : m.encounter.add.add}
       </button>
     {/snippet}
   </Dialog>

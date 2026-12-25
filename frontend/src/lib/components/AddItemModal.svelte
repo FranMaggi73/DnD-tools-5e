@@ -1,6 +1,11 @@
 <!-- frontend/src/lib/components/AddItemModal.svelte -->
 <script lang="ts">
   import { onDestroy, tick, untrack } from 'svelte';
+  import { m } from '$lib/i18n';
+  import { catalogLine, catalogName } from '$lib/api/catalogText';
+  import { errorText } from '$lib/i18n/errors';
+  import { compareText } from '$lib/i18n/format';
+  import { statusLabel } from '$lib/utils/catalogLabels';
   import { catalogApi, type CatalogManifest } from '$lib/api/catalog';
   import { libraryFilters, type LibraryFilters, type LibrarySearch } from '$lib/rules/library';
   import LibrarySubfilters from './LibrarySubfilters.svelte';
@@ -38,7 +43,7 @@
 
   let searchQuery = $state('');
   let suggestions = $state<Open5eItem[]>([]);
-  let selectedItem: Open5eItem | null = null;
+  let selectedItem = $state.raw<Open5eItem | null>(null);
   let loading = $state(false);
   let noResults = $state(false);
   let selectedTypeFilter = $state<string>('all');
@@ -59,7 +64,7 @@
     try {
       manifest = await catalogApi.manifest();
     } catch {
-      searchError = 'No se pudieron cargar las publicaciones. Podés reintentar con Buscar.';
+      searchError = m.inventory.add.booksFailed;
     }
   }
 
@@ -77,6 +82,9 @@
     quantity: 1,
     value: 0,
   });
+
+  /** El formulario guarda el original en inglés: si en la ficha se va a ver otro nombre, se avisa. */
+  let shownAs = $derived(selectedItem ? catalogName('items', manualForm.name, selectedItem.slug) : manualForm.name);
 
   // ✅ NUEVO: Estados de validación
   let loadError = $state('');
@@ -131,7 +139,7 @@
     } catch (cause) {
       if (generation === searchGeneration) {
         suggestions = [];
-        searchError = cause instanceof Error ? cause.message : 'No se pudo buscar. Volvé a intentar.';
+        searchError = errorText(cause, m.inventory.add.searchFailed);
       }
     } finally {
       if (generation === searchGeneration) loading = false;
@@ -183,7 +191,7 @@
     } catch (err) {
       if (generation !== searchGeneration) return;
       console.error('Error selecting item:', err);
-      loadError = 'Error al cargar el item. Por favor intenta de nuevo.';
+      loadError = m.inventory.add.loadFailed;
     } finally {
       if (generation === searchGeneration) loading = false;
     }
@@ -202,8 +210,8 @@
   function itemError(): string {
     const result = validateCompleteItem(manualItem());
     if (!result.valid) return result.error || '';
-    if (hidden && canHide && !shown.name.trim()) return 'Poné cómo lo ve el jugador.';
-    if (manualForm.quantity < 1 || manualForm.quantity > 999) return 'La cantidad debe estar entre 1 y 999.';
+    if (hidden && canHide && !shown.name.trim()) return m.inventory.errors.shownName;
+    if (manualForm.quantity < 1 || manualForm.quantity > 999) return m.inventory.add.quantityRange;
     if (manualForm.type === 'weapon') return validateWeaponForm(weaponForm);
     if (['armor', 'shield'].includes(manualForm.type)) return validateArmorForm(armorForm);
     return '';
@@ -308,72 +316,72 @@
 </script>
 
 {#if isOpen}
-  <Dialog title={manualMode ? 'Agregar objeto' : 'Buscar objeto'} tall {busy} onClose={handleClose}>
+  <Dialog title={manualMode ? m.inventory.add.title : m.inventory.add.searchTitle} tall {busy} onClose={handleClose}>
     <div bind:this={contentElement} class="space-y-4">
       {#if !manualMode}
         {#if loadError}<p class="notice" role="alert">{loadError}</p>{/if}
         <div class="flex flex-wrap gap-2">
-          <input type="search" data-autofocus bind:value={searchQuery} oninput={handleSearch} onkeydown={(event) => { if (event.key === 'Enter') { event.preventDefault(); runSearch(true); } }} aria-label="Nombre del objeto" placeholder="Nombre en inglés: longsword, rope…" class="input flex-[2] min-w-48" />
-          <select bind:value={selectedTypeFilter} onchange={() => { filters = {}; if (searchQuery.trim()) handleSearch(); }} aria-label="Filtrar por tipo" class="select flex-1 min-w-40">
-            <option value="all">Todos los tipos</option><option value="weapon">Armas</option><option value="armor">Armaduras y escudos</option><option value="consumable">Consumibles</option><option value="tool">Herramientas</option><option value="treasure">Tesoros</option><option value="other">Otros objetos</option>
+          <input type="search" data-autofocus bind:value={searchQuery} oninput={handleSearch} onkeydown={(event) => { if (event.key === 'Enter') { event.preventDefault(); runSearch(true); } }} aria-label={m.inventory.add.nameLabel} placeholder={m.inventory.add.searchPlaceholder} class="input flex-[2] min-w-48" />
+          <select bind:value={selectedTypeFilter} onchange={() => { filters = {}; if (searchQuery.trim()) handleSearch(); }} aria-label={m.inventory.add.filterType} class="select flex-1 min-w-40">
+            <option value="all">{m.inventory.add.allTypes}</option>{#each ['weapon', 'armor', 'consumable', 'tool', 'treasure', 'other'] as type}<option value={type}>{type === 'armor' ? m.inventory.add.armorAndShields : ITEM_TYPES[type].many}</option>{/each}
           </select>
         </div>
         <div>
           <details class="fold">
-            <summary>Edición y publicación</summary>
+            <summary>{m.inventory.add.edition}</summary>
             <div class="grid grid-cols-2 gap-3">
-              <label class="field">Reglas<select class="select" bind:value={edition}><option value="2024">D&D 2024</option><option value="2014">D&D 2014</option><option value="all">Todas y A5E</option></select></label>
-              <label class="field">Contenido<select class="select" bind:value={scope}><option value="all">Todo</option><option value="official">Oficial</option><option value="third-party">Terceros</option><option value="homebrew">Homebrew</option><option value="playtest">Pruebas</option></select></label>
-              <label class="field col-span-2">Publicación<select class="select" bind:value={source}><option value="">Todos los libros</option>{#each Object.values(manifest?.sourceLabels || {}).sort((a, b) => a.name.localeCompare(b.name)) as book}<option value={book.key}>{book.name}</option>{/each}</select></label>
+              <label class="field">{m.inventory.add.rules}<select class="select" bind:value={edition}><option value="2024">D&D 2024</option><option value="2014">D&D 2014</option><option value="all">{m.inventory.add.allRules}</option></select></label>
+              <label class="field">{m.inventory.add.content}<select class="select" bind:value={scope}><option value="all">{m.inventory.add.all}</option><option value="official">{statusLabel('official')}</option><option value="third-party">{statusLabel('third-party')}</option><option value="homebrew">{statusLabel('homebrew')}</option><option value="playtest">{statusLabel('playtest')}</option></select></label>
+              <label class="field col-span-2">{m.inventory.add.publication}<select class="select" bind:value={source}><option value="">{m.inventory.add.allBooks}</option>{#each Object.values(manifest?.sourceLabels || {}).sort((a, b) => compareText(a.name, b.name)) as book}<option value={book.key}>{book.name}</option>{/each}</select></label>
             </div>
           </details>
           <LibrarySubfilters kind="items" type={selectedTypeFilter === 'all' ? '' : selectedTypeFilter} bind:filters />
         </div>
         {#if searchError}<p class="notice" role="alert">{searchError}</p>{/if}
         <div bind:this={resultsElement}>
-          {#if loading && !suggestions.length}<p class="flex items-center gap-2" role="status"><span class="loading loading-spinner loading-sm"></span>Buscando objetos…</p>{/if}
-          {#if noResults && !loading}<p>No hay objetos con ese nombre. Probá con otro o cargalo a mano.</p>{/if}
+          {#if loading && !suggestions.length}<p class="flex items-center gap-2" role="status"><span class="loading loading-spinner loading-sm"></span>{m.inventory.add.searching}</p>{/if}
+          {#if noResults && !loading}<p>{m.inventory.add.noResults}</p>{/if}
           <ul>
             {#each suggestions as item}
               <li class="border-t border-ink/20">
                 <button type="button" onclick={() => selectItem(item)} class="row-button" disabled={loading}>
-                  <span class="flex justify-between gap-3"><strong class="break-words">{item.name}</strong>{#if typeof item.cost === 'string' || typeof item.cost === 'number'}<span class="shrink-0">{item.cost}</span>{/if}</span>
-                  <span class="block text-ink-soft">{[item.category && categoryLabel(item.category), item.rarity && rarityLabel(item.rarity), item.catalogSource && `${item.catalogSource.name} ${item.catalogSource.edition}`].filter(Boolean).join(', ')}</span>
-                  {#if item.desc}<span class="line-clamp-2">{open5eInventoryApi.cleanDescription(item.desc, 120)}</span>{/if}
+                  <span class="flex justify-between gap-3"><strong class="break-words">{catalogName('items', item.name, item.slug)}</strong>{#if typeof item.cost === 'string' || typeof item.cost === 'number'}<span class="shrink-0">{item.cost}</span>{/if}</span>
+                  <span class="block text-ink-soft">{[item.category && categoryLabel(item.category), item.rarity && rarityLabel(item.rarity), item.catalogSource && `${item.catalogSource.name} ${item.catalogSource.edition}`].filter(Boolean).join(m.rules.items.separator)}</span>
+                  {#if item.desc}<span class="line-clamp-2">{open5eInventoryApi.cleanDescription(catalogLine(item.slug, item.desc), 120)}</span>{/if}
                 </button>
               </li>
             {/each}
           </ul>
-          {#if suggestions.length >= 60}<p class="text-ink-soft">Se muestran los primeros 60. Afiná el nombre o los filtros.</p>{/if}
-          {#if !searched && !loading && !suggestions.length}<p class="text-ink-soft">Escribí un nombre, o elegí filtros y tocá Buscar. El catálogo está en inglés.</p>{/if}
+          {#if suggestions.length >= 60}<p class="text-ink-soft">{m.inventory.add.first60}</p>{/if}
+          {#if !searched && !loading && !suggestions.length}<p class="text-ink-soft">{m.inventory.add.start}</p>{/if}
         </div>
       {:else}
         {#if validationError || error}<p class="notice" role="alert">{validationError || error}</p>{/if}
-        <label class="field">Nombre<input type="text" data-autofocus bind:value={manualForm.name} oninput={() => (touched = true)} placeholder="Espada larga +1" class="input" /></label>
+        <label class="field">{m.inventory.add.name}<input type="text" data-autofocus bind:value={manualForm.name} oninput={() => (touched = true)} placeholder={m.inventory.add.namePlaceholder} class="input" />{#if shownAs !== manualForm.name}<small>{m.catalog.shownAs(shownAs)}</small>{/if}</label>
         <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          <label class="field col-span-2 sm:col-span-1">Tipo<select bind:value={manualForm.type} class="select">{#each Object.entries(ITEM_TYPES) as [value, type]}<option {value}>{type.one}</option>{/each}</select></label>
-          <label class="field">Cantidad<input type="number" inputmode="numeric" bind:value={manualForm.quantity} oninput={() => (touched = true)} min="1" class="input" /></label>
-          <label class="field">Valor en oro<input type="number" inputmode="decimal" bind:value={manualForm.value} oninput={() => (touched = true)} min="0" step="0.01" class="input" /></label>
+          <label class="field col-span-2 sm:col-span-1">{m.inventory.add.type}<select bind:value={manualForm.type} class="select">{#each Object.entries(ITEM_TYPES) as [value, type]}<option {value}>{type.one}</option>{/each}</select></label>
+          <label class="field">{m.inventory.add.quantity}<input type="number" inputmode="numeric" bind:value={manualForm.quantity} oninput={() => (touched = true)} min="1" class="input" /></label>
+          <label class="field">{m.inventory.add.value}<input type="number" inputmode="decimal" bind:value={manualForm.value} oninput={() => (touched = true)} min="0" step="0.01" class="input" /></label>
         </div>
         {#if manualForm.type === 'weapon'}<WeaponFields bind:form={weaponForm} disabled={busy} />{/if}
         {#if manualForm.type === 'armor' || manualForm.type === 'shield'}<ArmorFields bind:form={armorForm} disabled={busy} isShield={manualForm.type === 'shield'} />{/if}
-        <label class="field">Descripción<textarea bind:value={manualForm.description} oninput={() => (touched = true)} rows="5" class="textarea"></textarea></label>
+        <label class="field">{m.inventory.add.description}<textarea bind:value={manualForm.description} oninput={() => (touched = true)} rows="5" class="textarea"></textarea></label>
         {#if canHide}
-          <label class="flex items-start gap-2.5"><input type="checkbox" bind:checked={hidden} class="checkbox mt-0.5" /><span>Entregarlo sin identificar<span class="block text-ink-soft">Lo de arriba queda reservado hasta que lo identifiques. Mientras tanto, sus bonos mágicos no se suman.</span></span></label>
+          <label class="flex items-start gap-2.5"><input type="checkbox" bind:checked={hidden} class="checkbox mt-0.5" /><span>{m.inventory.add.hidden}<span class="block text-ink-soft">{m.inventory.add.hiddenHint}</span></span></label>
           {#if hidden}
-            <label class="field">Cómo lo ve el jugador<input type="text" class="input" maxlength="100" placeholder="Espada con runas" bind:value={shown.name} /></label>
-            <label class="field">Qué nota a simple vista<textarea rows="3" class="textarea" maxlength="1000" bind:value={shown.description}></textarea></label>
+            <label class="field">{m.inventory.add.shownName}<input type="text" class="input" maxlength="100" placeholder={m.inventory.add.shownPlaceholder} bind:value={shown.name} /></label>
+            <label class="field">{m.inventory.add.shownDescription}<textarea rows="3" class="textarea" maxlength="1000" bind:value={shown.description}></textarea></label>
           {/if}
         {/if}
       {/if}
     </div>
     {#snippet footer()}
       {#if manualMode}
-        <button type="button" onclick={resetForm} class="btn" disabled={busy}><Icon name="left" />Volver a buscar</button>
-        <button type="button" onclick={handleAddItem} class="btn btn-primary" disabled={busy || !manualForm.name.trim() || !!validationError || (manualForm.type === 'weapon' && !!validateWeaponForm(weaponForm)) || (['armor', 'shield'].includes(manualForm.type) && !!validateArmorForm(armorForm))}>{busy ? 'Agregando…' : 'Agregar al inventario'}</button>
+        <button type="button" onclick={resetForm} class="btn" disabled={busy}><Icon name="left" />{m.inventory.add.back}</button>
+        <button type="button" onclick={handleAddItem} class="btn btn-primary" disabled={busy || !manualForm.name.trim() || !!validationError || (manualForm.type === 'weapon' && !!validateWeaponForm(weaponForm)) || (['armor', 'shield'].includes(manualForm.type) && !!validateArmorForm(armorForm))}>{busy ? m.inventory.add.adding : m.inventory.add.submit}</button>
       {:else}
-        <button type="button" onclick={startManualMode} class="btn"><Icon name="edit" />Cargar a mano</button>
-        <button type="button" class="btn btn-primary" disabled={loading || busy} onclick={() => runSearch(true)}>{loading ? 'Buscando…' : 'Buscar'}</button>
+        <button type="button" onclick={startManualMode} class="btn"><Icon name="edit" />{m.inventory.add.byHand}</button>
+        <button type="button" class="btn btn-primary" disabled={loading || busy} onclick={() => runSearch(true)}>{loading ? m.inventory.add.searchingShort : m.inventory.add.search}</button>
       {/if}
     {/snippet}
   </Dialog>

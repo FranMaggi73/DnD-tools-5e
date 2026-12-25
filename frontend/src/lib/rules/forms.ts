@@ -1,7 +1,8 @@
 import { getAbilityModifier, type AbilityKey, type AbilityScores, type Character, type Monster } from '$lib/types';
+import { m } from '$lib/i18n';
 import { isIncapacitated } from './2024';
 import { classLevels, type Sheet } from './classes';
-import { matchesPool, suggestedPools } from './classResources';
+import { poolFor, suggestedPools } from './classResources';
 import type { ResourcePool } from './tablePlay';
 
 // El personaje transformado en una bestia. La ficha propia queda intacta: la forma guarda lo que la reemplaza mientras
@@ -61,7 +62,7 @@ export function wildShapeLimits(sheet: Sheet): FormLimits | null {
   if (!druid || druid.level < 2) return null;
   const { level, edition } = druid;
   const modern = edition === '2024';
-  const moon = /moon|luna/i.test(druid.subclass.name) && level >= (modern ? 3 : 2);
+  const moon = /moon|luna|\blua\b|月/i.test(druid.subclass.name) && level >= (modern ? 3 : 2);
   const table = level >= 8 ? 1 : level >= 4 ? 0.5 : 0.25;
   const challenge = !moon ? table : modern ? Math.max(1, Math.floor(level / 3)) : level >= 6 ? Math.floor(level / 3) : 1;
   return { level, edition, moon, challenge, fly: level >= 8, swim: modern || level >= 4, known: modern ? (level >= 8 ? 8 : level >= 4 ? 6 : 4) : 0 };
@@ -71,9 +72,9 @@ export const challengeText = (value: number) => ({ 0.125: '1/8', 0.25: '1/4', 0.
 /** Lo que esa bestia tiene de más para su nivel. Se avisa y no se impide: el DM puede permitirla. */
 export function beyondLimits(monster: Pick<Monster, 'challenge_rating' | 'speed'>, limits: FormLimits): string[] {
   return [
-    challengeNumber(monster.challenge_rating) > limits.challenge && `es de desafío ${monster.challenge_rating} y su máximo es ${challengeText(limits.challenge)}`,
-    !limits.fly && !!monster.speed?.fly && 'vuela, y eso recién se puede desde el nivel 8',
-    !limits.swim && !!monster.speed?.swim && 'nada, y eso recién se puede desde el nivel 4'
+    challengeNumber(monster.challenge_rating) > limits.challenge && m.rules.forms.challenge(monster.challenge_rating, challengeText(limits.challenge)),
+    !limits.fly && !!monster.speed?.fly && m.rules.forms.flies,
+    !limits.swim && !!monster.speed?.swim && m.rules.forms.swims
   ].filter((entry): entry is string => !!entry);
 }
 
@@ -97,22 +98,22 @@ export function makeForm(character: Character, monster: Monster, kind: Form['kin
 export function formOver(character: Character): string {
   const form = character.build?.form;
   if (!form) return '';
-  if (character.rules.lifeState !== 'alive') return 'quedó sin vida';
-  if (form.bound && !character.temporaryHp) return 'se terminó su vida temporal';
-  if (form.kind === 'wild' && isIncapacitated(character)) return 'quedó incapacitado';
+  if (character.rules.lifeState !== 'alive') return m.rules.forms.lifeless;
+  if (form.bound && !character.temporaryHp) return m.rules.forms.temporaryGone;
+  if (form.kind === 'wild' && isIncapacitated(character)) return m.rules.forms.incapacitated;
   return '';
 }
 /** Qué puede lanzar mientras dura la forma. */
 export function castingNote(character: Character): string {
   const limits = character.build?.form?.kind === 'wild' ? wildShapeLimits(character) : null;
-  if (limits && limits.level >= 18) return `Puede lanzar hechizos, salvo los que llevan un componente material${limits.edition === '2024' ? ' con precio o que se gasta' : ''}.`;
-  if (limits?.moon && limits.edition === '2024') return 'Solo puede lanzar los conjuros de su círculo, y mantiene la concentración.';
-  return 'No puede lanzar hechizos, pero mantiene la concentración.';
+  if (limits && limits.level >= 18) return limits.edition === '2024' ? m.rules.forms.castsMost : m.rules.forms.castsAll;
+  if (limits?.moon && limits.edition === '2024') return m.rules.forms.castsCircle;
+  return m.rules.forms.castsNone;
 }
 /** El contador de «Forma salvaje», si lo lleva en la app. */
 export function wildShapePool(character: Character, pools: ResourcePool[]): ResourcePool | undefined {
   const rule = suggestedPools(character).find((entry) => entry.key === 'druid:wildshape');
-  return rule && pools.find((pool) => matchesPool(pool, rule));
+  return rule && poolFor(rule, pools);
 }
 
 // ----- La ficha con la forma puesta -----

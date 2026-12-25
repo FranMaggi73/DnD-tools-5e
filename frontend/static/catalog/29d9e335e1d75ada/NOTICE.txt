@@ -1,0 +1,766 @@
+DnD Tools — Catálogo de reglas
+
+Fuentes de datos: Open5e (https://open5e.com) y referencias mecánicas de 5etools (https://5e.tools)
+
+MODIFICACIONES
+
+Los textos fueron modificados para DnD Tools: se normalizaron los datos y el formato, y se corrigieron errores puntuales. Los textos en español, portugués y chino fueron traducidos y adaptados del inglés; lo que todavía no tiene traducción se muestra en inglés. Cada traducción es una adaptación no oficial que sus autores y editores no revisaron ni aprobaron. Los textos abiertos proceden de Open5e. Las referencias adicionales incluyen solo identificadores y datos mecánicos; no se redistribuyen descripciones editoriales de los libros. No se incluyen ilustraciones ni se implica aprobación de los autores.
+
+The original texts were modified for DnD Tools: data and formatting were normalized and specific errors were corrected. The Spanish, Portuguese and Chinese texts were translated and adapted from English; anything not yet translated is shown in English. Every translation is an unofficial adaptation that was not reviewed or endorsed by the authors or publishers.
+
+ATRIBUCIONES
+
+Adventurer's Guide [Creative Commons Attribution 4.0 / OPEN GAME LICENSE Version 1.0a]
+This work includes material taken from the A5E System Reference Document (A5ESRD) by EN Publishing and available at A5ESRD.com, based on Level Up: Advanced 5th Edition, available at www.levelup5e.com. The A5ESRD is licensed under the Creative Commons Attribution 4.0 International License available at https://creativecommons.org/licenses/by/4.0/legalcode.
+
+Dungeon Delver’s Guide [Creative Commons Attribution 4.0 / OPEN GAME LICENSE Version 1.0a]
+This work includes material taken from the A5E System Reference Document (A5ESRD) by EN Publishing and available at A5ESRD.com, based on Level Up: Advanced 5th Edition, available at www.levelup5e.com. The A5ESRD is licensed under the Creative Commons Attribution 4.0 International License available at https://creativecommons.org/licenses/by/4.0/legalcode.
+
+Gate Pass Gazette [Creative Commons Attribution 4.0 / OPEN GAME LICENSE Version 1.0a]
+This work includes material taken from the A5E System Reference Document (A5ESRD) by EN Publishing and available at A5ESRD.com, based on Level Up: Advanced 5th Edition, available at www.levelup5e.com. The A5ESRD is licensed under the Creative Commons Attribution 4.0 International License available at https://creativecommons.org/licenses/by/4.0/legalcode.
+
+Monstrous Menagerie [Creative Commons Attribution 4.0 / OPEN GAME LICENSE Version 1.0a]
+This work includes material taken from the A5E System Reference Document (A5ESRD) by EN Publishing and available at A5ESRD.com, based on Level Up: Advanced 5th Edition, available at www.levelup5e.com. The A5ESRD is licensed under the Creative Commons Attribution 4.0 International License available at https://creativecommons.org/licenses/by/4.0/legalcode.
+
+Black Flag SRD [Creative Commons Attribution 4.0]
+This work includes material taken from the Black Flag Reference Document 1.2 (“BFRD 1.2”) by Kobold Press and available at https://koboldpress.com/Black-Flag-Roleplaying. The BFRD 1.2 is licensed under the Creative Commons Attribution 4.0 International License available at https://creativecommons.org/licenses/by/4.0/legalcode.
+
+Black Flag Roleplaying Reference Document v1.2, © Open Design LLC d/b/a Kobold Press
+
+This work includes material taken from the System Reference Document 5.1 (“SRD 5.1”) by Wizards of the Coast LLC and available at https://dnd.wizards.com/resources/systems-reference-document. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License available at https://creativecommons.org/licenses/by/4.0/legalcode.
+
+Creature Codex [OPEN GAME LICENSE Version 1.0a]
+Creature Codex — Wolfgang Baur, Dan Dillon, Richard Green, James Haeck, Chris Harris, Jeremy Hochhalter, James Introcaso, Chris Lockey, Shawn Merwin, and Jon Sawatsky. https://koboldpress.com/kpstore/product/creature-codex-for-5th-edition-dnd/
+Creature Codex. © 2018 Open Design LLC; Authors Wolfgang Baur, Dan Dillon, Richard Green, James Haeck, Chris Harris, Jeremy Hochhalter, James Introcaso, Chris Lockey, Shawn Merwin, and Jon Sawatsky.
+
+Deep Magic for 5th Edition [OPEN GAME LICENSE Version 1.0a]
+Deep Magic for 5th Edition — Dan Dillon, Chris Harris, and Jeff Lee. https://koboldpress.com/kpstore/product/deep-magic-for-5th-edition-hardcover/
+Deep Magic for 5th Edition © 2020 Open Design LLC; Authors: Dan Dillon, Chris Harris, and Jeff Lee.
+
+Deep Magic Extended [OPEN GAME LICENSE Version 1.0a]
+Deep Magic Extended — Not sure.. https://koboldpress.com/deepmagic
+© Open Design LLC
+
+Kobold Press Compilation [OPEN GAME LICENSE Version 1.0a]
+Kobold Press Compilation — Various. https://koboldpress.com/
+© Open Design LLC
+
+Open5e Originals [OPEN GAME LICENSE Version 1.0a]
+Open5e Originals — Ean Moody, Various. https://open5e.com/
+Open5e.com Copyright 2019.
+
+Spells That Don't Suck [Creative Commons Attribution 4.0]
+Includes spells from Spells That Don't Suck by Omega Ankh and somanyrobots, which is licensed CC-BY and available here: https://www.somanyrobots.com/s/Spells-That-Dont-Suck-compressed.pdf
+
+Includes spells from Kibbles' Casting Compendium 2.0 by KibblesTasty Homebrew LLC, which is licensed CC-BY and available here: https://www.kthomebrew.com/krd
+
+By KibblesTasty: Arcanist's Sword, Arctic Breath, Cold Snap, Dust Cyclone, Flickering Strikes, Form of Fire, Form of Ice, Form of Stone, Form of Water, Form of Wind, Frighten, Lightning Tendril, Manipulate Earth, Manipulate Fire, Manipulate Water, Manipulate Wind, Martial Transformation
+
+5e 2014 Rules [Creative Commons Attribution 4.0]
+This work includes material taken from the System Reference Document 5.1 (“SRD 5.1”) by Wizards of the Coast LLC and available at https://dnd.wizards.com/resources/systems-reference-document. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License available at https://creativecommons.org/licenses/by/4.0/legalcode.
+
+5e 2024 Rules [Creative Commons Attribution 4.0]
+This work includes material from the System Reference Document 5.2 (“SRD 5.2”) by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.
+
+This work includes material from the System Reference Document 5.2.1 (“SRD 5.2.1”) by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.
+
+Tal'dorei Campaign Setting [OPEN GAME LICENSE Version 1.0a]
+Tal'dorei Campaign Setting — Matthew Mercer, James Haeck. https://en.wikipedia.org/wiki/Critical_Role%3A_Tal'Dorei_Campaign_Setting
+Critical Role: Tal’Dorei Campaign Setting is ©2017 Green Ronin Publishing, LLC. All rights reserved.
+
+Tome of Beasts [OPEN GAME LICENSE Version 1.0a]
+Tome of Beasts — Chris Harris, Dan Dillon, Rodrigo Garcia Carmona, and Wolfgang Baur. https://koboldpress.com/tome-of-beasts/
+Tome of Beasts. Copyright 2016, Open Design; Authors Chris Harris, Dan Dillon, Rodrigo Garcia Carmona, and Wolfgang Baur.
+
+Tome of Beasts 1 (2023 Edition) [OPEN GAME LICENSE Version 1.0a]
+Tome of Beasts 1 (2023 Edition) — Dan Dillon, Chris Harris, Rodrigo Garcia Carmona, Wolfgang Baur. https://koboldpress.com/kpstore/product/tome-of-beasts-1-2023-edition-hardcover/
+Tome of Beasts 1 ©2023 Open Design LLC; Authors: Daniel Kahn, Jeff Lee, and Mike Welham.
+
+Tome of Beasts 2 [OPEN GAME LICENSE Version 1.0a]
+Tome of Beasts 2 — Wolfgang Baur, Celeste Conowitch, Darrin Drader, James Introcaso, Philip Larwood, Jeff Lee, Kelly Pawlik, Brian Suskind, Mike Welham. https://koboldpress.com/tome-of-beasts-2/
+Tome of Beasts 2. Copyright 2020 Open Design LLC; Authors Wolfgang Baur, Celeste Conowitch, Darrin Drader, James Introcaso, Philip Larwood, Jeff Lee, Kelly Pawlik, Brian Suskind, Mike Welham.
+
+Tome of Beasts 3 [OPEN GAME LICENSE Version 1.0a]
+Tome of Beasts 3 — Wolfgang Baur, Celeste Conowitch, Darrin Drader, James Introcaso, Philip Larwood, Jeff Lee, Kelly Pawlik, Brian Suskind, Mike Welham. https://koboldpress.com/tome-of-beasts-3/
+Tome of Beasts 3 © 2022 Open Design LLC; Authors: Eytan Bernstein, Celeste Conowitch, Benjamin L. Eastman, Robert Fairbanks, Scott Gable, Basheer Ghouse, Richard Green, Jeremy Hochhalter, Jeff Lee, Christopher Lockey, Sarah Madsen, Ben McFarland, Jonathan Miley, Kelly Pawlik, Sebastian Rombach, Chelsea Steverson, Brian Suskind, Mike Welham.
+
+Tome of Heroes [OPEN GAME LICENSE Version 1.0a]
+Tome of Heroes — Kelly Pawlik, Ben Mcfarland, and Briand Suskind. https://koboldpress.com/kpstore/product/tome-of-heroes-for-5th-edition/
+Tome of Heroes © 2022 Open Design LLC; Authors: Celeste Conowitch, Jeff Lee, Sarah Madsen, Ben McFarland, Kelly Pawlik, Brian Suskind.
+
+Vault of Magic [OPEN GAME LICENSE Version 1.0a]
+Vault of Magic — Phillip Larwood, Jeff Lee, and Christopher Lockey. https://koboldpress.com/kpstore/product/vault-of-magic-for-5th-edition/
+Vault of Magic. Copyright 2021 Open Design LLC; Authors Phillip Larwood, Jeff Lee, and Christopher Lockey.
+
+Warlock Zine [OPEN GAME LICENSE Version 1.0a]
+Warlock Zine — Woflgang Baur, others.. https://koboldpress.com/kpstore/product-category/all-products/warlock-5th-edition-dnd/
+© Open Design LLC
+
+PUBLICACIONES SIN LICENCIA ABIERTA
+
+Se incluyen identificadores y datos mecánicos normalizados. Los textos, ilustraciones y demás contenido editorial de la publicación no se distribuyen en este catálogo. Los derechos de la publicación pertenecen a sus titulares.
+Tasha's Cauldron of Everything; Eberron: Forge of the Artificer; Player's Handbook (2014); Player's Handbook (2024); UATheMysticClass; Dungeon Master's Guide (2014); Mordenkainen Presents: Monsters of the Multiverse; Volo's Guide to Monsters; Astral Adventurer's Guide; Lorwyn: First Light; Eberron: Rising from the Last War; Guildmasters' Guide to Ravnica; Mythic Odysseys of Theros; Ravenloft: The Horrors Within; Van Richten's Guide to Ravenloft; Fizban's Treasury of Dragons; Mordenkainen's Tome of Foes; Strixhaven: A Curriculum of Chaos; Acquisitions Incorporated; Sword Coast Adventurer's Guide; Xanathar's Guide to Everything; Bigby Presents: Glory of the Giants; Forgotten Realms: Heroes of Faerûn; Arcana Unleashed; Astarion's Book of Hungers; Project_Lamordia; Sigil and the Outlands; The Book of Many Things.
+
+OPEN GAME CONTENT Y PRODUCT IDENTITY
+
+Open Game Content: los nombres, las descripciones, las estadísticas y las reglas de las fichas de estas publicaciones se distribuyen bajo la Open Game License 1.0a, en la medida en que cada editor los declaró abiertos: Adventurer's Guide; Dungeon Delver’s Guide; Gate Pass Gazette; Monstrous Menagerie; Creature Codex; Deep Magic for 5th Edition; Deep Magic Extended; Kobold Press Compilation; Open5e Originals; Tal'dorei Campaign Setting; Tome of Beasts; Tome of Beasts 1 (2023 Edition); Tome of Beasts 2; Tome of Beasts 3; Tome of Heroes; Vault of Magic; Warlock Zine. Cada ficha indica de qué publicación sale. Las traducciones de ese contenido también son Open Game Content.
+
+Product Identity: no es Open Game Content, y no se ofrece bajo la OGL, todo lo que cada editor reserva como Product Identity, incluidos los nombres de sus productos, marcas, personajes, lugares e historias. Los títulos de las publicaciones se usan solo para indicar la procedencia. Tampoco son Open Game Content el código y la interfaz de DnD Tools ni las fichas de las demás publicaciones.
+
+Declaración de Creature Codex (https://d1vzi28wh99zvq.cloudfront.net/pdf_previews/252157-sample.pdf):
+Product Identity: The following items are hereby identified as Product Identity, as defined in the Open Game License version 1.0a, Section 1(e), and are not Open Content: All trademarks, registered trademarks, proper names (characters, place names, new deities, etc.), dialogue, plots, story elements, locations, characters, artwork, graphics, sidebars, and trade dress. (Elements that have previously been designated as Open Game Content are not included in this declaration.)
+Open Game Content: The Open content in this book includes the monster names, descriptions, monster statistics, and monster abilities. No other portion of this work may be reproduced in any form without permission.
+
+Declaración de Deep Magic Extended (https://github.com/open5e/open5e-api/pull/178):
+Product Identity: The following items are hereby identified as Product Identity, as defined in the Open Game License version 1.0a, Section 1(e), and are not Open Content: All trademarks, registered trademarks, proper names (characters, place names, new deities, etc.), dialogue, plots, story elements, locations, characters, artwork, sidebars, and trade dress. (Elements that have previously been designated as Open Game Content are not included in this declaration.)
+Open Game Content: All content other than Product Identity and items provided by wikidot.com is Open content.
+
+Declaración de Kobold Press Compilation (https://github.com/open5e/open5e-api/pull/178):
+Product Identity: The following items are hereby identified as Product Identity, as defined in the Open Game License version 1.0a, Section 1(e), and are not Open Content: All trademarks, registered trademarks, proper names (characters, place names, new deities, etc.), dialogue, plots, story elements, locations, characters, artwork, sidebars, and trade dress. (Elements that have previously been designated as Open Game Content are not included in this declaration.)
+Open Game Content: All content other than Product Identity and items provided by wikidot.com is Open content.
+
+Declaración de Tome of Beasts 1 (2023 Edition) (https://d1vzi28wh99zvq.cloudfront.net/pdf_previews/190499-sample.pdf):
+Product Identity: The following items are hereby identified as Product Identity, as defined in the Open Game License version 1.0a, Section 1(e), and are not Open Content: All trademarks, registered trademarks, proper names (characters, place names, new deities, etc.), dialogue, plots, story elements, locations, characters, artwork, sidebars, and trade dress. (Elements that have previously been designated as Open Game Content are not included in this declaration.)
+Open Game Content: The Open Content includes the monster names, descriptions, statistics, and abilities. All other material is Product Identity, especially place names, character names, locations, story elements, background, sidebars, and fiction, and all text related to Archdevils, Demon Lords, Fey Ladies, and Fey Lords. No other portion of this work may be reproduced in any form without permission.
+
+Declaración de Tome of Beasts 2 (https://d1vzi28wh99zvq.cloudfront.net/pdf_previews/334518-sample.pdf):
+Product Identity: The following items are hereby identified as Product Identity, as defined in the Open Game License version 1.0a, Section 1(e), and are not Open Content: All trademarks, registered trademarks, proper names (characters, place names, new deities, etc.), dialogue, plots, story elements, locations, characters, artwork, graphics, sidebars, and trade dress. (Elements that have previously been designated as Open Game Content are not included in this declaration.)
+Open Game Content: The Open content in this book includes the monster names, descriptions, monster statistics, and monster abilities. No other portion of this work may be reproduced in any form without permission.
+
+Declaración de Tome of Beasts 3 (https://d1vzi28wh99zvq.cloudfront.net/pdf_previews/416964-sample.pdf):
+Product Identity: The following items are hereby identified as Product Identity, as defined in the Open Game License version 1.0a, Section 1(e), and are not Open Content: All trademarks, registered trademarks, proper names (characters, place names, new deities, etc.), dialogue, plots, story elements, locations, characters, artwork, sidebars, and trade dress. (Elements that have previously been designated as Open Game Content are not included in this declaration.)
+Open Game Content: The Open Content includes the monster names, descriptions, monster statistics, and monster abilities. All other material is Product Identity, especially place names, character names, locations, story elements, background, sidebars, and fiction, and all text related to Animal Lords, Archangels, Archdevils, Demon Lords, Fey Ladies, Fey Lords, and Fiend Lords. No other portion of this work may be reproduced in any form without permission.
+
+Declaración de Tome of Heroes (https://d1vzi28wh99zvq.cloudfront.net/pdf_previews/402102-sample.pdf):
+Product Identity: The following items are hereby identified as Product Identity, as defined in the Open Game License version 1.0a, Section 1(e), and are not Open Content: All trademarks, registered trademarks, proper names (characters, place names, new deities, etc.), dialogue, plots, story elements, locations, characters, artwork, sidebars, and trade dress. (Elements that have previously been designated as Open Game Content are not included in this declaration.)
+Open Game Content: The Open Content includes the races, subclasses, feats, items, spells, and magic items in each chapter (excluding all place names and specific character references, such as gods and NPCs). All other material is Product Identity, especially place names, character names, locations, story elements, background, fiction, and all text related to Draconic Rune Casting, Hedge Magic, the Black Powder Domain, Black Powder Sorcery, Buccaneer, Gunslinger, and School of Black Powder subclasses, the gunpowder rules and weapon property, gunpowder and bomb items, and weapons with the gunpowder property. No other portion of this work may be reproduced in any form without permission.
+
+Declaración de Vault of Magic (https://d1vzi28wh99zvq.cloudfront.net/pdf_previews/378204-sample.pdf):
+Product Identity: The following items are hereby identified as Product Identity, as defined in the Open Game License version 1.0a, Section 1(e), and are not Open Content: All trademarks, registered trademarks, proper names (characters, place names, new deities, etc.), dialogue, plots, story elements, locations, characters, artwork, sidebars, and trade dress. (Elements that have previously been designated as Open Game Content are not included in this declaration.)
+Open Game Content: The Open Content includes the magic items in each chapter (excluding all place names and specific character references, such as gods and NPCs), except for the Specialty Consumable items within the Potions and Scrolls chapter and all items in the Fabled Magic Items chapter. All other material is Product Identity, especially place names, character names, locations, story elements, background, and fiction. Lugax and Kennich are copyright Luke Gygax 2021 and used with permission. No other portion of this work may be reproduced in any form without permission.
+
+Declaración de Warlock Zine (https://github.com/open5e/open5e-api/pull/178):
+Product Identity: The following items are hereby identified as Product Identity, as defined in the Open Game License version 1.0a, Section 1(e), and are not Open Content: All trademarks, registered trademarks, proper names (characters, place names, new deities, etc.), dialogue, plots, story elements, locations, characters, artwork, sidebars, and trade dress. (Elements that have previously been designated as Open Game Content are not included in this declaration.)
+Open Game Content: All content other than Product Identity and items provided by wikidot.com is Open content.
+
+LICENCIAS COMPLETAS
+
+Creative Commons Attribution 4.0
+By exercising the Licensed Rights (defined below), You accept and agree to be bound by the terms and conditions of this Creative Commons Attribution 4.0 International Public License ("Public License"). To the extent this Public License may be interpreted as a contract, You are granted the Licensed Rights in consideration of Your acceptance of these terms and conditions, and the Licensor grants You such rights in consideration of benefits the Licensor receives from making the Licensed Material available under these terms and conditions.
+
+### Section 1 – Definitions.
+
+a. __Adapted Material__ means material subject to Copyright and Similar Rights that is derived from or based upon the Licensed Material and in which the Licensed Material is translated, altered, arranged, transformed, or otherwise modified in a manner requiring permission under the Copyright and Similar Rights held by the Licensor. For purposes of this Public License, where the Licensed Material is a musical work, performance, or sound recording, Adapted Material is always produced where the Licensed Material is synched in timed relation with a moving image.
+
+b. __Adapter's License__ means the license You apply to Your Copyright and Similar Rights in Your contributions to Adapted Material in accordance with the terms and conditions of this Public License.
+
+c. __Copyright and Similar Rights__ means copyright and/or similar rights closely related to copyright including, without limitation, performance, broadcast, sound recording, and Sui Generis Database Rights, without regard to how the rights are labeled or categorized. For purposes of this Public License, the rights specified in Section 2(b)(1)-(2) are not Copyright and Similar Rights.
+
+d. __Effective Technological Measures__ means those measures that, in the absence of proper authority, may not be circumvented under laws fulfilling obligations under Article 11 of the WIPO Copyright Treaty adopted on December 20, 1996, and/or similar international agreements.
+
+e. __Exceptions and Limitations__ means fair use, fair dealing, and/or any other exception or limitation to Copyright and Similar Rights that applies to Your use of the Licensed Material.
+
+f. __Licensed Material__ means the artistic or literary work, database, or other material to which the Licensor applied this Public License.
+
+g. __Licensed Rights__ means the rights granted to You subject to the terms and conditions of this Public License, which are limited to all Copyright and Similar Rights that apply to Your use of the Licensed Material and that the Licensor has authority to license.
+
+h. __Licensor__ means the individual(s) or entity(ies) granting rights under this Public License.
+
+i. __Share__ means to provide material to the public by any means or process that requires permission under the Licensed Rights, such as reproduction, public display, public performance, distribution, dissemination, communication, or importation, and to make material available to the public including in ways that members of the public may access the material from a place and at a time individually chosen by them.
+
+j. __Sui Generis Database Rights__ means rights other than copyright resulting from Directive 96/9/EC of the European Parliament and of the Council of 11 March 1996 on the legal protection of databases, as amended and/or succeeded, as well as other essentially equivalent rights anywhere in the world.
+
+k. __You__ means the individual or entity exercising the Licensed Rights under this Public License. __Your__ has a corresponding meaning.
+
+### Section 2 – Scope.
+
+a. ___License grant.___
+
+   1. Subject to the terms and conditions of this Public License, the Licensor hereby grants You a worldwide, royalty-free, non-sublicensable, non-exclusive, irrevocable license to exercise the Licensed Rights in the Licensed Material to:
+
+       A. reproduce and Share the Licensed Material, in whole or in part; and
+
+       B. produce, reproduce, and Share Adapted Material.
+
+   2. __Exceptions and Limitations.__ For the avoidance of doubt, where Exceptions and Limitations apply to Your use, this Public License does not apply, and You do not need to comply with its terms and conditions.
+
+   3. __Term.__ The term of this Public License is specified in Section 6(a).
+
+   4. __Media and formats; technical modifications allowed.__ The Licensor authorizes You to exercise the Licensed Rights in all media and formats whether now known or hereafter created, and to make technical modifications necessary to do so. The Licensor waives and/or agrees not to assert any right or authority to forbid You from making technical modifications necessary to exercise the Licensed Rights, including technical modifications necessary to circumvent Effective Technological Measures. For purposes of this Public License, simply making modifications authorized by this Section 2(a)(4) never produces Adapted Material.
+
+   5. __Downstream recipients.__
+
+       A. __Offer from the Licensor – Licensed Material.__ Every recipient of the Licensed Material automatically receives an offer from the Licensor to exercise the Licensed Rights under the terms and conditions of this Public License.
+
+       B. __No downstream restrictions.__ You may not offer or impose any additional or different terms or conditions on, or apply any Effective Technological Measures to, the Licensed Material if doing so restricts exercise of the Licensed Rights by any recipient of the Licensed Material.
+
+   6. __No endorsement.__ Nothing in this Public License constitutes or may be construed as permission to assert or imply that You are, or that Your use of the Licensed Material is, connected with, or sponsored, endorsed, or granted official status by, the Licensor or others designated to receive attribution as provided in Section 3(a)(1)(A)(i).
+
+b. ___Other rights.___
+
+   1. Moral rights, such as the right of integrity, are not licensed under this Public License, nor are publicity, privacy, and/or other similar personality rights; however, to the extent possible, the Licensor waives and/or agrees not to assert any such rights held by the Licensor to the limited extent necessary to allow You to exercise the Licensed Rights, but not otherwise.
+
+   2. Patent and trademark rights are not licensed under this Public License.
+
+   3. To the extent possible, the Licensor waives any right to collect royalties from You for the exercise of the Licensed Rights, whether directly or through a collecting society under any voluntary or waivable statutory or compulsory licensing scheme. In all other cases the Licensor expressly reserves any right to collect such royalties.
+
+### Section 3 – License Conditions.
+
+Your exercise of the Licensed Rights is expressly made subject to the following conditions.
+
+a. ___Attribution.___
+
+   1. If You Share the Licensed Material (including in modified form), You must:
+
+       A. retain the following if it is supplied by the Licensor with the Licensed Material:
+
+  - i. identification of the creator(s) of the Licensed Material and any others designated to receive attribution, in any reasonable manner requested by the Licensor (including by pseudonym if designated);
+
+  - ii. a copyright notice;
+
+  - iii. a notice that refers to this Public License;
+
+  - iv. a notice that refers to the disclaimer of warranties;
+
+  - v. a URI or hyperlink to the Licensed Material to the extent reasonably practicable;
+
+ B. indicate if You modified the Licensed Material and retain an indication of any previous modifications; and
+
+ C. indicate the Licensed Material is licensed under this Public License, and include the text of, or the URI or hyperlink to, this Public License.
+
+ 2. You may satisfy the conditions in Section 3(a)(1) in any reasonable manner based on the medium, means, and context in which You Share the Licensed Material. For example, it may be reasonable to satisfy the conditions by providing a URI or hyperlink to a resource that includes the required information.
+
+   3. If requested by the Licensor, You must remove any of the information required by Section 3(a)(1)(A) to the extent reasonably practicable.
+
+   4. If You Share Adapted Material You produce, the Adapter's License You apply must not prevent recipients of the Adapted Material from complying with this Public License.
+
+### Section 4 – Sui Generis Database Rights.
+
+Where the Licensed Rights include Sui Generis Database Rights that apply to Your use of the Licensed Material:
+
+a. for the avoidance of doubt, Section 2(a)(1) grants You the right to extract, reuse, reproduce, and Share all or a substantial portion of the contents of the database;
+
+b. if You include all or a substantial portion of the database contents in a database in which You have Sui Generis Database Rights, then the database in which You have Sui Generis Database Rights (but not its individual contents) is Adapted Material; and
+
+c. You must comply with the conditions in Section 3(a) if You Share all or a substantial portion of the contents of the database.
+
+For the avoidance of doubt, this Section 4 supplements and does not replace Your obligations under this Public License where the Licensed Rights include other Copyright and Similar Rights.
+
+### Section 5 – Disclaimer of Warranties and Limitation of Liability.
+
+a. __Unless otherwise separately undertaken by the Licensor, to the extent possible, the Licensor offers the Licensed Material as-is and as-available, and makes no representations or warranties of any kind concerning the Licensed Material, whether express, implied, statutory, or other. This includes, without limitation, warranties of title, merchantability, fitness for a particular purpose, non-infringement, absence of latent or other defects, accuracy, or the presence or absence of errors, whether or not known or discoverable. Where disclaimers of warranties are not allowed in full or in part, this disclaimer may not apply to You.__
+
+b. __To the extent possible, in no event will the Licensor be liable to You on any legal theory (including, without limitation, negligence) or otherwise for any direct, special, indirect, incidental, consequential, punitive, exemplary, or other losses, costs, expenses, or damages arising out of this Public License or use of the Licensed Material, even if the Licensor has been advised of the possibility of such losses, costs, expenses, or damages. Where a limitation of liability is not allowed in full or in part, this limitation may not apply to You.__
+
+c. The disclaimer of warranties and limitation of liability provided above shall be interpreted in a manner that, to the extent possible, most closely approximates an absolute disclaimer and waiver of all liability.
+
+### Section 6 – Term and Termination.
+
+a. This Public License applies for the term of the Copyright and Similar Rights licensed here. However, if You fail to comply with this Public License, then Your rights under this Public License terminate automatically.
+
+b. Where Your right to use the Licensed Material has terminated under Section 6(a), it reinstates:
+
+   1. automatically as of the date the violation is cured, provided it is cured within 30 days of Your discovery of the violation; or
+
+   2. upon express reinstatement by the Licensor.
+
+   For the avoidance of doubt, this Section 6(b) does not affect any right the Licensor may have to seek remedies for Your violations of this Public License.
+
+c. For the avoidance of doubt, the Licensor may also offer the Licensed Material under separate terms or conditions or stop distributing the Licensed Material at any time; however, doing so will not terminate this Public License.
+
+d. Sections 1, 5, 6, 7, and 8 survive termination of this Public License.
+
+### Section 7 – Other Terms and Conditions.
+
+a. The Licensor shall not be bound by any additional or different terms or conditions communicated by You unless expressly agreed.
+
+b. Any arrangements, understandings, or agreements regarding the Licensed Material not stated herein are separate from and independent of the terms and conditions of this Public License.
+
+### Section 8 – Interpretation.
+
+a. For the avoidance of doubt, this Public License does not, and shall not be interpreted to, reduce, limit, restrict, or impose conditions on any use of the Licensed Material that could lawfully be made without permission under this Public License.
+
+b. To the extent possible, if any provision of this Public License is deemed unenforceable, it shall be automatically reformed to the minimum extent necessary to make it enforceable. If the provision cannot be reformed, it shall be severed from this Public License without affecting the enforceability of the remaining terms and conditions.
+
+c. No term or condition of this Public License will be waived and no failure to comply consented to unless expressly agreed to by the Licensor.
+
+d. Nothing in this Public License constitutes or may be interpreted as a limitation upon, or waiver of, any privileges and immunities that apply to the Licensor or You, including from the legal processes of any jurisdiction or authority.
+
+> Creative Commons is not a party to its public licenses. Notwithstanding, Creative Commons may elect to apply one of its public licenses to material it publishes and in those instances will be considered the “Licensor.” Except for the limited purpose of indicating that material is shared under a Creative Commons public license or as otherwise permitted by the Creative Commons policies published at [creativecommons.org/policies](http://creativecommons.org/policies), Creative Commons does not authorize the use of the trademark “Creative Commons” or any other trademark or logo of Creative Commons without its prior written consent including, without limitation, in connection with any unauthorized modifications to any of its public licenses or any other arrangements, understandings, or agreements concerning use of licensed material. For the avoidance of doubt, this paragraph does not form part of the public licenses.
+>
+> Creative Commons may be contacted at creativecommons.org
+
+Creative Commons 0
+CC0 enables scientists, educators, artists and other creators and owners of copyright- or database-protected content to waive those interests in their works and thereby place them as completely as possible in the public domain, so that others may freely build upon, enhance and reuse the works for any purposes without restriction under copyright or database law.
+
+https://creativecommons.org/public-domain/cc0/
+
+OPEN GAME LICENSE Version 1.0a
+The following text is the property of Wizards of the Coast, Inc. and is Copyright 2000 Wizards of the Coast, Inc ("Wizards"). All Rights Reserved.
+1. Definitions: (a)"Contributors" means the copyright and/or trademark owners who have contributed Open Game Content; (b)"Derivative Material" means copyrighted material including derivative works and translations (including into other computer languages), potation, modification, correction, addition, extension, upgrade, improvement, compilation, abridgment or other form in which an existing work may be recast, transformed or adapted; (c) "Distribute" means to reproduce, license, rent, lease, sell, broadcast, publicly display, transmit or otherwise distribute; (d)"Open Game Content" means the game mechanic and includes the methods, procedures, processes and routines to the extent such content does not embody the Product Identity and is an enhancement over the prior art and any additional content clearly identified as Open Game Content by the Contributor, and means any work covered by this License, including translations and derivative works under copyright law, but specifically excludes Product Identity. (e) "Product Identity" means product and product line names, logos and identifying marks including trade dress; artifacts; creatures characters; stories, storylines, plots, thematic elements, dialogue, incidents, language, artwork, symbols, designs, depictions, likenesses, formats, poses, concepts, themes and graphic, photographic and other visual or audio representations; names and descriptions of characters, spells, enchantments, personalities, teams, personas, likenesses and special abilities; places, locations, environments, creatures, equipment, magical or supernatural abilities or effects, logos, symbols, or graphic designs; and any other trademark or registered trademark clearly identified as Product identity by the owner of the Product Identity, and which specifically excludes the Open Game Content; (f) "Trademark" means the logos, names, mark, sign, motto, designs that are used by a Contributor to identify itself or its products or the associated products contributed to the Open Game License by the Contributor (g) "Use", "Used" or "Using" means to use, Distribute, copy, edit, format, modify, translate and otherwise create Derivative Material of Open Game Content. (h) "You" or "Your" means the licensee in terms of this agreement.
+2. The License: This License applies to any Open Game Content that contains a notice indicating that the Open Game Content may only be Used under and in terms of this License. You must affix such a notice to any Open Game Content that you Use. No terms may be added to or subtracted from this License except as described by the License itself. No other terms or conditions may be applied to any Open Game Content distributed using this License.
+3. Offer and Acceptance: By Using the Open Game Content You indicate Your acceptance of the terms of this License.
+4. Grant and Consideration: In consideration for agreeing to use this License, the Contributors grant You a perpetual, worldwide, royalty-free, non-exclusive license with the exact terms of this License to Use, the Open Game Content.
+5.Representation of Authority to Contribute: If You are contributing original material as Open Game Content, You represent that Your Contributions are Your original creation and/or You have sufficient rights to grant the rights conveyed by this License.
+6.Notice of License Copyright: You must update the COPYRIGHT NOTICE portion of this License to include the exact text of the COPYRIGHT NOTICE of any Open Game Content You are copying, modifying or distributing, and You must add the title, the copyright date, and the copyright holder's name to the COPYRIGHT NOTICE of any original Open Game Content you Distribute.
+7. Use of Product Identity: You agree not to Use any Product Identity, including as an indication as to compatibility, except as expressly licensed in another, independent Agreement with the owner of each element of that Product Identity. You agree not to indicate compatibility or co-adaptability with any Trademark or Registered Trademark in conjunction with a work containing Open Game Content except as expressly licensed in another, independent Agreement with the owner of such Trademark or Registered Trademark. The use of any Product Identity in Open Game Content does not constitute a challenge to the ownership of that Product Identity. The owner of any Product Identity used in Open Game Content shall retain all rights, title and interest in and to that Product Identity.
+8. Identification: If you distribute Open Game Content You must clearly indicate which portions of the work that you are distributing are Open Game Content.
+9. Updating the License: Wizards or its designated Agents may publish updated versions of this License. You may use any authorized version of this License to copy, modify and distribute any Open Game Content originally distributed under any version of this License.
+10. Copy of this License: You MUST include a copy of this License with every copy of the Open Game Content You Distribute.
+11. Use of Contributor Credits: You may not market or advertise the Open Game Content using the name of any Contributor unless You have written permission from the Contributor to do so.
+12. Inability to Comply: If it is impossible for You to comply with any of the terms of this License with respect to some or all of the Open Game Content due to statute, judicial order, or governmental regulation then You may not Use any Open Game Material so affected.
+13. Termination: This License will terminate automatically if You fail to comply with all terms herein and fail to cure such breach within 30 days of becoming aware of the breach. All sublicenses shall survive the termination of this License.
+14. Reformation: If any provision of this License is held to be unenforceable, such provision shall be reformed only to the extent necessary to make it enforceable.
+15. COPYRIGHT NOTICE
+
+Open Game License v 1.0a Copyright 2000, Wizards of the Coast, Inc.
+
+System Reference Document Copyright 2000-2003, Wizards of the Coast, Inc.; Authors Jonathan Tweet, Monte Cook, Skip Williams, Rich Baker, Andy Collins, David Noonan, Rich Redman, Bruce R. Cordell, John D. Rateliff, Thomas Reid, James Wyatt, based on original material by E. Gary Gygax and Dave Arneson.
+
+System Reference Document 5.1 Copyright 2016, Wizards of the Coast, Inc.; Authors Mike Mearls, Jeremy Crawford, Chris Perkins, Rodney Thompson, Peter Lee, James Wyatt, Robert J. Schwalb, Bruce R. Cordell, Chris Sims, and Steve Townshend, based on original material by E. Gary Gygax and Dave Arneson.
+
+Creature Codex. © 2018 Open Design LLC; Authors Wolfgang Baur, Dan Dillon, Richard Green, James Haeck, Chris Harris, Jeremy Hochhalter, James Introcaso, Chris Lockey, Shawn Merwin, and Jon Sawatsky.
+
+Deep Magic for 5th Edition © 2020 Open Design LLC; Authors: Dan Dillon, Chris Harris, and Jeff Lee.
+
+Tome of Beasts. Copyright 2016, Open Design; Authors Chris Harris, Dan Dillon, Rodrigo Garcia Carmona, and Wolfgang Baur.
+
+Tome of Beasts 1 ©2023 Open Design LLC; Authors: Daniel Kahn, Jeff Lee, and Mike Welham.
+
+Tome of Beasts 2. Copyright 2020 Open Design LLC; Authors Wolfgang Baur, Celeste Conowitch, Darrin Drader, James Introcaso, Philip Larwood, Jeff Lee, Kelly Pawlik, Brian Suskind, Mike Welham.
+
+Tome of Beasts 3 © 2022 Open Design LLC; Authors: Eytan Bernstein, Celeste Conowitch, Benjamin L. Eastman, Robert Fairbanks, Scott Gable, Basheer Ghouse, Richard Green, Jeremy Hochhalter, Jeff Lee, Christopher Lockey, Sarah Madsen, Ben McFarland, Jonathan Miley, Kelly Pawlik, Sebastian Rombach, Chelsea Steverson, Brian Suskind, Mike Welham.
+
+Tome of Heroes © 2022 Open Design LLC; Authors: Celeste Conowitch, Jeff Lee, Sarah Madsen, Ben McFarland, Kelly Pawlik, Brian Suskind.
+
+Vault of Magic. Copyright 2021 Open Design LLC; Authors Phillip Larwood, Jeff Lee, and Christopher Lockey.
+
+Critical Role: Tal’Dorei Campaign Setting is ©2017 Green Ronin Publishing, LLC. All rights reserved.
+
+Open5e.com Copyright 2019.
+
+A5E System Reference Document (A5ESRD). Copyright 2023, EN Publishing (www.a5esrd.com). Based on Level Up: Advanced 5th Edition (www.levelup5e.com).
+
+Open Game License v 1.0 Copyright 2000, Wizards of the Coast, Inc.
+
+Level Up: Advanced 5th Edition Adventurer's Guide. Copyright 2021, EN Publishing. www.levelup5e.com
+
+Level Up: Advanced 5th Edition Trials & Treasures. Copyright 2021, EN Publishing. www.levelup5e.com
+
+Level Up: Advanced 5th Edition Monstrous Menagerie. Copyright 2021, EN Publishing. www.levelup5e.com
+
+Level Up System Reference Documents (LUSRDs). Copyright 2021, EN Publishing. www.levelup5e.com
+
+A5E.tools. Copyright 2022, EN Publishing. www.a5e.tools
+
+System Reference Document. Copyright 2000, Wizards of the Coast, Inc.; Authors Jonathan Tweet, Monte Cook, Skip Williams, based on material by E. Gary Gygax and Dave Arneson.
+
+System Reference Document 5.0 Copyright 2016, Wizards of the Coast, Inc.; Authors Mike Mearls, Jeremy Crawford, Chris Perkins, Rodney Thompson, Peter Lee, James Wyatt, Robert J. Schwalb, Bruce R. Cordell, Chris Sims, and Steve Townshend, based on original material by E. Gary Gygax and Dave Arneson.
+
+Pathfinder Roleplaying Game Reference Document. © 2011, Paizo Publishing, LLC; Author: Paizo Publishing, LLC.
+
+Pathfinder Roleplaying Game Core Rulebook. © 2009, Paizo Publishing, LLC; Author: Jason Bulmahn, based on material by Jonathan Tweet, Monte Cook, and Skip Williams.
+
+Pathfinder Roleplaying Game Bestiary. © 2009, Paizo Publishing, LLC; Author: Jason Bulmahn, based on material by Jonathan Tweet, Monte Cook, and Skip Williams.
+
+Tome of Horrors. © 2002, Necromancer Games, Inc.; Authors: Scott Greene, with Clark Peterson, Erica Balsley, Kevin Baase, Casey Christofferson, Lance Hawvermale, Travis Hawvermale, Patrick Lawinger, and Bill Webb; Based on original content from TSR.
+
+12 Perilous Towers © 2018 Open Design LLC; Authors: Jeff Lee.
+
+A Drinking Problem ©2020 Open Design LLC. Author Jonathan Miley.
+
+A Leeward Shore Author: Mike Welham. © 2018 Open Design LLC.
+
+A Night at the Seven Steeds. Author: Jon Sawatsky. © 2018 Open Design.
+
+Advanced Bestiary, Copyright 2004, Green Ronin Publishing, LLC; Author Matthew Sernett.
+
+Advanced Races: Aasimar. © 2014 Open Design; Author: Adam Roy.KoboldPress.com
+
+Advanced Races: Centaurs. © 2014 Open Design; Author: Karen McDonald. KoboldPress.com
+
+Advanced Races: Dragonkin © 2013 Open Design; Authors: Amanda Hamon Kunz.
+
+Advanced Races: Gearforged. © 2013 Open Design; Authors: Thomas Benton.
+
+Advanced Races: Gnolls. © 2015 Open Design; Authors: Ben McFarland and Brian Suskind.
+
+Advanced Races: Kobolds © 2013 Open Design; Authors: Nicholas Milasich, Matt Blackie.
+
+Advanced Races: Lizardfolk. © 2015 Open Design; Authors: Steven T.Helt, Stephen Rowe, and Dan Dillon.
+
+Advanced Races: Ravenfolk © 2014 Open Design; Authors: Wade Rockett.
+
+Advanced Races: Shadow Fey. © 2014 Open Design; Authors: Carlos and Holly Ovalle.
+
+Advanced Races: Trollkin. © 2015 Open Design; Authors: Steven T.Helt, Stephen Rowe, and Dan Dillon.
+
+Advanced Races: Werelions. © 2015 Open Design; Authors: Ben McFarland and Brian Suskind.
+
+An Enigma Lost in a Maze ©2018 Open Design. Author: Richard Pett.
+
+Bastion of Rime and Salt. Author: Jon Sawatsky. © 2018 Open Design LLC.
+
+Beneath the Witchwillow ©2020 Open Design LLC. Author Sarah Madsen.
+
+Beyond Damage Dice © 2016 Open Design; Author: James J. Haeck.
+
+Birds of a Feather Author Kelly Pawlik. © 2019 Open Design LLC.
+
+Black Sarcophagus Author: Chris Lockey. © 2018 Open Design LLC.
+
+Blood Vaults of Sister Alkava. © 2016 Open Design. Author: Bill Slavicsek.
+
+Book of Lairs for Fifth Edition. Copyright 2016, Open Design; Authors Robert Adducci, Wolfgang Baur, Enrique Bertran, Brian Engard, Jeff Grubb, James J. Haeck, Shawn Merwin, Marc Radle, Jon Sawatsky, Mike Shea, Mike Welham, and Steve Winter.
+
+Casting the Longest Shadow. © 2020 Open Design LLC. Author: Benjamin L Eastman.
+
+Cat and Mouse © 2015 Open Design; Authors: Richard Pett with Greg Marks.
+
+Courts of the Shadow Fey © 2019 Open Design LLC; Authors: Wolfgang Baur & Dan Dillon.
+
+Creature Codex Lairs. © 2018 Open Design LLC; Author Shawn Merwin.
+
+Dark Aerie. ©2019 Open Design LLC. Author Mike Welham.
+
+Death of a Mage ©2020 Open Design LLC. Author R P Davis.
+
+Deep Magic © 2020 Open Design LLC; Authors: Wolfgang Baur, Richard Green, Jeff Lee, Christopher Lockey, Kelly Pawlik, Mike Welham.
+
+Deep Magic: Alkemancy © 2019 Open Design LLC; Author: Phillip Larwood.
+
+Deep Magic: Angelic Seals and Wards © 2016 Open Design; Author: Dan Dillon.
+
+Deep Magic: Battle Magic © 2016 Open Design; Author: Greg Marks.
+
+Deep Magic: Blood and Doom © 2017 Open Design; Author: Chris Harris.
+
+Deep Magic: Chaos Magic © 2016 Open Design; Author: Greg Marks.
+
+Deep Magic: Clockwork © 2016 Open Design; Author: Scott Carter.
+
+Deep Magic: Combat Divination © 2019 Open Design LLC; Author: Matt Corley.
+
+Deep Magic: Dragon Magic © 2017 Open Design; Author: Shawn Merwin.
+
+Deep Magic: Elemental Magic © 2017 Open Design; Author: Dan Dillon.
+
+Deep Magic: Elven High Magic © 2016 Open Design; Author: Greg Marks.
+
+Deep Magic: Hieroglyph Magic © 2018 Open Design LLC; Author: Michael Ohl.
+
+Deep Magic: Illumination Magic © 2016 Open Design; Author: Greg Marks..
+
+Deep Magic: Ley Line Magic © 2016 Open Design; Author: Dan Dillon.
+
+Deep Magic: Mythos Magic © 2018 Open Design LLC; Author: Christopher Lockey.
+
+Deep Magic: Ring Magic © 2016 Open Design; Author: Dan Dillon.
+
+Deep Magic: Runes © 2016 Open Design; Author: Chris Harris.
+
+Deep Magic: Shadow Magic © 2016 Open Design; Author: Michael Ohl
+
+Deep Magic: Time Magic © 2018 Open Design LLC; Author: Carlos Ovalle.
+
+Deep Magic: Void Magic © 2016 Open Design; Author: Dan Dillon.
+
+Deep Magic: Winter © 2019 Open Design LLC; Author: Mike Welham.
+
+Demon Cults & Secret Societies for 5th Edition. Copyright 2017 Open Design. Authors: Jeff Lee, Mike Welham, Jon Sawatsky.
+
+Divine Favor: the Cleric. Author: Stefen Styrsky Copyright 2011, Open Design LLC, .
+
+Divine Favor: the Druid. Author: Stefen Styrsky ©2011, Open Design LLC.
+
+Divine Favor: the Inquisitor. Author: Stefen Styrsky ©2011, Open Design LLC.
+
+Divine Favor: the Oracle. Author: Stefen Styrsky ©2011, Open Design LLC.
+
+Divine Favor: the Paladin. Author: Stefen Styrsky ©2011, Open Design LLC.
+
+Eldritch Lairs for Fifth Edition. Copyright 2018, Open Design; Authors James J. Haeck, Jerry LeNeave, Mike Shea, Bill Slavicsek.
+
+Empire of the Ghouls, ©2007 Wolfgang Baur, www.wolfgangbaur.com. All rights reserved.
+
+Empire of the Ghouls © 2020 Open Design LLC; Authors: Wolfgang Baur, Richard Green, Jeff Lee, Christopher Lockey, Kelly Pawlik, and Mike Welham.
+
+Expanding Codex ©2020 Open Design, LLC. Author: Mike Welham.
+
+Fifth Edition Foes, © 2015, Necromancer Games, Inc.; Authors Scott Greene, Matt Finch, Casey Christofferson, Erica Balsley, Clark Peterson, Bill Webb, Skeeter Green, Patrick Lawinger, Lance Hawvermale, Scott Wylie Roberts “Myrystyr”, Mark R. Shipley, “Chgowiz”
+
+Firefalls of Ghoss. Author: Jon Sawatsky. © 2018 Open Design LLC.
+
+Fowl Play. Author: Kelly Pawlik. © 2019 Open Design LLC.
+
+Gold and Glory ©2020 Open Design LLC. Author Bryan Armor.
+
+Grimalkin ©2016 Open Design; Authors: Richard Pett with Greg Marks
+
+Heart of the Damned. ©2021 Open Design LLC. Author: Jerry LeNeave.
+
+Imperial Gazetteer, ©2010, Open Design LLC.
+
+Items Wondrous Strange © 2017 Open Design; Authors: James Bitoy, Peter von Bleichert, Dan Dillon, James Haeck, Neal Litherland, Adam Roy, and Jon Sawatsky.
+
+Kobold Quarterly issue 21,Copyright 2012, Open Design LLC.
+
+KPOGL Wiki https://kpogl.wikidot.com/
+
+Last Gasp © 2016 Open Design; Authors: Dan Dillon.
+
+Legend of Beacon Rock ©2020 Open Design LLC. Author Paul Scofield.
+
+Lost and Found. ©2020 Open Design LLC. Authors Jonathan and Beth Ball.
+
+Mad Maze of the Moon Kingdom, Copyright 2018 Open Design LLC. Author: Richard Green.
+
+Margreve Player's Guide © 2019 Open Design LLC; Authors: Dan Dillon, Dennis Sustare, Jon Sawatsky, Lou Anders, Matthew Corley, and Mike Welham.
+
+Midgard Bestiary for Pathfinder Roleplaying Game, © 2012 Open Design LLC; Authors: Adam Daigle with Chris Harris, Michael Kortes, James MacKenzie, Rob Manning, Ben McFarland, Carlos Ovalle, Jan Rodewald, Adam Roy, Christina Stiles, James Thomas, and Mike Welham.
+
+Midgard Campaign Setting © 2012 Open Design LLC. Authors: Wolfgang Baur, Brandon Hodge, Christina Stiles, Dan Voyce, and Jeff Grubb.
+
+Midgard Heroes © 2015 Open Design; Author: Dan Dillon.
+
+Midgard Heroes Handbook © 2018 Open Design LLC; Authors: Chris Harris, Dan Dillon, Greg Marks, Jon Sawatsky, Michael Ohl, Richard Green, Rich Howard, Scott Carter, Shawn Merwin, and Wolfgang Baur.
+
+Midgard Magic: Ley Lines. © 2021 Open Design LLC; Authors: Nick Landry and Lou Anders with Dan Dillon.
+
+Midgard Sagas ©2018 Open Design LLC; Authors: Wolfgang Baur, Dan Dillon, Robert Fairbanks, Greg Marks, Ben McFarland, Kelly Pawlik, Brian Suskind, and Troy Taylor.
+
+Midgard Worldbook. Copyright ©2018 Open Design LLC. Authors: Wolfgang Baur, Dan Dillon, Richard Green, Jeff Grubb, Chris Harris, Brian Suskind, and Jon Sawatsky.
+
+Monkey Business Author: Richard Pett. © 2018 Open Design LLC.
+
+Monte Cook's Arcana Evolved Copyright 2005 Monte J. Cook. All rights reserved.
+
+Moonlight Sonata. ©2021 Open Design LLC. Author: Celeste Conowitch.
+
+New Paths: The Expanded Shaman Copyright 2012, Open Design LLC.; Author: Marc Radle.
+
+Northlands © 2011, Open Design LL C; Author: Dan Voyce; www.koboldpress.com.
+
+Out of Phase Author: Celeste Conowitch. © 2019 Open Design LLC.
+
+Pathfinder Advanced Players Guide. Copyright 2010, Paizo Publishing, LLC; Author: Jason Bulmahn.
+
+Pathfinder Roleplaying Game Advanced Race Guide © 2012, Paizo Publishing, LLC; Authors: Dennis Baker, Jesse Benner, Benjamin Bruck, Jason Bulmahn, Adam Daigle, Jim Groves, Tim Hitchcock, Hal MacLean, Jason Nelson, Stephen Radney-MacFarland, Owen K.C. Stephens, Todd Stewart, and Russ Taylor.
+
+Pathfinder Roleplaying Game Bestiary, © 2009, Paizo Publishing, LLC; Author Jason Bulmahn, based on material by Jonathan Tweet, Monte Cook, and Skip Williams.
+
+Pathfinder Roleplaying Game Bestiary 2, © 2010, Paizo Publishing, LLC; Authors Wolfgang Baur, Jason Bulmahn, Adam Daigle, Graeme Davis, Crystal Frasier, Joshua J. Frost, Tim Hitchcock, Brandon Hodge, James Jacobs, Steve Kenson, Hal MacLean, Martin Mason, Rob McCreary, Erik Mona, Jason Nelson, Patrick Renie, Sean K Reynolds, F. Wesley Schneider, Owen K.C. Stephens, James L. Sutter, Russ Taylor, and Greg A. Vaughan, based on material by Jonathan Tweet, Monte Cook, and Skip Williams.
+
+Pathfinder Roleplaying Game Bestiary 3, © 2011, Paizo Publishing, LLC; Authors Jesse Benner, Jason Bulmahn, Adam Daigle, James Jacobs, Michael Kenway, Rob McCreary, Patrick Renie, Chris Sims, F. Wesley Schneider, James L. Sutter, and Russ Taylor, based on material by Jonathan Tweet, Monte Cook, and Skip Williams. Pathfinder Roleplaying Game Ultimate Combat. © 2011, Paizo Publishing, LLC; Authors: Jason Bulmahn, Tim Hitchcock, Colin McComb, Rob McCreary, Jason Nelson, Stephen Radney-MacFarland, Sean K Reynolds, Owen K.C. Stephens, and Russ Taylor
+
+Pathfinder Roleplaying Game: Ultimate Equipment Copyright 2012, Paizo Publishing, LLC; Authors: Dennis Baker, Jesse Benner, Benjamin Bruck, Ross Byers, Brian J. Cortijo, Ryan Costello, Mike Ferguson, Matt Goetz, Jim Groves, Tracy Hurley, Matt James, Jonathan H. Keith, Michael Kenway, Hal MacLean, Jason Nelson, Tork Shaw, Owen K C Stephens, Russ Taylor, and numerous RPG Superstar contributors
+
+Pathfinder RPG Core Rulebook Copyright 2009, Paizo Publishing, LLC; Author: Jason Bulmahn, based on material by Jonathan Tweet, Monte Cook, and Skip Williams.
+
+Pathfinder Ultimate Magic Copyright 2011, Paizo Publishing, LLC; Author: Jason Bulmahn.
+
+Prepared: A Dozen Adventures for Fifth Edition. Copyright 2016, Open Design; Author Jon Sawatsky.
+
+Prepared 2: A Dozen Fifth Edition One-Shot Adventures. Copyright 2017, Open Design; Author Jon Sawatsky.
+
+Pride of the Mushroom Queen. Author: Mike Welham. © 2018 Open Design LLC.
+
+Raid on the Savage Oasis ©2020 Open Design LLC. Author Jeff Lee.
+
+Reclamation of Hallowhall. Author: Jeff Lee. © 2019 Open Design LLC.
+
+Red Lenny's Famous Meat Pies. Author: James J. Haeck. © 2017 Open Design.
+
+Return to Castle Shadowcrag. © 2018 Open Design; Authors Wolfgang Baur, Chris Harris, and Thomas Knauss.
+
+Rumble in the Henhouse. © 2019 Open Design LLC. Author Kelly Pawlik.
+
+Run Like Hell. ©2019 Open Design LLC. Author Mike Welham.
+
+Sanctuary of Belches © 2016 Open Design; Author: Jon Sawatsky.
+
+Shadow's Envy. Author: Mike Welham. © 2018 Open Design LLC.
+
+Shadows of the Dusk Queen, © 2018, Open Design LLC; Author Marc Radle.
+
+Skeletons of the Illyrian Fleet Author: James J. Haeck. © 2018 Open Design LLC.
+
+Smuggler's Run Author: Mike Welham. © 2018 Open Design LLC.
+
+Song Undying Author: Jeff Lee. © 2019 Open Design LLC.
+
+Southlands Heroes © 2015 Open Design; Author: Rich Howard.
+
+Spelldrinker's Cavern. Author: James J. Haeck. © 2017 Open Design.
+
+Steam & Brass © 2006, Wolfgang Baur, www.wolfgangbaur.com.
+
+Streets of Zobeck. © 2011, Open Design LLC. Authors: Ben McFarland, Mike Franke, Richard Pett, Christina Stiles, Matthew Stinson.
+
+Streets of Zobeck for 5th Edition. Copyright 2017, Open Design; Authors Ben McFarland, Mike Franke, Richard Pett, Christina Stiles, and Matthew Stinson. Converted for the 5th Edition of Dungeons & Dragons by Chris Harris
+
+Storming the Queen's Desire Author: Mike Welham. © 2018 Open Design LLC.
+
+Sunken Empires ©2010, Open Design, LL C; Authors: Brandon Hodge, David “Zeb” Cook, and Stefen Styrsky.
+
+System Reference Document Copyright 2000. Wizards of the Coast, Inc; Authors Jonathan Tweet, Monte Cook, Skip Williams, based on material by E. Gary Gygax and Dave Arneson.
+
+Tales of the Old Margreve © 2019 Open Design LLC; Matthew Corley, Wolfgang Baur, Richard Green, James Introcaso, Ben McFarland, and Jon Sawatsky.
+
+Tales of Zobeck, ©2008, Open Design LLC. Authors: Wolfgang Baur, Bill Collins, Tim and Eileen Connors, Ed Greenwood, Jim Groves, Mike McArtor, Ben McFarland, Joshua Stevens, Dan Voyce.
+
+Terror at the Twelve Goats Tavern ©2020 Open Design LLC. Author Travis Legge.
+
+The Adoration of Quolo. ©2019 Open Design LLC. Authors Hannah Rose, James Haeck.
+
+The Bagiennik Game. Author: Jon Sawatsky. © 2018 Open Design LLC.
+
+The Beacon at the Top of the World. Author: Mike Welham. © 2019 Open Design LLC.
+
+The Book of Eldritch Might, Copyright 2004 Monte J. Cook. All rights reserved.
+
+The Book of Experimental Might Copyright 2008, Monte J. Cook. All rights reserved.
+
+The Book of Fiends, © 2003, Green Ronin Publishing; Authors Aaron Loeb, Erik Mona, Chris Pramas, Robert J. Schwalb.
+
+The Clattering Keep. Author: Jon Sawatsky. © 2017 Open Design.
+
+The Empty Village Author Mike Welham. © 2018 Open Design LLC.
+
+The Garden of Shade and Shadows ©2020 Open Design LLC. Author Brian Suskind.
+
+The Glowing Ossuary. ©2021 Open Design LLC. Author: Jerry LeNeave.
+
+The Infernal Salt Pits. Author: Richard Green. © 2018 Open Design LLC.
+
+The Lamassu's Secrets, Copyright 2018 Open Design LLC. Author: Richard Green.
+
+The Light of Memoria. © 2020 Open Design LLC. Author Victoria Jaczko.
+
+The Lost Temple of Anax Apogeion. Author: Mike Shea, AKA Sly Flourish. © 2018 Open Design LLC.
+
+The Nullifier's Dream © 2021 Open Design LLC. Author Jabari Weathers.
+
+The Raven's Call. Copyright 2013, Open Design LLC. Author: Wolfgang Baur.
+
+The Raven's Call 5th Edition © 2015 Open Design; Authors: Wolfgang Baur and Dan Dillon.
+
+The Returners' Tower. Author: Jon Sawatsky. © 2018 Open Design LLC.
+
+The Rune Crypt of Sianis. Author: Jon Sawatsky. © 2018 Open Design LLC.
+
+The Scarlet Citadel. © 2021 Open Design LLC. Authors: Steve Winter, Wolfgang Baur, Scott Gable, and Victoria Jaczo.
+
+The Scorpion's Shadow. Author: Chris Harris. © 2018 Open Design LLC.
+
+The Seal of Rhydaas. Author: James J. Haeck. © 2017 Open Design.
+
+The Sunken Library of Qezzit Qire. © 2019 Open Design LLC. Author Mike Welham.
+
+The Tomb of Mercy (C) 2016 Open Design. Author: Sersa Victory.
+
+The Wandering Whelp Author: Benjamin L. Eastman. © 2019 Open Design LLC.
+
+The White Worg Accord ©2020 Open Design LLC. Author Lou Anders.
+
+The Wilding Call Author Mike Welham. © 2019 Open Design LLC.
+
+Three Little Pigs - Part One: Nulah's Tale. Author: Richard Pett. © 2019 Open Design LLC.
+
+Three Little Pigs - Part Two: Armina's Peril. Author: Richard Pett. © 2019 Open Design LLC.
+
+Three Little Pigs - Part Three: Madgit's Story. Author: Richard Pett. © 2019 Open Design LLC.
+
+Tomb of Tiberesh © 2015 Open Design; Author: Jerry LeNeave.
+
+Tome of Beasts 2 © 2020 Open Design; Authors: Wolfgang Baur, Celeste Conowitch, Darrin Drader, James Introcaso, Philip Larwood, Jeff Lee, Kelly Pawlik, Brian Suskind, and Mike Welham.
+
+Tome of Beasts 2 Lairs © 2020 Open Design LLC; Authors: Philip Larwood, Jeff Lee
+
+Tome of Horrors. Copyright 2002, Necromancer Games, Inc.; Authors: Scott Greene, with Clark Peterson, Erica Balsley, Kevin Baase, Casey Christofferson, Lance Hawvermale, Travis Hawvermale, Patrick Lawinger, and Bill Webb; Based on original content from TSR.
+
+Tome of Time. ©2021 Open Design LLC. Author: Lou Anders and Brian Suskind
+
+Underworld Lairs © 2020 Open Design LLC; Authors: Jeff Lee, Ben McFarland, Shawn Merwin, Kelly Pawlik, Brian Suskind, and Mike Welham.
+
+Underworld Player's Guide © 2020 Open Design LLC; Authors: Wolfgang Baur, Dan Dillon, Jeff Lee, Christopher Lockey, Shawn Merwin, and Kelly Pawlik
+
+Unlikely Heroes for 5th Edition © 2016 Open Design; Author: Dan Dillon.
+
+Wrath of the Bramble King Author: Mike Welham. © 2018 Open Design LLC.
+
+Wrath of the River King © 2017 Open Design; Author: Wolfgang Baur and Robert Fairbanks
+
+Warlock Bestiary Authors: Jeff Lee with Chris Harris, James Introcaso, and Wolfgang Baur. © 2018 Open Design LLC.
+
+Warlock Grimoire. Authors: Wolfgang Baur, Lysa Chen, Dan Dillon, Richard Green, Jeff Grubb, James J. Haeck, Chris Harris, Jeremy Hochhalter, Brandon Hodge, Sarah Madsen, Ben McFarland, Shawn Merwin, Kelly Pawlik, Richard Pett, Hannah Rose, Jon Sawatsky, Brian Suskind, Troy E. Taylor, Steve Winter, Peter von Bleichert. © 2019 Open Design LLC.
+
+Warlock Grimoire 2. Authors: Wolfgang Baur, Celeste Conowitch, David “Zeb” Cook, Dan Dillon, Robert Fairbanks, Scott Gable, Richard Green, Victoria Jaczko, TK Johnson, Christopher Lockey, Sarah Madsen, Greg Marks, Ben McFarland, Kelly Pawlik, Lysa Penrose, Richard Pett, Marc Radle, Hannah Rose, Jon Sawatsky, Robert Schwalb, Brian Suskind, Ashley Warren, Mike Welham. © 2020 Open Design LLC.
+
+Warlock Guide to the Shadow Realms. Author: Kelly Pawlik. © 2019 Open Design LLC.
+
+Warlock Guide to Liminal Magic. Author: Sarah Madsen. © 2020 Open Design LLC.
+
+Warlock Guide to the Planes. Authors: Brian Suskind and Wolfgang Baur. © 2021 Open Design LLC.
+
+Warlock Part 1. Authors: Wolfgang Baur, Dan Dillon, Troy E. Taylor, Ben McFarland, Richard Green. © 2017 Open Design.
+
+Warlock 2: Dread Magic. Authors: Wolfgang Baur, Dan Dillon, Jon Sawatsky, Richard Green. © 2017 Open Design.
+
+Warlock 3: Undercity. Authors: James J. Haeck, Ben McFarland, Brian Suskind, Peter von Bleichert, Shawn Merwin. © 2018 Open Design.
+
+Warlock 4: The Dragon Empire. Authors: Wolfgang Baur, Chris Harris, James J. Haeck, Jon Sawatsky, Jeremy Hochhalter, Brian Suskind. © 2018 Open Design.
+
+Warlock 5: Rogue's Gallery. Authors: James J. Haeck, Shawn Merwin, Richard Pett. © 2018 Open Design.
+
+Warlock 6: City of Brass. Authors: Richard Green, Jeff Grubb, Richard Pett, Steve Winter. © 2018 Open Design.
+
+Warlock 7: Fey Courts. Authors: Wolfgang Baur, Shawn Merwin , Jon Sawatsky, Troy E. Taylor. © 2018 Open Design.
+
+Warlock 8: Undead. Authors: Wolfgang Baur, Dan Dillon, Chris Harris, Kelly Pawlik. © 2018 Open Design.
+
+Warlock 9: The World Tree. Authors: Wolfgang Baur, Sarah Madsen, Richard Green, and Kelly Pawlik. © 2018 Open Design LLC.
+
+Warlock 10: The Magocracies. Authors: Dan Dillon, Ben McFarland, Kelly Pawlik, Troy E. Taylor. © 2019 Open Design LLC.
+
+Warlock 11: Treasure Vaults. Authors: Lysa Chen, Richard Pett, Marc Radle, Mike Welham. © 2019 Open Design LLC.
+
+Warlock 12: Dwarves. Authors: Wolfgang Baur, Ben McFarland and Robert Fairbanks, Hannah Rose, Ashley Warren. © 2019 Open Design LLC.
+
+Warlock 13: War & Battle Authors: Kelly Pawlik and Brian Suskind. © 2019 Open Design LLC.
+
+Warlock 14: Clockwork. Authors: Sarah Madsen and Greg Marks. © 2019 Open Design LLC.
+
+Warlock 15: Boss Monsters. Authors: Celeste Conowitch, Scott Gable, Richard Green, TK Johnson, Kelly Pawlik, Robert Schwalb, Mike Welham. © 2019 Open Design LLC.
+
+Warlock 16: The Eleven Hells. Authors: David “Zeb” Cook, Wolfgang Baur. © 2019 Open Design LLC.
+
+Warlock 17: Halflings. Authors: Kelly Pawlik, Victoria Jaczko. © 2020 Open Design LLC.
+
+Warlock 18: Blood Kingdoms. Author: Christopher Lockey. © 2020 Open Design LLC.
+
+Warlock 19: Masters of the Arcane. Authors: Jon Sawatsky, Mike Welham. © 2020 Open Design LLC.
+
+Warlock 20: Redtower. Author: Wolfgang Baur, Victoria Jaczko, Mike Welham. © 2020 Open Design LLC.
+
+Warlock 21: Legends. Author: Lou Anders, Jon Sawatsky, Mike Welham. © 2020 Open Design LLC.
+
+Warlock 22: Druids. Author: Wolfgang Baur, Jerry LeNeave, Mike Welham, Ashley Warren. © 2020 Open Design LLC.
+
+Warlock 23: Bearfolk. Author: Celeste Conowitch, Sarah Madsen, Mike Welham. © 2020 Open Design LLC.
+
+Warlock 24: Weird Fantasy. ©2021 Open Design LLC. Author: Jeff Lee, Mike Shea.
+
+Warlock 25: Dungeons. ©2021 Open Design LLC. Authors: Christopher Lockey, Kelly Pawlik, Steve Winter.
+
+Warlock 26: Dragons. ©2021 Open Design LLC. Authors: Celeste Conowitch, Gabriel Hicks, Richard Pett.
+
+Zobeck Gazetteer, ©2008, Open Design LLC; Author: Wolfgang Baur.
+
+Zobeck Gazetteer Volume 2: Dwarves of the Ironcrags ©2009, Open Design LLC.
+
+Zobeck Gazetteer for 5th Edition. Copyright ©2018 Open Design LLC. Author: James Haeck.
+
+Zobeck Gazetteer for the Pathfinder Roleplaying Game, ©2012, Open Design LLC. Authors: Wolfgang Baur and Christina Stiles.
+
+END OF LICENSE

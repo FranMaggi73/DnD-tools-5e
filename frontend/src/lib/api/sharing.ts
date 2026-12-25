@@ -1,6 +1,8 @@
+import { m } from '$lib/i18n';
+import { compareText } from '$lib/i18n/format';
 import { collection, deleteField, doc, getDocs, increment, query, runTransaction, Timestamp, type Transaction } from 'firebase/firestore';
 import { db } from '$lib/firebase';
-import { COINS, coinText, hasCoins, noCoins, splitCoins } from '$lib/rules/coins';
+import { COINS, hasCoins, noCoins, splitCoins } from '$lib/rules/coins';
 import type { PublicCharacter } from '$lib/rules/tablePlay';
 import type { Campaign } from '$lib/types';
 import { logActivity } from './activity';
@@ -14,9 +16,9 @@ import { stackIdentity } from './stacks';
 const items = () => collection(db, 'inventory_items');
 /** Los nombres que se calculan del contenido son de quien lo cargó: al pasarlo, el montón se lleva uno propio. */
 const BY_CONTENT = /_[0-9a-f]{64}(_\d+)?$/;
-const times = (name: string, quantity: number) => (quantity > 1 ? `${name} × ${quantity}` : name);
-const moved = (from: string, to: string, what: string) =>
-  isFund(to) ? `${from} puso en el fondo del grupo ${what}.` : isFund(from) ? `${what} pasó del fondo del grupo a ${to}.` : `${from} le pasó a ${to} ${what}.`;
+/** El fondo del grupo va sin nombre: lo pone cada idioma. */
+const moved = (from: string, to: string, what: { item: string; count: number } | { coins: Currency }) =>
+  ({ kind: 'moved', params: { ...(isFund(from) ? {} : { from }), ...(isFund(to) ? {} : { to }), ...what } }) as const;
 
 async function nameOf(holderId: string): Promise<string> {
   return isFund(holderId) ? holderId : (await read<PublicCharacter>('character_public', holderId)).name;
@@ -29,8 +31,8 @@ async function reaches(holderId: string, campaignId: string) {
 }
 async function current(tx: Transaction, id: string, quantity: number) {
   const item = fromDoc<InventoryItem>(await tx.get(doc(db, 'inventory_items', id)));
-  if (item.equipped) throw new Error('Lo tiene puesto. Primero hay que sacárselo.');
-  if (!Number.isInteger(quantity) || quantity < 1 || quantity > item.quantity) throw new Error(`Hay ${item.quantity}: elegí de 1 a ${item.quantity}.`);
+  if (item.equipped) throw new Error(m.inventory.errors.wearing);
+  if (!Number.isInteger(quantity) || quantity < 1 || quantity > item.quantity) throw new Error(m.inventory.errors.quantityAvailable(item.quantity));
   return item;
 }
 /** Los datos del objeto, sin lo que es de quien lo llevaba. */
@@ -52,22 +54,22 @@ function put(tx: Transaction, holderId: string, item: InventoryItem, quantity: n
 export const sharingApi = {
   /** Los personajes de la mesa, para elegir a quién pasarle algo. */
   async companions(campaignId: string): Promise<PublicCharacter[]> {
-    return (await list<PublicCharacter>('character_public', where('campaignId', '==', campaignId))).sort((a, b) => a.name.localeCompare(b.name, 'es'));
+    return (await list<PublicCharacter>('character_public', where('campaignId', '==', campaignId))).sort((a, b) => compareText(a.name, b.name));
   },
 
   /** Le pasa un objeto a otro personaje o al fondo del grupo. Al pasarlo, se suelta la sintonización. */
   async giveItem(id: string, to: string, quantity: number) {
     currentUser();
     const item = await read<InventoryItem>('inventory_items', id);
-    if (item.characterId === to) throw new Error('Ya lo tiene.');
+    if (item.characterId === to) throw new Error(m.inventory.errors.alreadyHas);
     const [from, target] = [await nameOf(item.characterId), await nameOf(to)];
-    if (item.unidentified && quantity !== item.quantity) throw new Error('Sin saber qué es, va todo junto.');
+    if (item.unidentified && quantity !== item.quantity) throw new Error(m.inventory.errors.unidentifiedTogether);
     if (!item.unidentified && (await reaches(to, item.campaignId))) {
       // Se puede mirar la otra mochila: si ya tiene lo mismo, se suma a ese montón.
       const identity = stackIdentity(item);
       const saved = await getDocs(query(items(), ...itemsOf(to)));
       const twin = saved.docs.find((entry) => stackIdentity(entry.data()) === identity);
-      if (!twin && saved.size >= 500) throw new Error('No hay lugar: el inventario alcanzó el límite de 500 objetos.');
+      if (!twin && saved.size >= 500) throw new Error(m.inventory.errors.noRoom);
       await runTransaction(db, async (tx) => {
         const { campaignId } = await holderOf(tx, item.characterId);
         const own = await current(tx, id, quantity);
@@ -77,7 +79,7 @@ export const sharingApi = {
         take(tx, own, quantity);
         if (joins) tx.update(stack!.ref, { quantity: data.quantity + quantity, updatedAt: Timestamp.now() });
         else put(tx, to, own, quantity);
-        logActivity(tx, campaignId, moved(from, target, times(own.name, quantity)));
+        logActivity(tx, campaignId, moved(from, target, { item: own.name, count: quantity }));
       });
       return;
     }
@@ -96,28 +98,28 @@ export const sharingApi = {
       const { campaignId } = await holderOf(tx, item.characterId);
       const own = await current(tx, parcel, quantity);
       tx.update(doc(db, 'inventory_items', parcel), { characterId: to, attuned: deleteField(), equipped: deleteField(), attack: deleteField(), updatedAt: Timestamp.now() });
-      logActivity(tx, campaignId, moved(from, target, times(own.name, quantity)));
+      logActivity(tx, campaignId, moved(from, target, { item: own.name, count: quantity }));
     });
   },
 
   /** Las monedas salen de una bolsa y entran en la otra en el mismo paso. */
   async giveCoins(from: string, to: string, coins: Currency) {
     currentUser();
-    if (from === to) throw new Error('Elegí a otro.');
-    if (!hasCoins(coins)) throw new Error('Poné cuánto pasa.');
+    if (from === to) throw new Error(m.inventory.errors.chooseOther);
+    if (!hasCoins(coins)) throw new Error(m.inventory.errors.noAmount);
     const names = [await nameOf(from), await nameOf(to)];
     await runTransaction(db, async (tx) => {
       const { campaignId } = await holderOf(tx, from);
       await pay(tx, from, coins);
       receive(tx, to, coins);
-      logActivity(tx, campaignId, moved(names[0], names[1], coinText(coins)));
+      logActivity(tx, campaignId, moved(names[0], names[1], { coins }));
     });
   },
 
   /** Reparte las monedas del fondo en partes iguales. Lo que no se puede dividir queda en el fondo. */
   async splitFund(campaignId: string, people: Pick<PublicCharacter, 'id' | 'name'>[]) {
     currentUser();
-    if (!people.length) throw new Error('Elegí al menos un personaje.');
+    if (!people.length) throw new Error(m.inventory.errors.chooseCharacter);
     const fund = fundId(campaignId);
     let each: Currency | null = null;
     // De a cuatro: comprobar cada bolsa lleva consultas, y las reglas aceptan un límite por operación.
@@ -127,12 +129,12 @@ export const sharingApi = {
         await holderOf(tx, fund);
         const purse: Currency = { ...noCoins(), ...(await tx.get(doc(db, 'currencies', fund))).data() };
         const share: Currency = each ?? splitCoins(purse, people.length).each;
-        if (!hasCoins(share)) throw new Error('No alcanza para darle algo a cada uno.');
+        if (!hasCoins(share)) throw new Error(m.inventory.errors.notEnoughEach);
         const total = noCoins();
-        for (const [key] of COINS) total[key] = share[key] * group.length;
+        for (const key of COINS) total[key] = share[key] * group.length;
         await pay(tx, fund, total, purse);
         group.forEach(({ id }) => receive(tx, id, share));
-        logActivity(tx, campaignId, `Del fondo del grupo, ${coinText(share)} para ${group.length > 1 ? 'cada uno: ' : ''}${group.map(({ name }) => name).join(', ')}.`);
+        logActivity(tx, campaignId, { kind: 'coinsShared', params: { coins: share, names: group.map(({ name }) => name) } });
         return share;
       });
     }
@@ -143,14 +145,14 @@ async function pay(tx: Transaction, holderId: string, coins: Currency, known?: C
   const ref = doc(db, 'currencies', holderId);
   const purse: Currency = known ?? { ...noCoins(), ...(await tx.get(ref)).data() };
   const rest = noCoins();
-  for (const [key, label] of COINS) {
-    if (!Number.isInteger(coins[key]) || coins[key] < 0) throw new Error('Las monedas van en números enteros.');
-    if (coins[key] > purse[key]) throw new Error(`No alcanza: hay ${purse[key]} de ${label}.`);
+  for (const key of COINS) {
+    if (!Number.isInteger(coins[key]) || coins[key] < 0) throw new Error(m.inventory.errors.wholeCoins);
+    if (coins[key] > purse[key]) throw new Error(m.inventory.errors.notEnough(m.rules.coins.amount(purse[key], m.rules.coins.names[key])));
     rest[key] = purse[key] - coins[key];
   }
   tx.set(ref, rest);
 }
 /** Suma sin mirar cuánto hay: la bolsa de un compañero no se puede leer. */
 function receive(tx: Transaction, holderId: string, coins: Currency) {
-  tx.set(doc(db, 'currencies', holderId), Object.fromEntries(COINS.map(([key]) => [key, increment(coins[key])])), { merge: true });
+  tx.set(doc(db, 'currencies', holderId), Object.fromEntries(COINS.map((key) => [key, increment(coins[key])])), { merge: true });
 }

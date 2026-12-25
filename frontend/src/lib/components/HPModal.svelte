@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { m } from '$lib/i18n';
+  import { fighterName } from '$lib/api/catalogText';
   import type { Combatant } from '$lib/types';
   import type { HealthAction } from '$lib/rules/2024';
   import Dialog from './Dialog.svelte';
@@ -25,7 +27,7 @@
 </script>
 
 {#if isOpen && combatant && isDM}
-  <Dialog title={combatant.name} subtitle="Vida y estados" {busy} {onClose}>
+  <Dialog title={fighterName(combatant)} subtitle={m.combat.hpAndStatus} {busy} {onClose}>
     {#if error}<p role="alert" class="notice mb-3">{error}</p>{/if}
     {#key combatant.id}<HealthControls target={combatant} creature={combatant.type === 'creature'} {busy} {onHealth} />{/key}
   </Dialog>

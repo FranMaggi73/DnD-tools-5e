@@ -2,6 +2,9 @@ import {correctKnownFacts,correctKnownTables} from './corrections.mjs';
 import {libraryFields} from './library-filters.mjs';
 import {referenceFacts,mergeReferences} from './reference.mjs';
 import {pruneSupersededVersions} from './prune.mjs';
+import {applySourceNotices,removeEditorialText,legalNotices} from './legal.mjs';
+import {retireRecords} from './retired.mjs';
+import {publishTranslations} from './i18n/build.mjs';
 import {characterOption,characterSpell} from './characters.mjs';
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import {resolve,join} from 'node:path';
@@ -59,6 +62,7 @@ for(const legacy of v1Documents) {
       gamesystem:{key:'5e-2014',name:'5th Edition 2014'},permalink:legacy.url,licenses:[{key:license,name:legacy.license}],copyright:legacy.copyright || ''});
   }
 }
+applySourceNotices(sources,licenses);
 const v1Source=new Map(v1Documents.map(v=>[v.slug,legacySourceKey(v)]));
 const jobs=[['v2','species'],['v2','classes'],['v2','backgrounds'],['v2','feats'],['v2','spells'],['v2','creatures'],['v2','items'],['v2','magicitems'],['v2','weapons'],['v2','armor'],
   ['v1','monsters'],['v1','magicitems'],['v1','weapons'],['v1','armor']];
@@ -89,6 +93,7 @@ for(const endpoint of ['species','classes','backgrounds','feats','spells']) for(
 const corrections=[...correctKnownTables(options),...correctKnownFacts(options)];
 const supplemental=await referenceFacts(cache,refresh);
 const referenceReport=mergeReferences(supplemental,options,spells,sources);
+removeEditorialText(options);
 await writeFile(join(cache,'reference-report.json'),JSON.stringify(referenceReport,null,2));
 if(referenceReport.conflicts.length) throw new Error('Hay discrepancias mecánicas entre fuentes. Revisá reference-report.json antes de publicar.');
 options.sort((a,b)=>a.slug.localeCompare(b.slug));spells.sort((a,b)=>a.slug.localeCompare(b.slug));
@@ -113,6 +118,7 @@ for(const category of ['magicitems','weapons','armor']) for(const raw of data.ge
   if(!id) {id=`legacy-${category}_${raw.slug}`;items.set(id,normalizeLegacyItem(raw,source,id,category));}
   itemAliases[`${category}:${raw.slug}`]=id;
 }
+retireRecords({monsters,items,options,spells,monsterAliases,itemAliases});
 // Source attribution is distributed alongside the game data, independently of app code.
 let legalInfo='';
 if(!refresh) {try {legalInfo=await readFile(join(cache,'srd2024-legal.md'),'utf8');}catch{}}
@@ -126,15 +132,15 @@ if(!legalInfo.includes('Creative Commons')) throw new Error('No se pudo obtener 
 for(const source of sources.values()) {
  source.status ||= ['srd-2014','srd-2024'].includes(source.key)?'official':source.key==='open5e'?'homebrew':'third-party';
  source.contentMode ||= 'open-text';
- source.attribution ||= source.key==='srd-2024'?legalInfo:`${source.name} — ${source.author || source.publisher?.name || ''}. ${source.permalink || ''}\n${source.copyright || ''}`;
+ source.attribution ||= `${source.name} — ${source.author || source.publisher?.name || ''}. ${source.permalink || ''}\n${source.copyright || ''}`;
 }
 const orderedMonsters=[...monsters.values()].sort((a,b)=>a.slug.localeCompare(b.slug));
 const orderedItems=[...items.values()].sort((a,b)=>a.slug.localeCompare(b.slug));
 const catalogAudit={mechanicalChecks:referenceReport.mechanicalChecks,conflicts:referenceReport.conflicts,corrections,excludedReferences:referenceReport.skipped.length,referenceRevision:supplemental.revision};
+const usedSources=[...sources.values()].filter(source=>[...monsters.values(),...items.values(),...options,...spells].some(v=>v.catalogSource.key===source.key));
+const legal=legalNotices({sources:usedSources,licenses,v1Documents});
 const attribution={catalogAudit,origin:'https://open5e.com; https://5e.tools',referenceRevision:supplemental.revision,importedAt:new Date().toISOString(),
-  modifications:'Datos normalizados para DnD Tools. Los textos abiertos proceden de Open5e. Las referencias adicionales incluyen solo identificadores y datos mecánicos; no se redistribuyen descripciones editoriales de los libros. No se incluyen ilustraciones ni se implica aprobación de los autores.',
-  sources:[...sources.values()].filter(source=>[...monsters.values(),...items.values(),...options,...spells].some(v=>v.catalogSource.key===source.key)),
-  licenses,legacyCopyrightNotices:v1Documents.map(v=>({title:v.title,copyright:v.copyright,license:v.license,url:v.url})),srd2024Attribution:legalInfo};
+  sources:usedSources,...legal.fields,srd2024Attribution:legalInfo};
 const version=hash({libraryIndexVersion:1,options,spells,monsters:orderedMonsters,items:orderedItems,monsterAliases,itemAliases,attribution:{...attribution,importedAt:null}});
 const folder=join(output,version); await mkdir(folder,{recursive:true});
 async function publishDataset(kind,records,aliases) {
@@ -158,17 +164,15 @@ const optionInfo=await publishDataset('options',options,{});
 const spellInfo=await publishDataset('spells',spells,{});
 const {importedAt:ignoredImportTime,...publishedAttribution}=attribution;
 await writeFile(join(folder,'sources.json'),JSON.stringify(publishedAttribution));
-const notice=['DnD Tools — Catálogo de monstruos y objetos','Fuentes de datos: Open5e (https://open5e.com) y referencias mecánicas de 5etools (https://5e.tools)' ,attribution.modifications,
-  legalInfo,...attribution.sources.map(v=>v.attribution),'AVISOS DE COPYRIGHT DE LAS FUENTES LEGACY',
-  ...attribution.legacyCopyrightNotices.map(v=>`${v.title}\n${v.copyright || ''}`),
-  'LICENCIAS COMPLETAS',...licenses.map(v=>`${v.name}\n${v.desc}`)].join('\n\n');
-await writeFile(join(folder,'NOTICE.txt'),notice);
+await writeFile(join(folder,'NOTICE.txt'),legal.notice);
 const manifest={schemaVersion:1,version,generatedAt:attribution.importedAt,monsters:monsterInfo,items:itemInfo,options:optionInfo,spells:spellInfo,
   audit:catalogAudit,sources:`/catalog/${version}/sources.json`,notice:`/catalog/${version}/NOTICE.txt`,
   sourceLabels:Object.fromEntries(attribution.sources.map(v=>[v.key,{key:v.key,name:v.display_name || v.name,edition:v.gamesystem?.name || '5e',licenses:v.licenses.map(l=>l.key),status:v.status,published:v.published||'',contentMode:v.contentMode}]))};
 await mkdir(output,{recursive:true});
 await writeFile(join(output,'manifest.json'),JSON.stringify(manifest));
 await writeFile(join(cache,'import-report.json'),JSON.stringify({version,monsters:monsterInfo,items:itemInfo,skipped,referenceReport},null,2));
+// The translations point to this version and to its files.
+await publishTranslations(output);
 // Always last: the new version and its manifest are already on disk.
 const pruned=await pruneSupersededVersions(output,version);
 if(pruned.length) console.log(`Versiones anteriores eliminadas: ${pruned.join(', ')}`);

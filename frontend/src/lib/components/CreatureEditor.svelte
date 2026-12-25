@@ -1,6 +1,9 @@
 <script lang="ts">
+  import { m } from '$lib/i18n';
+  import { catalogName } from '$lib/api/catalogText';
   import { onDestroy } from 'svelte';
   import debounce from 'lodash/debounce';
+  import { errorText } from '$lib/i18n/errors';
   import { api, open5eApi } from '$lib/api/api';
   import { ACTION_LISTS, creatureSheet, CREATURE_SIZES, CREATURE_TYPES, skillKey, SPEEDS, type ActionList } from '$lib/rules/creatures';
   import { CHALLENGES, monsterDefenses, monsterInitiative } from '$lib/rules/monsters';
@@ -41,7 +44,7 @@
   let building = $state<ActionList | null>(null);
   let defenses = $derived(monsterDefenses(draft));
   const applied = $derived([...(['resistances', 'vulnerabilities', 'immunities'] as const).flatMap((key) =>
-    (defenses[key].length ? [`${{ resistances: 'mitad de', vulnerabilities: 'doble de', immunities: 'nada de' }[key]} ${defenses[key].map((type) => DAMAGE_LABELS[type].toLowerCase()).join(', ')}`] : []))].join('; '));
+    (defenses[key].length ? [m.library.editor[({ resistances: 'half', vulnerabilities: 'double', immunities: 'none' } as const)[key]](defenses[key].map((type) => DAMAGE_LABELS[type].toLowerCase()).join(m.library.list))] : []))].join(m.library.clause));
   let ready = $derived(!!draft.name.trim() && Number.isInteger(draft.hit_points) && draft.hit_points >= 1 && Number.isInteger(draft.armor_class) && draft.armor_class >= 1);
 
   // ----- Partir de una del catálogo -----
@@ -55,7 +58,7 @@
       const { results } = await open5eApi.searchMonsters(text);
       if (query.trim() === text) { found = results.slice(0, 8); searched = text; }
     } catch {
-      error = 'No se pudo cargar el catálogo. Podés armarla desde cero.';
+      error = m.library.catalogFailed;
     }
   }, 150);
   onDestroy(() => search.cancel());
@@ -68,7 +71,7 @@
       query = searched = '';
       found = [];
     } catch {
-      error = 'No se pudo cargar esa ficha. Volvé a elegirla.';
+      error = m.library.editor.copyFailed;
     }
   }
 
@@ -85,68 +88,68 @@
       }, creature?.slug);
       onClose();
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : 'No se pudo guardar.';
+      error = errorText(cause, m.library.saveFailed);
     } finally {
       busy = false;
     }
   }
 </script>
 
-<Dialog title={creature ? `Cambiar ${creature.name}` : 'Crear una criatura'} subtitle={creature ? undefined : 'Queda en tus criaturas y la podés usar en todas tus campañas.'} size="lg" tall {busy} closeOnEscape={false} {onClose}>
+<Dialog title={creature ? m.library.editor.editTitle(creature.name) : m.library.editor.createTitle} subtitle={creature ? undefined : m.library.editor.subtitle} size="lg" tall {busy} closeOnEscape={false} {onClose}>
   <div class="space-y-6">
     {#if !creature}
       <div>
-        <label class="field">Partir de una del catálogo
-          <input type="search" class="input" placeholder="wolf, bandit, ogre…" bind:value={query} oninput={search} />
-          <small>Opcional. Copia toda la ficha y la cambiás a gusto. El catálogo está en inglés.</small>
+        <label class="field">{m.library.editor.base}
+          <input type="search" class="input" placeholder={m.catalog.examples.creatures} bind:value={query} oninput={search} />
+          <small>{m.library.editor.baseHint}</small>
         </label>
         {#if found.length}
           <ul class="mt-2 max-h-56 overflow-y-auto rounded-lg border border-ink/20">
             {#each found as { slug, name, type, challenge_rating, catalogSource } (slug)}
-              <li class="border-b border-ink/20 last:border-0"><button type="button" class="row-button" onclick={() => copy(slug)}><strong>{name}</strong> <span class="text-ink-soft">{type}, desafío {challenge_rating}{catalogSource ? `, ${catalogSource.name}` : ''}</span></button></li>
+              <li class="border-b border-ink/20 last:border-0"><button type="button" class="row-button" onclick={() => copy(slug)}><strong>{catalogName('monsters', name, slug)}</strong> <span class="text-ink-soft">{m.library.editor.result(CREATURE_TYPES[type] || type, challenge_rating)}{catalogSource ? `${m.rules.items.separator}${catalogSource.name}` : ''}</span></button></li>
             {/each}
           </ul>
-        {:else if searched}<p class="mt-2">No hay criaturas con ese nombre.</p>{/if}
+        {:else if searched}<p class="mt-2">{m.library.noCreatures}</p>{/if}
       </div>
     {/if}
 
     <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
-      <label class="field col-span-2">Nombre<input class="input" maxlength="100" bind:value={draft.name} /></label>
-      <label class="field">Tamaño<select class="select" bind:value={draft.size}>{#each Object.entries(CREATURE_SIZES) as [value, label]}<option {value}>{label}</option>{/each}</select></label>
-      <label class="field">Tipo<select class="select" bind:value={draft.type}>{#each Object.entries(CREATURE_TYPES) as [value, label]}<option {value}>{label}</option>{/each}{#if !(draft.type in CREATURE_TYPES)}<option value={draft.type}>{draft.type}</option>{/if}</select></label>
-      <label class="field">Vida<input type="number" inputmode="numeric" min="1" max="999" class="input" bind:value={draft.hit_points} /></label>
-      <label class="field">CA<input type="number" inputmode="numeric" min="1" max="30" class="input" bind:value={draft.armor_class} /></label>
-      <label class="field">Desafío<select class="select" bind:value={draft.challenge_rating}><option value="">Sin dato</option>{#each CHALLENGES as value}<option {value}>{value}</option>{/each}</select></label>
-      <label class="field">Bono de iniciativa<input type="number" inputmode="numeric" min="-30" max="30" class="input" placeholder={formatModifier(getAbilityModifier(draft.dexterity || 10))} bind:value={draft.initiative_bonus} /></label>
+      <label class="field col-span-2">{m.library.editor.name}<input class="input" maxlength="100" bind:value={draft.name} /></label>
+      <label class="field max-[400px]:col-span-2">{m.library.editor.size}<select class="select" bind:value={draft.size}>{#each Object.entries(CREATURE_SIZES) as [value, label]}<option {value}>{label}</option>{/each}</select></label>
+      <label class="field max-[400px]:col-span-2">{m.library.editor.type}<select class="select" bind:value={draft.type}>{#each Object.entries(CREATURE_TYPES) as [value, label]}<option {value}>{label}</option>{/each}{#if !(draft.type in CREATURE_TYPES)}<option value={draft.type}>{draft.type}</option>{/if}</select></label>
+      <label class="field">{m.library.editor.hp}<input type="number" inputmode="numeric" min="1" max="999" class="input" bind:value={draft.hit_points} /></label>
+      <label class="field">{m.library.editor.ac}<input type="number" inputmode="numeric" min="1" max="30" class="input" bind:value={draft.armor_class} /></label>
+      <label class="field">{m.library.editor.challenge}<select class="select" bind:value={draft.challenge_rating}><option value="">{m.library.noData}</option>{#each CHALLENGES as value}<option {value}>{value}</option>{/each}</select></label>
+      <label class="field">{m.library.editor.initiative}<input type="number" inputmode="numeric" min="-30" max="30" class="input" placeholder={formatModifier(getAbilityModifier(draft.dexterity || 10))} bind:value={draft.initiative_bonus} /></label>
     </div>
 
-    <fieldset>
-      <legend class="group-title">Características</legend>
+    <fieldset class="min-w-0">
+      <legend class="group-title">{m.library.editor.abilities}</legend>
       <div class="scores">
         {#each ABILITY_KEYS as key}
           <div>
             <label class="field">{ABILITY_SHORT[key]}<input type="number" inputmode="numeric" min="1" max="30" class="input" aria-label={ABILITY_NAMES[key]} bind:value={draft[key]} /></label>
-            <label class="field mt-1.5"><small>Salvación</small><input type="number" inputmode="numeric" min="-20" max="40" class="input" aria-label={`Salvación de ${ABILITY_NAMES[key]}`} placeholder={formatModifier(getAbilityModifier(draft[key] || 10))} bind:value={draft.saves[key]} /></label>
+            <label class="field mt-1.5"><small>{m.library.editor.save}</small><input type="number" inputmode="numeric" min="-20" max="40" class="input" aria-label={m.library.editor.saveOf(ABILITY_NAMES[key])} placeholder={formatModifier(getAbilityModifier(draft[key] || 10))} bind:value={draft.saves[key]} /></label>
           </div>
         {/each}
       </div>
-      <p class="mt-1.5 text-ink-soft">La salvación que dejes vacía usa la característica.</p>
+      <p class="mt-1.5 text-ink-soft">{m.library.editor.saveHint}</p>
     </fieldset>
 
-    <fieldset>
-      <legend class="group-title">Habilidades</legend>
+    <fieldset class="min-w-0">
+      <legend class="group-title">{m.library.editor.skills}</legend>
       {#each draft.skillRows as row, index}
         <div class="mb-2 flex items-center gap-2">
-          <select class="select min-w-0 flex-1" aria-label="Habilidad" bind:value={row.key}>{#each DND_SKILLS as { name }}<option value={skillKey(name)}>{skillLabel(name)}</option>{/each}</select>
-          <input type="number" inputmode="numeric" min="-20" max="40" class="input w-20" aria-label="Bono de la habilidad" bind:value={row.bonus} />
-          <button type="button" class="btn-icon shrink-0" aria-label="Quitar esta habilidad" onclick={() => draft.skillRows.splice(index, 1)}><Icon name="trash" /></button>
+          <select class="select min-w-0 flex-1" aria-label={m.library.editor.skill} bind:value={row.key}>{#each DND_SKILLS as { name }}<option value={skillKey(name)}>{skillLabel(name)}</option>{/each}</select>
+          <input type="number" inputmode="numeric" min="-20" max="40" class="input w-20" aria-label={m.library.editor.skillBonus} bind:value={row.bonus} />
+          <button type="button" class="btn-icon shrink-0" aria-label={m.library.editor.removeSkill} onclick={() => draft.skillRows.splice(index, 1)}><Icon name="trash" /></button>
         </div>
       {/each}
-      <button type="button" class="btn" onclick={() => draft.skillRows.push({ key: 'perception', bonus: null })}><Icon name="plus" />Agregar habilidad</button>
+      <button type="button" class="btn" onclick={() => draft.skillRows.push({ key: 'perception', bonus: null })}><Icon name="plus" />{m.library.editor.addSkill}</button>
     </fieldset>
 
-    <fieldset>
-      <legend class="group-title">Velocidad en pies</legend>
+    <fieldset class="min-w-0">
+      <legend class="group-title">{m.library.editor.speed}</legend>
       <div class="speeds">{#each Object.entries(SPEEDS) as [key, label]}<label class="field">{label}<input type="number" inputmode="numeric" min="0" max="999" class="input" placeholder="—" bind:value={draft.speed[key]} /></label>{/each}</div>
     </fieldset>
 
@@ -158,21 +161,21 @@
       <details class="fold" open={key === 'actions' || rows.length > 0}>
         <summary>{label}{rows.length ? ` (${rows.length})` : ''}</summary>
         <div class="space-y-3">
-          {#if key === 'legendary_actions' && rows.length}<label class="field">Cuántas tiene por ronda y cómo se usan<textarea class="input" rows="2" maxlength="2000" placeholder="Tres por ronda, al final del turno de otro." bind:value={draft.legendary_desc}></textarea></label>{/if}
+          {#if key === 'legendary_actions' && rows.length}<label class="field">{m.library.editor.legendary}<textarea class="input" rows="2" maxlength="2000" placeholder={m.library.editor.legendaryPlaceholder} bind:value={draft.legendary_desc}></textarea></label>{/if}
           {#each rows as row, index}
             <div class="border-t border-ink/20 pt-3">
               <div class="flex items-end gap-2">
-                <label class="field min-w-0 flex-1">Nombre<input class="input" maxlength="100" bind:value={row.name} /></label>
-                <button type="button" class="btn-icon shrink-0" aria-label={`Quitar ${row.name || 'esta entrada'}`} onclick={() => rows.splice(index, 1)}><Icon name="trash" /></button>
+                <label class="field min-w-0 flex-1">{m.library.editor.name}<input class="input" maxlength="100" bind:value={row.name} /></label>
+                <button type="button" class="btn-icon shrink-0" aria-label={row.name ? m.library.editor.remove(row.name) : m.library.editor.removeEntry} onclick={() => rows.splice(index, 1)}><Icon name="trash" /></button>
               </div>
-              <label class="field mt-2">Qué hace<textarea class="input" rows="3" maxlength="5000" bind:value={row.desc}></textarea></label>
+              <label class="field mt-2">{m.library.editor.what}<textarea class="input" rows="3" maxlength="5000" bind:value={row.desc}></textarea></label>
             </div>
           {/each}
           {#if building === key}<AttackBuilder onAdd={(action) => { rows.push(action); building = null; }} onCancel={() => (building = null)} />
           {:else}
             <div class="flex flex-wrap gap-2">
-              {#if key !== 'special_abilities'}<button type="button" class="btn" onclick={() => (building = key)}><Icon name="swords" />Armar un ataque</button>{/if}
-              <button type="button" class="btn" onclick={() => rows.push({ name: '', desc: '' })}><Icon name="plus" />Agregar {key === 'special_abilities' ? 'un rasgo' : 'otra'}</button>
+              {#if key !== 'special_abilities'}<button type="button" class="btn" onclick={() => (building = key)}><Icon name="swords" />{m.library.editor.buildAttack}</button>{/if}
+              <button type="button" class="btn" onclick={() => rows.push({ name: '', desc: '' })}><Icon name="plus" />{key === 'special_abilities' ? m.library.editor.addTrait : m.library.editor.addOther}</button>
             </div>
           {/if}
         </div>
@@ -180,29 +183,29 @@
     {/each}
 
     <details class="fold" open={!!(draft.damage_resistances || draft.damage_vulnerabilities || draft.damage_immunities || draft.condition_immunities)}>
-      <summary>Defensas</summary>
+      <summary>{m.library.editor.defenses}</summary>
       <div class="grid gap-3 sm:grid-cols-2">
-        <label class="field">Resistencias<input class="input" maxlength="500" placeholder="fuego, frío" bind:value={draft.damage_resistances} /></label>
-        <label class="field">Vulnerabilidades<input class="input" maxlength="500" placeholder="radiante" bind:value={draft.damage_vulnerabilities} /></label>
-        <label class="field">Inmunidades al daño<input class="input" maxlength="500" placeholder="veneno" bind:value={draft.damage_immunities} /></label>
-        <label class="field">Inmunidades a condiciones<input class="input" maxlength="500" placeholder="envenenado, hechizado" bind:value={draft.condition_immunities} /></label>
-        {#if applied}<p class="text-ink-soft sm:col-span-2" role="status">Al hacerle daño, la app aplica sola: {applied}.</p>{/if}
+        <label class="field">{m.library.editor.resistances}<input class="input" maxlength="500" placeholder={m.library.editor.resistancesPlaceholder} bind:value={draft.damage_resistances} /></label>
+        <label class="field">{m.library.editor.vulnerabilities}<input class="input" maxlength="500" placeholder={m.library.editor.vulnerabilitiesPlaceholder} bind:value={draft.damage_vulnerabilities} /></label>
+        <label class="field">{m.library.editor.damageImmunities}<input class="input" maxlength="500" placeholder={m.library.editor.damageImmunitiesPlaceholder} bind:value={draft.damage_immunities} /></label>
+        <label class="field">{m.library.editor.conditionImmunities}<input class="input" maxlength="500" placeholder={m.library.editor.conditionImmunitiesPlaceholder} bind:value={draft.condition_immunities} /></label>
+        {#if applied}<p class="text-ink-soft sm:col-span-2" role="status">{m.library.editor.applied(applied)}</p>{/if}
       </div>
     </details>
     <details class="fold" open={!!(draft.senses || draft.languages || draft.desc)}>
-      <summary>Sentidos, idiomas y notas</summary>
+      <summary>{m.library.editor.more}</summary>
       <div class="grid gap-3 sm:grid-cols-2">
-        <label class="field">Sentidos<input class="input" maxlength="500" placeholder="visión en la oscuridad 60 pies, Percepción pasiva 12" bind:value={draft.senses} /></label>
-        <label class="field">Idiomas<input class="input" maxlength="500" bind:value={draft.languages} /></label>
-        <label class="field sm:col-span-2">Notas<textarea class="input" rows="4" maxlength="8000" placeholder="Cómo pelea, qué quiere, qué lleva encima." bind:value={draft.desc}></textarea></label>
+        <label class="field">{m.library.editor.senses}<input class="input" maxlength="500" placeholder={m.library.editor.sensesPlaceholder} bind:value={draft.senses} /></label>
+        <label class="field">{m.library.editor.languages}<input class="input" maxlength="500" bind:value={draft.languages} /></label>
+        <label class="field sm:col-span-2">{m.library.editor.notes}<textarea class="input" rows="4" maxlength="8000" placeholder={m.library.editor.notesPlaceholder} bind:value={draft.desc}></textarea></label>
       </div>
     </details>
     </div>
   </div>
   {#snippet footer()}
     {#if error}<p class="notice w-full" role="alert">{error}</p>{/if}
-    <button type="button" class="btn" disabled={busy} onclick={onClose}>Cancelar</button>
-    <button type="button" class="btn btn-primary" disabled={busy || !ready} onclick={save}>{busy ? 'Guardando…' : 'Guardar'}</button>
+    <button type="button" class="btn" disabled={busy} onclick={onClose}>{m.common.cancel}</button>
+    <button type="button" class="btn btn-primary" disabled={busy || !ready} onclick={save}>{busy ? m.library.saving : m.library.save}</button>
   {/snippet}
 </Dialog>
 

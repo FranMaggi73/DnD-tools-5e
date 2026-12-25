@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { m } from '$lib/i18n';
+  import { creatureName } from '$lib/api/catalogText';
+  import { errorText } from '$lib/i18n/errors';
   import { api } from '$lib/api/api';
   import { castingNote, formOver } from '$lib/rules/forms';
   import type { Character } from '$lib/types';
@@ -12,6 +15,7 @@
   let { character, canChange = false }: Props = $props();
   let form = $derived(character.build?.form);
   let over = $derived(formOver(character));
+  let name = $derived(form ? creatureName(form.name, form.slug) : '');
   let busy = $state(false);
   let error = $state('');
   async function leave() {
@@ -21,7 +25,7 @@
     try {
       await api.leaveForm(character.id);
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : 'No se pudo guardar.';
+      error = errorText(cause, m.characters.saveFailed);
     } finally {
       busy = false;
     }
@@ -32,10 +36,10 @@
   <div class={['panel form', over && 'over']} role="status">
     <Icon name="moon" class="text-xl" />
     <p class="min-w-0 flex-1 basis-52">
-      <strong>{over ? `La forma de ${form.name} terminó: ${over}.` : `Con forma de ${form.name}`}</strong>
-      {#if !over}<span class="block text-ink-soft">{form.kind === 'wild' ? 'Conserva su Inteligencia, Sabiduría y Carisma.' : 'Sus números son los de la bestia.'} {castingNote(character)}{#if form.bound}{' '}Al quedarse sin vida temporal, vuelve.{/if}</span>{/if}
+      <strong>{over ? m.characters.forms.over(name, over) : m.characters.forms.inForm(name)}</strong>
+      {#if !over}<span class="block text-ink-soft">{form.kind === 'wild' ? m.characters.forms.wildKeeps : m.characters.forms.spellReplaces} {castingNote(character)}{#if form.bound}{' '}{m.characters.forms.bound}{/if}</span>{/if}
     </p>
-    {#if canChange}<button type="button" class={['btn', over && 'btn-primary']} disabled={busy} onclick={leave}><Icon name="undo" />Volver a {character.name}</button>{/if}
+    {#if canChange}<button type="button" class={['btn', over && 'btn-primary']} disabled={busy} onclick={leave}><Icon name="undo" />{m.characters.forms.backTo(character.name)}</button>{/if}
     {#if error}<p class="notice w-full" role="alert">{error}</p>{/if}
   </div>
 {/if}

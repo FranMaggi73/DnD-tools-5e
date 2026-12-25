@@ -74,7 +74,7 @@ describe('Ataques con las armas del inventario', () => {
   });
   test('everyone can throw a punch, and it follows the class that improves it', async () => {
     const punch = (character: Character, ...items: InventoryItem[]) => attacksOf(character, items).at(-1)!;
-    expect(punch(hero(1))).toMatchObject({ name: 'Golpe sin armas', toHit: 5, damage: { dice: '', bonus: 4 } });
+    expect(punch(hero(1))).toMatchObject({ name: 'Ataque sin armas', toHit: 5, damage: { dice: '', bonus: 4 } });
     expect(punch(hero(1, scores({ strength: 6 }))).damage.bonus).toBe(0);
     const monk = async (level: number) => { const form = hero(level, scores({ strength: 10, dexterity: 18 }), ''); applyClass(form as any, await option('srd-2024_monk')); return form; };
     for (const [level, die] of [[1, '1d6'], [4, '1d6'], [5, '1d8'], [11, '1d10'], [17, '1d12']] as const) expect(punch(await monk(level)).damage).toEqual({ dice: die, bonus: 4 });

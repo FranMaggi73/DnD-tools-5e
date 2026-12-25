@@ -1,7 +1,10 @@
 <script lang="ts">
+  import { m } from '$lib/i18n';
+  import { classText, featureName } from '$lib/api/catalogText';
+  import Rich from '$lib/i18n/Rich.svelte';
   import { catalogApi } from '$lib/api/catalog';
   import { featuresBetween, type CharacterOption } from '$lib/rules/characterBuilder';
-  import { suggestedPools } from '$lib/rules/classResources';
+  import { poolLabel, suggestedPools } from '$lib/rules/classResources';
   import { attunementLimit, classLevels } from '$lib/rules/classes';
   import { getProficiencyBonus, type CharacterForm } from '$lib/types';
   interface Props {
@@ -20,29 +23,29 @@
       catalogApi.getOption(key).then((option) => (options[key] = option)).catch(() => { /* Sin catálogo se muestran igual los números. */ });
   });
   let features = $derived(raised.map(({ entry, from }) => ({
-    name: entry.name,
+    name: classText(entry.name),
     level: entry.level,
-    gained: [entry.key, entry.subclass.key].flatMap((key) => (options[key] ? featuresBetween(options[key], from, entry.level) : [])).filter(({ name }) => !/^Subclass Feature$/i.test(name)).map(({ name }) => name),
+    gained: [entry.key, entry.subclass.key].flatMap((key) => (options[key] ? featuresBetween(options[key], from, entry.level).filter(({ name }) => !/^Subclass Feature$/i.test(name)).map(({ name }) => featureName(options[key], name)) : [])),
   })));
   let pools = $derived.by(() => {
     const previous = suggestedPools(before);
     return suggestedPools(form).flatMap((pool) => {
       const past = previous.find(({ key }) => key === pool.key);
-      return past?.max === pool.max && past.name === pool.name ? [] : [`${pool.name}: ${past && past.max !== pool.max ? `${past.max} → ` : ''}${pool.max}`];
+      return past?.max === pool.max && past.name === pool.name ? [] : [past && past.max !== pool.max ? m.builder.levelUp.change(poolLabel(pool), past.max, pool.max) : m.builder.levelUp.amount(poolLabel(pool), pool.max)];
     });
   });
-  let numbers = $derived([
-    ['Vida máxima', before.maxHp, form.maxHp],
-    ['Bono de competencia', getProficiencyBonus(before.level), getProficiencyBonus(form.level)],
-    ['Objetos sintonizados', attunementLimit(before).limit, attunementLimit(form).limit],
-  ].filter(([, from, to]) => from !== to));
+  let numbers = $derived(([
+    [m.builder.levelUp.maxHp, before.maxHp, form.maxHp],
+    [m.builder.levelUp.proficiencyBonus, getProficiencyBonus(before.level), getProficiencyBonus(form.level)],
+    [m.builder.levelUp.attunement, attunementLimit(before).limit, attunementLimit(form).limit],
+  ] satisfies [string, number, number][]).filter(([, from, to]) => from !== to).map(([label, from, to]) => m.builder.levelUp.change(label, from, to)));
 </script>
 
 {#if raised.length && form.level > before.level && form.level <= 20}
-  <section class="panel space-y-1.5" aria-label="Qué cambia al subir">
-    <h3 class="group-title mb-0">Qué cambia al subir</h3>
-    {#each features as { name, level, gained }}<p><strong>{name} {level}:</strong> {gained.length ? [...new Set(gained)].join(', ') : 'sin rasgos nuevos'}.</p>{/each}
-    <p>{[...numbers.map(([label, from, to]) => `${label}: ${from} → ${to}`), ...pools].join('. ')}{numbers.length || pools.length ? '.' : ''}</p>
-    <p class="text-ink-soft">La vida suma el promedio del dado; si lo tirás, corregila en Combate. Los contadores que ya usás suben solos al guardar.</p>
+  <section class="panel space-y-1.5" aria-label={m.builder.levelUp.title}>
+    <h3 class="group-title mb-0">{m.builder.levelUp.title}</h3>
+    {#each features as { name, level, gained }}<p><Rich parts={gained.length ? m.builder.levelUp.gained(name, level, [...new Set(gained)].join(m.rules.items.separator)) : m.builder.levelUp.nothing(name, level)} /></p>{/each}
+    <p>{[...numbers, ...pools].join(' ')}</p>
+    <p class="text-ink-soft">{m.builder.levelUp.hint}</p>
   </section>
 {/if}

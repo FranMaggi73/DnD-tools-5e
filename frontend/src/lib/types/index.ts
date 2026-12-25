@@ -275,7 +275,12 @@ export interface Monster {
   document__title?: string;
   document__slug?: string;
 }
-export interface MonsterAction { name: string; desc: string; attack_bonus?: number; damage_dice?: string; damage_bonus?: number }
+export interface MonsterAction { name: string; desc: string; attack_bonus?: number; damage_dice?: string; damage_bonus?: number;
+  /** Solo si gasta más de una acción legendaria. */
+  legendary_action_cost?: number;
+  usage_limits?: { type: string; param?: number | null };
+  /** En inglés, como lo dice la ficha: «Humanoid Form Only». */
+  limited_to_form?: string }
 
 export interface MonsterSearchResult {
   count: number;
@@ -381,27 +386,27 @@ export function getSkillBonus(
 }
 
 /**
- * Lista de skills de D&D 5e con su habilidad asociada
+ * Lista de skills de D&D 5e con su habilidad asociada. El nombre que se muestra sale de `skillLabel`.
  */
-export const DND_SKILLS: Array<{ name: string; ability: AbilityKey; label: string }> = [
-  { name: 'Acrobatics', ability: 'dexterity', label: 'Acrobacias' },
-  { name: 'Animal Handling', ability: 'wisdom', label: 'Trato con Animales' },
-  { name: 'Arcana', ability: 'intelligence', label: 'Arcano' },
-  { name: 'Athletics', ability: 'strength', label: 'Atletismo' },
-  { name: 'Deception', ability: 'charisma', label: 'Engaño' },
-  { name: 'History', ability: 'intelligence', label: 'Historia' },
-  { name: 'Insight', ability: 'wisdom', label: 'Perspicacia' },
-  { name: 'Intimidation', ability: 'charisma', label: 'Intimidación' },
-  { name: 'Investigation', ability: 'intelligence', label: 'Investigación' },
-  { name: 'Medicine', ability: 'wisdom', label: 'Medicina' },
-  { name: 'Nature', ability: 'intelligence', label: 'Naturaleza' },
-  { name: 'Perception', ability: 'wisdom', label: 'Percepción' },
-  { name: 'Performance', ability: 'charisma', label: 'Interpretación' },
-  { name: 'Persuasion', ability: 'charisma', label: 'Persuasión' },
-  { name: 'Religion', ability: 'intelligence', label: 'Religión' },
-  { name: 'Sleight of Hand', ability: 'dexterity', label: 'Juego de Manos' },
-  { name: 'Stealth', ability: 'dexterity', label: 'Sigilo' },
-  { name: 'Survival', ability: 'wisdom', label: 'Supervivencia' },
+export const DND_SKILLS: Array<{ name: string; ability: AbilityKey }> = [
+  { name: 'Acrobatics', ability: 'dexterity' },
+  { name: 'Animal Handling', ability: 'wisdom' },
+  { name: 'Arcana', ability: 'intelligence' },
+  { name: 'Athletics', ability: 'strength' },
+  { name: 'Deception', ability: 'charisma' },
+  { name: 'History', ability: 'intelligence' },
+  { name: 'Insight', ability: 'wisdom' },
+  { name: 'Intimidation', ability: 'charisma' },
+  { name: 'Investigation', ability: 'intelligence' },
+  { name: 'Medicine', ability: 'wisdom' },
+  { name: 'Nature', ability: 'intelligence' },
+  { name: 'Perception', ability: 'wisdom' },
+  { name: 'Performance', ability: 'charisma' },
+  { name: 'Persuasion', ability: 'charisma' },
+  { name: 'Religion', ability: 'intelligence' },
+  { name: 'Sleight of Hand', ability: 'dexterity' },
+  { name: 'Stealth', ability: 'dexterity' },
+  { name: 'Survival', ability: 'wisdom' },
 ];
 
 /**

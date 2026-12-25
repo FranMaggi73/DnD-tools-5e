@@ -1,3 +1,5 @@
+import { m } from '$lib/i18n';
+import { live } from '$lib/i18n/live';
 import { challenge } from './monsters';
 
 // Dificultad de un encuentro según la guía del DM de 2024: un presupuesto de experiencia por personaje.
@@ -16,9 +18,7 @@ export const BUDGETS: [number, number, number][] = [
   [3800, 6100, 9800], [4500, 7200, 11700], [5000, 8700, 14200], [5500, 10700, 17200], [6400, 13200, 22000]
 ];
 export type Difficulty = 'trivial' | 'low' | 'moderate' | 'high';
-export const DIFFICULTY_LABELS: Record<Difficulty, string> = {
-  trivial: 'Menos que baja', low: 'Baja', moderate: 'Moderada', high: 'Alta'
-};
+export const DIFFICULTY_LABELS: Record<Difficulty, string> = live(() => m.rules.difficulty);
 export interface EncounterRating { xp: number; budget: [number, number, number]; difficulty: Difficulty; unknown: string[] }
 
 /** `cr` vacío es una criatura cargada a mano, sin desafío: no se la puede contar y se avisa. */

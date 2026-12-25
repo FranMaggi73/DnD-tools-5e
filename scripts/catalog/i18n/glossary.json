@@ -1,0 +1,7821 @@
+{
+ "abilities": [
+  {
+   "en": "Strength",
+   "es": "Fuerza",
+   "pt-BR": "Força",
+   "zh-Hans": "力量",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Dexterity",
+   "es": "Destreza",
+   "pt-BR": "Destreza",
+   "zh-Hans": "敏捷",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Constitution",
+   "es": "Constitución",
+   "pt-BR": "Constituição",
+   "zh-Hans": "体质",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Intelligence",
+   "es": "Inteligencia",
+   "pt-BR": "Inteligência",
+   "zh-Hans": "智力",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Wisdom",
+   "es": "Sabiduría",
+   "pt-BR": "Sabedoria",
+   "zh-Hans": "感知",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Charisma",
+   "es": "Carisma",
+   "pt-BR": "Carisma",
+   "zh-Hans": "魅力",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  }
+ ],
+ "skills": [
+  {
+   "en": "Acrobatics",
+   "es": "Acrobacias",
+   "pt-BR": "Acrobacia",
+   "zh-Hans": "特技",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Animal Handling",
+   "es": "Trato con animales",
+   "pt-BR": "Lidar com Animais",
+   "zh-Hans": "驯兽",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Arcana",
+   "es": "Conocimiento arcano",
+   "pt-BR": "Arcanismo",
+   "zh-Hans": "奥秘",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   },
+   "note": "Hoy la app dice «Arcano»"
+  },
+  {
+   "en": "Athletics",
+   "es": "Atletismo",
+   "pt-BR": "Atletismo",
+   "zh-Hans": "运动",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Deception",
+   "es": "Engaño",
+   "pt-BR": "Enganação",
+   "zh-Hans": "欺瞒",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "History",
+   "es": "Historia",
+   "pt-BR": "História",
+   "zh-Hans": "历史",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Insight",
+   "es": "Perspicacia",
+   "pt-BR": "Intuição",
+   "zh-Hans": "洞悉",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Intimidation",
+   "es": "Intimidación",
+   "pt-BR": "Intimidação",
+   "zh-Hans": "威吓",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Investigation",
+   "es": "Investigación",
+   "pt-BR": "Investigação",
+   "zh-Hans": "调查",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Medicine",
+   "es": "Medicina",
+   "pt-BR": "Medicina",
+   "zh-Hans": "医药",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Nature",
+   "es": "Naturaleza",
+   "pt-BR": "Natureza",
+   "zh-Hans": "自然",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Perception",
+   "es": "Percepción",
+   "pt-BR": "Percepção",
+   "zh-Hans": "察觉",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Performance",
+   "es": "Interpretación",
+   "pt-BR": "Atuação",
+   "zh-Hans": "表演",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Persuasion",
+   "es": "Persuasión",
+   "pt-BR": "Persuasão",
+   "zh-Hans": "游说",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Religion",
+   "es": "Religión",
+   "pt-BR": "Religião",
+   "zh-Hans": "宗教",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Sleight of Hand",
+   "es": "Juego de manos",
+   "pt-BR": "Prestidigitação",
+   "zh-Hans": "巧手",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Stealth",
+   "es": "Sigilo",
+   "pt-BR": "Furtividade",
+   "zh-Hans": "隐匿",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Survival",
+   "es": "Supervivencia",
+   "pt-BR": "Sobrevivência",
+   "zh-Hans": "求生",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  }
+ ],
+ "conditions": [
+  {
+   "en": "Blinded",
+   "es": "Cegado",
+   "pt-BR": "Cego",
+   "zh-Hans": "目盲",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Charmed",
+   "es": "Hechizado",
+   "pt-BR": "Enfeitiçado",
+   "zh-Hans": "魅惑",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Deafened",
+   "es": "Ensordecido",
+   "pt-BR": "Surdo",
+   "zh-Hans": "耳聋",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Exhaustion",
+   "es": "Cansancio",
+   "pt-BR": "Exaustão",
+   "zh-Hans": "力竭",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Frightened",
+   "es": "Asustado",
+   "pt-BR": "Amedrontado",
+   "zh-Hans": "恐慌",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Grappled",
+   "es": "Agarrado",
+   "pt-BR": "Agarrado",
+   "zh-Hans": "受擒",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Incapacitated",
+   "es": "Incapacitado",
+   "pt-BR": "Incapacitado",
+   "zh-Hans": "失能",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Invisible",
+   "es": "Invisible",
+   "pt-BR": "Invisível",
+   "zh-Hans": "隐形",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Paralyzed",
+   "es": "Paralizado",
+   "pt-BR": "Paralisado",
+   "zh-Hans": "麻痹",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Petrified",
+   "es": "Petrificado",
+   "pt-BR": "Petrificado",
+   "zh-Hans": "石化",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Poisoned",
+   "es": "Envenenado",
+   "pt-BR": "Envenenado",
+   "zh-Hans": "中毒",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Prone",
+   "es": "Derribado",
+   "pt-BR": "Caído",
+   "zh-Hans": "倒地",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Restrained",
+   "es": "Apresado",
+   "pt-BR": "Contido",
+   "zh-Hans": "束缚",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   },
+   "note": "También circula «Impedido»"
+  },
+  {
+   "en": "Stunned",
+   "es": "Aturdido",
+   "pt-BR": "Atordoado",
+   "zh-Hans": "震慑",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Unconscious",
+   "es": "Inconsciente",
+   "pt-BR": "Inconsciente",
+   "zh-Hans": "昏迷",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Bloodied",
+   "es": "Maltrecho",
+   "pt-BR": "Sangrando",
+   "zh-Hans": "浴血",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "FVTT-ZH"
+   },
+   "note": "Término de 2024 sin fuente en portugués"
+  }
+ ],
+ "damage": [
+  {
+   "en": "Acid",
+   "es": "Ácido",
+   "pt-BR": "Ácido",
+   "zh-Hans": "强酸",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Bludgeoning",
+   "es": "Contundente",
+   "pt-BR": "Concussão",
+   "zh-Hans": "钝击",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "FVTT-ZH"
+   },
+   "note": "FVTT-PT usa «Contundente»"
+  },
+  {
+   "en": "Cold",
+   "es": "Frío",
+   "pt-BR": "Frio",
+   "zh-Hans": "寒冷",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "FVTT-ZH"
+   },
+   "note": "FVTT-PT usa «Gélido»"
+  },
+  {
+   "en": "Fire",
+   "es": "Fuego",
+   "pt-BR": "Fogo",
+   "zh-Hans": "火焰",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "FVTT-ZH"
+   },
+   "note": "FVTT-PT usa «Ígneo»"
+  },
+  {
+   "en": "Force",
+   "es": "Fuerza",
+   "pt-BR": "Energia",
+   "zh-Hans": "力场",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "FVTT-ZH"
+   },
+   "note": "FVTT-PT usa «Energético»; «Energia» evita confundirlo con Força (Strength)"
+  },
+  {
+   "en": "Lightning",
+   "es": "Relámpago",
+   "pt-BR": "Elétrico",
+   "zh-Hans": "闪电",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Necrotic",
+   "es": "Necrótico",
+   "pt-BR": "Necrótico",
+   "zh-Hans": "暗蚀",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Piercing",
+   "es": "Perforante",
+   "pt-BR": "Perfurante",
+   "zh-Hans": "穿刺",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Poison",
+   "es": "Veneno",
+   "pt-BR": "Veneno",
+   "zh-Hans": "毒素",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "FVTT-ZH"
+   },
+   "note": "FVTT-PT usa «Venenoso»"
+  },
+  {
+   "en": "Psychic",
+   "es": "Psíquico",
+   "pt-BR": "Psíquico",
+   "zh-Hans": "心灵",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Radiant",
+   "es": "Radiante",
+   "pt-BR": "Radiante",
+   "zh-Hans": "光耀",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Slashing",
+   "es": "Cortante",
+   "pt-BR": "Cortante",
+   "zh-Hans": "挥砍",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Thunder",
+   "es": "Trueno",
+   "pt-BR": "Trovejante",
+   "zh-Hans": "雷鸣",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  }
+ ],
+ "schools": [
+  {
+   "en": "Abjuration",
+   "es": "Abjuración",
+   "pt-BR": "Abjuração",
+   "zh-Hans": "防护系",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Conjuration",
+   "es": "Conjuración",
+   "pt-BR": "Conjuração",
+   "zh-Hans": "咒法系",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "FVTT-ZH"
+   },
+   "note": "FVTT-PT usa «Invocação»"
+  },
+  {
+   "en": "Divination",
+   "es": "Adivinación",
+   "pt-BR": "Adivinhação",
+   "zh-Hans": "预言系",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Enchantment",
+   "es": "Encantamiento",
+   "pt-BR": "Encantamento",
+   "zh-Hans": "惑控系",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Evocation",
+   "es": "Evocación",
+   "pt-BR": "Evocação",
+   "zh-Hans": "塑能系",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Illusion",
+   "es": "Ilusionismo",
+   "pt-BR": "Ilusão",
+   "zh-Hans": "幻术系",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Necromancy",
+   "es": "Nigromancia",
+   "pt-BR": "Necromancia",
+   "zh-Hans": "死灵系",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Transmutation",
+   "es": "Transmutación",
+   "pt-BR": "Transmutação",
+   "zh-Hans": "变化系",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  }
+ ],
+ "classes": [
+  {
+   "en": "Artificer",
+   "es": "Artífice",
+   "pt-BR": "Artífice",
+   "zh-Hans": "奇械师",
+   "source": {
+    "es": "sin verificar",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   },
+   "note": "La clase no está en el SRD. Hoy la app dice «Artificiero»"
+  },
+  {
+   "en": "Barbarian",
+   "es": "Bárbaro",
+   "pt-BR": "Bárbaro",
+   "zh-Hans": "野蛮人",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Bard",
+   "es": "Bardo",
+   "pt-BR": "Bardo",
+   "zh-Hans": "吟游诗人",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Cleric",
+   "es": "Clérigo",
+   "pt-BR": "Clérigo",
+   "zh-Hans": "牧师",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Druid",
+   "es": "Druida",
+   "pt-BR": "Druida",
+   "zh-Hans": "德鲁伊",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Fighter",
+   "es": "Guerrero",
+   "pt-BR": "Guerreiro",
+   "zh-Hans": "战士",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Monk",
+   "es": "Monje",
+   "pt-BR": "Monge",
+   "zh-Hans": "武僧",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Paladin",
+   "es": "Paladín",
+   "pt-BR": "Paladino",
+   "zh-Hans": "圣武士",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Ranger",
+   "es": "Explorador",
+   "pt-BR": "Patrulheiro",
+   "zh-Hans": "游侠",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   },
+   "note": "FVTT-PT usa «Guardião»"
+  },
+  {
+   "en": "Rogue",
+   "es": "Pícaro",
+   "pt-BR": "Ladino",
+   "zh-Hans": "游荡者",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Sorcerer",
+   "es": "Hechicero",
+   "pt-BR": "Feiticeiro",
+   "zh-Hans": "术士",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Warlock",
+   "es": "Brujo",
+   "pt-BR": "Bruxo",
+   "zh-Hans": "魔契师",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   },
+   "note": "También circula 邪术师"
+  },
+  {
+   "en": "Wizard",
+   "es": "Mago",
+   "pt-BR": "Mago",
+   "zh-Hans": "法师",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  }
+ ],
+ "sizes": [
+  {
+   "en": "Tiny",
+   "es": "Diminuto",
+   "pt-BR": "Minúsculo",
+   "zh-Hans": "微型",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Small",
+   "es": "Pequeño",
+   "pt-BR": "Pequeno",
+   "zh-Hans": "小型",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Medium",
+   "es": "Mediano",
+   "pt-BR": "Médio",
+   "zh-Hans": "中型",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Large",
+   "es": "Grande",
+   "pt-BR": "Grande",
+   "zh-Hans": "大型",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Huge",
+   "es": "Enorme",
+   "pt-BR": "Enorme",
+   "zh-Hans": "巨型",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Gargantuan",
+   "es": "Gargantuesco",
+   "pt-BR": "Colossal",
+   "zh-Hans": "超巨型",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  }
+ ],
+ "creatureTypes": [
+  {
+   "en": "Aberration",
+   "es": "Aberración",
+   "pt-BR": "Aberração",
+   "zh-Hans": "异怪",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Beast",
+   "es": "Bestia",
+   "pt-BR": "Fera",
+   "zh-Hans": "野兽",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Celestial",
+   "es": "Celestial",
+   "pt-BR": "Celestial",
+   "zh-Hans": "天族",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Construct",
+   "es": "Autómata",
+   "pt-BR": "Constructo",
+   "zh-Hans": "构装",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   },
+   "note": "Hoy la app dice «Constructo»"
+  },
+  {
+   "en": "Dragon",
+   "es": "Dragón",
+   "pt-BR": "Dragão",
+   "zh-Hans": "龙类",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Elemental",
+   "es": "Elemental",
+   "pt-BR": "Elemental",
+   "zh-Hans": "元素",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Fey",
+   "es": "Feérico",
+   "pt-BR": "Feérico",
+   "zh-Hans": "妖精",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Fiend",
+   "es": "Infernal",
+   "pt-BR": "Ínfero",
+   "zh-Hans": "邪魔",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Giant",
+   "es": "Gigante",
+   "pt-BR": "Gigante",
+   "zh-Hans": "巨人",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Humanoid",
+   "es": "Humanoide",
+   "pt-BR": "Humanoide",
+   "zh-Hans": "类人",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Monstrosity",
+   "es": "Monstruosidad",
+   "pt-BR": "Monstruosidade",
+   "zh-Hans": "怪兽",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Ooze",
+   "es": "Cieno",
+   "pt-BR": "Gosma",
+   "zh-Hans": "泥怪",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Plant",
+   "es": "Planta",
+   "pt-BR": "Planta",
+   "zh-Hans": "植物",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Undead",
+   "es": "Muerto viviente",
+   "pt-BR": "Morto-Vivo",
+   "zh-Hans": "亡灵",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  }
+ ],
+ "rarities": [
+  {
+   "en": "Common",
+   "es": "Común",
+   "pt-BR": "Comum",
+   "zh-Hans": "普通",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Uncommon",
+   "es": "Infrecuente",
+   "pt-BR": "Incomum",
+   "zh-Hans": "非普通",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   },
+   "note": "Hoy la app dice «Poco común»"
+  },
+  {
+   "en": "Rare",
+   "es": "Raro",
+   "pt-BR": "Raro",
+   "zh-Hans": "珍稀",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Very Rare",
+   "es": "Muy raro",
+   "pt-BR": "Muito Raro",
+   "zh-Hans": "极珍稀",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Legendary",
+   "es": "Legendario",
+   "pt-BR": "Lendário",
+   "zh-Hans": "传说",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Artifact",
+   "es": "Artefacto",
+   "pt-BR": "Artefato",
+   "zh-Hans": "神器",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Varies",
+   "es": "Rareza variable",
+   "pt-BR": "Varia",
+   "zh-Hans": "稀有度不定",
+   "source": {
+    "es": "sin verificar",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   },
+   "note": "No está en el SRD; es el texto que usa la app. FVTT-ZH usa 多种稀有度"
+  }
+ ],
+ "phrases": [
+  {
+   "en": "Armor Class",
+   "es": "Clase de Armadura",
+   "pt-BR": "Classe de Armadura",
+   "zh-Hans": "护甲等级",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Hit Points",
+   "es": "Puntos de golpe",
+   "pt-BR": "Pontos de Vida",
+   "zh-Hans": "生命值",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Temporary Hit Points",
+   "es": "Puntos de golpe temporales",
+   "pt-BR": "Pontos de vida temporários",
+   "zh-Hans": "临时生命值",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Hit Dice",
+   "es": "Dados de golpe",
+   "pt-BR": "Dados de Vida",
+   "zh-Hans": "生命骰",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Saving Throw",
+   "es": "Tirada de salvación",
+   "pt-BR": "Salvaguarda",
+   "zh-Hans": "豁免检定",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Attack Roll",
+   "es": "Tirada de ataque",
+   "pt-BR": "Jogada de ataque",
+   "zh-Hans": "攻击检定",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Ability Check",
+   "es": "Prueba de característica",
+   "pt-BR": "Teste de atributo",
+   "zh-Hans": "属性检定",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Difficulty Class",
+   "es": "Clase de Dificultad",
+   "pt-BR": "Classe de Dificuldade",
+   "zh-Hans": "难度等级",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Proficiency Bonus",
+   "es": "Bonificador por competencia",
+   "pt-BR": "Bônus de Proficiência",
+   "zh-Hans": "熟练加值",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Advantage",
+   "es": "Ventaja",
+   "pt-BR": "Vantagem",
+   "zh-Hans": "优势",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Disadvantage",
+   "es": "Desventaja",
+   "pt-BR": "Desvantagem",
+   "zh-Hans": "劣势",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Critical Hit",
+   "es": "Crítico",
+   "pt-BR": "Acerto Crítico",
+   "zh-Hans": "重击",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   },
+   "note": "FVTT-ZH usa 重击命中"
+  },
+  {
+   "en": "Action",
+   "es": "Acción",
+   "pt-BR": "Ação",
+   "zh-Hans": "动作",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Bonus Action",
+   "es": "Acción adicional",
+   "pt-BR": "Ação Bônus",
+   "zh-Hans": "附赠动作",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Reaction",
+   "es": "Reacción",
+   "pt-BR": "Reação",
+   "zh-Hans": "反应",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Legendary Action",
+   "es": "Acción legendaria",
+   "pt-BR": "Ação lendária",
+   "zh-Hans": "传奇动作",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Legendary Resistance",
+   "es": "Resistencia legendaria",
+   "pt-BR": "Resistência Lendária",
+   "zh-Hans": "传奇抗性",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Magic Resistance",
+   "es": "Resistencia mágica",
+   "pt-BR": "Resistência à Magia",
+   "zh-Hans": "魔法抗性",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Multiattack",
+   "es": "Ataque múltiple",
+   "pt-BR": "Ataques Múltiplos",
+   "zh-Hans": "多重攻击",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Opportunity Attack",
+   "es": "Ataque de oportunidad",
+   "pt-BR": "Ataque de oportunidade",
+   "zh-Hans": "借机攻击",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Unarmed Strike",
+   "es": "Ataque sin armas",
+   "pt-BR": "Ataque Desarmado",
+   "zh-Hans": "徒手打击",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Resistance",
+   "es": "Resistencia",
+   "pt-BR": "Resistência",
+   "zh-Hans": "抗性",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Vulnerability",
+   "es": "Vulnerabilidad",
+   "pt-BR": "Vulnerabilidade",
+   "zh-Hans": "易伤",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Immunity",
+   "es": "Inmunidad",
+   "pt-BR": "Imunidade",
+   "zh-Hans": "免疫",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Speed",
+   "es": "Velocidad",
+   "pt-BR": "Deslocamento",
+   "zh-Hans": "速度",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Darkvision",
+   "es": "Visión en la oscuridad",
+   "pt-BR": "Visão no Escuro",
+   "zh-Hans": "黑暗视觉",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Blindsight",
+   "es": "Visión ciega",
+   "pt-BR": "Percepção às Cegas",
+   "zh-Hans": "盲视",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Tremorsense",
+   "es": "Sentir vibraciones",
+   "pt-BR": "Sentido Sísmico",
+   "zh-Hans": "颤动感知",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Truesight",
+   "es": "Visión verdadera",
+   "pt-BR": "Visão Verdadeira",
+   "zh-Hans": "真视",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Passive Perception",
+   "es": "Percepción pasiva",
+   "pt-BR": "Percepção passiva",
+   "zh-Hans": "被动察觉",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Challenge Rating",
+   "es": "Valor de desafío",
+   "pt-BR": "Nível de desafio",
+   "zh-Hans": "挑战等级",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Long Rest",
+   "es": "Descanso largo",
+   "pt-BR": "Descanso Longo",
+   "zh-Hans": "长休",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Short Rest",
+   "es": "Descanso corto",
+   "pt-BR": "Descanso Curto",
+   "zh-Hans": "短休",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Concentration",
+   "es": "Concentración",
+   "pt-BR": "Concentração",
+   "zh-Hans": "专注",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Ritual",
+   "es": "Ritual",
+   "pt-BR": "Ritual",
+   "zh-Hans": "仪式",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Cantrip",
+   "es": "Truco",
+   "pt-BR": "Truque",
+   "zh-Hans": "戏法",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Spell Slot",
+   "es": "Espacio de conjuro",
+   "pt-BR": "Espaço de magia",
+   "zh-Hans": "法术位",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Spell",
+   "es": "Conjuro",
+   "pt-BR": "Magia",
+   "zh-Hans": "法术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Spell save DC",
+   "es": "CD de salvación de conjuros",
+   "pt-BR": "CD de salvaguarda de magia",
+   "zh-Hans": "法术豁免DC",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Attunement",
+   "es": "Sintonización",
+   "pt-BR": "Sintonização",
+   "zh-Hans": "同调",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Initiative",
+   "es": "Iniciativa",
+   "pt-BR": "Iniciativa",
+   "zh-Hans": "先攻",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Heroic Inspiration",
+   "es": "Inspiración heroica",
+   "pt-BR": "Inspiração Heroica",
+   "zh-Hans": "英雄激励",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Background",
+   "es": "Trasfondo",
+   "pt-BR": "Antecedente",
+   "zh-Hans": "背景",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Feat",
+   "es": "Dote",
+   "pt-BR": "Talento",
+   "zh-Hans": "专长",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Species",
+   "es": "Especie",
+   "pt-BR": "Espécie",
+   "zh-Hans": "种族",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "FVTT-ZH"
+   },
+   "note": "FVTT-PT usa «Raça», de 2014. FVTT-ZH usa 种族, que en 2014 traducía «race»"
+  },
+  {
+   "en": "Subclass",
+   "es": "Subclase",
+   "pt-BR": "Subclasse",
+   "zh-Hans": "子职业",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Light Armor",
+   "es": "Armadura ligera",
+   "pt-BR": "Armadura Leve",
+   "zh-Hans": "轻型护甲",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Medium Armor",
+   "es": "Armadura media",
+   "pt-BR": "Armadura Média",
+   "zh-Hans": "中型护甲",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Heavy Armor",
+   "es": "Armadura pesada",
+   "pt-BR": "Armadura Pesada",
+   "zh-Hans": "重型护甲",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Shield",
+   "es": "Escudo",
+   "pt-BR": "Escudo",
+   "zh-Hans": "盾牌",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Wondrous Item",
+   "es": "Objeto maravilloso",
+   "pt-BR": "Item maravilhoso",
+   "zh-Hans": "奇物",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Finesse",
+   "es": "Sutil",
+   "pt-BR": "Acuidade",
+   "zh-Hans": "灵巧",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Heavy",
+   "es": "Pesada",
+   "pt-BR": "Pesada",
+   "zh-Hans": "重型",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Light",
+   "es": "Ligera",
+   "pt-BR": "Leve",
+   "zh-Hans": "轻型",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Loading",
+   "es": "Recarga",
+   "pt-BR": "Recarga",
+   "zh-Hans": "装填",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Reach",
+   "es": "Gran alcance",
+   "pt-BR": "Alcance",
+   "zh-Hans": "触及",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Thrown",
+   "es": "Arrojadiza",
+   "pt-BR": "Arremesso",
+   "zh-Hans": "投掷",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Two-Handed",
+   "es": "A dos manos",
+   "pt-BR": "Duas Mãos",
+   "zh-Hans": "双手",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Versatile",
+   "es": "Versátil",
+   "pt-BR": "Versátil",
+   "zh-Hans": "多用",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Ammunition",
+   "es": "Munición",
+   "pt-BR": "Munição",
+   "zh-Hans": "弹药",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "FVTT-ZH"
+   }
+  },
+  {
+   "en": "Unaligned",
+   "es": "Sin alineamiento",
+   "pt-BR": "Sem alinhamento",
+   "zh-Hans": "无阵营",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Emanation",
+   "es": "emanación",
+   "pt-BR": "Emanação",
+   "zh-Hans": "光环",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Cone",
+   "es": "cono",
+   "pt-BR": "Cone",
+   "zh-Hans": "锥状区域",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Line",
+   "es": "línea",
+   "pt-BR": "Linha",
+   "zh-Hans": "线状区域",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Sphere",
+   "es": "esfera",
+   "pt-BR": "Esfera",
+   "zh-Hans": "球状区域",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "D20 Test",
+   "es": "prueba con d20",
+   "pt-BR": "Teste de D20",
+   "zh-Hans": "D20检定",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Bright Light",
+   "es": "luz brillante",
+   "pt-BR": "Luz Plena",
+   "zh-Hans": "明亮光照",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "5ECHM"
+   }
+  },
+  {
+   "en": "Dim Light",
+   "es": "luz tenue",
+   "pt-BR": "Penumbra",
+   "zh-Hans": "微光光照",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "5ECHM"
+   }
+  },
+  {
+   "en": "Difficult Terrain",
+   "es": "terreno difícil",
+   "pt-BR": "Terreno Difícil",
+   "zh-Hans": "困难地形",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Total Cover",
+   "es": "cobertura completa",
+   "pt-BR": "Cobertura Total",
+   "zh-Hans": "全身掩护",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Dash",
+   "es": "correr",
+   "pt-BR": "Disparada",
+   "zh-Hans": "疾走",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Disengage",
+   "es": "destrabarse",
+   "pt-BR": "Desengajar",
+   "zh-Hans": "撤离",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Hide",
+   "es": "esconderse",
+   "pt-BR": "Esconder",
+   "zh-Hans": "躲藏",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "5ECHM"
+   }
+  },
+  {
+   "en": "Fly Speed",
+   "es": "velocidad volando",
+   "pt-BR": "Deslocamento de Voo",
+   "zh-Hans": "飞行速度",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Burrow Speed",
+   "es": "velocidad excavando",
+   "pt-BR": "Deslocamento de Escavação",
+   "zh-Hans": "掘穴速度",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Trigger",
+   "es": "Detonante",
+   "pt-BR": "Gatilho",
+   "zh-Hans": "触发",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Response",
+   "es": "Respuesta",
+   "pt-BR": "Resposta",
+   "zh-Hans": "响应",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Recharge",
+   "es": "recarga",
+   "pt-BR": "recarga",
+   "zh-Hans": "充能",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Dungeon Master (DM)",
+   "es": "DM",
+   "pt-BR": "Mestre",
+   "zh-Hans": "DM",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Curse",
+   "es": "maldición",
+   "pt-BR": "maldição",
+   "zh-Hans": "诅咒",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Shape-shift",
+   "es": "cambiar de forma",
+   "pt-BR": "mudar de forma",
+   "zh-Hans": "变形",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Cleave",
+   "es": "Hender",
+   "pt-BR": "Trespassar",
+   "zh-Hans": "横扫",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   },
+   "note": "Maestría de arma"
+  },
+  {
+   "en": "Graze",
+   "es": "Rozar",
+   "pt-BR": "Resvalar",
+   "zh-Hans": "擦掠",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   },
+   "note": "Maestría de arma"
+  },
+  {
+   "en": "Nick",
+   "es": "Mellar",
+   "pt-BR": "Ágil",
+   "zh-Hans": "迅击",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   },
+   "note": "Maestría de arma"
+  },
+  {
+   "en": "Push",
+   "es": "Empujar",
+   "pt-BR": "Empurrar",
+   "zh-Hans": "推离",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   },
+   "note": "Maestría de arma"
+  },
+  {
+   "en": "Sap",
+   "es": "Debilitar",
+   "pt-BR": "Drenar",
+   "zh-Hans": "削弱",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "5ECHM"
+   },
+   "note": "Maestría de arma"
+  },
+  {
+   "en": "Slow (mastery)",
+   "es": "Ralentizar",
+   "pt-BR": "Lentidão",
+   "zh-Hans": "缓速",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "5ECHM"
+   },
+   "note": "Maestría de arma; en chino no es el conjuro 迟缓术"
+  },
+  {
+   "en": "Topple",
+   "es": "Derribar",
+   "pt-BR": "Derrubar",
+   "zh-Hans": "失衡",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "5ECHM"
+   },
+   "note": "Maestría de arma; también la opción del monje de la mano abierta"
+  },
+  {
+   "en": "Vex",
+   "es": "Molestar",
+   "pt-BR": "Afligir",
+   "zh-Hans": "侵扰",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   },
+   "note": "Maestría de arma"
+  },
+  {
+   "en": "Magic action",
+   "es": "acción de magia",
+   "pt-BR": "ação Magia",
+   "zh-Hans": "魔法动作",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "5ECHM"
+   }
+  },
+  {
+   "en": "Utilize action",
+   "es": "acción de utilizar",
+   "pt-BR": "ação Utilizar",
+   "zh-Hans": "操作动作",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Study action",
+   "es": "acción de estudiar",
+   "pt-BR": "ação Estudar",
+   "zh-Hans": "研究动作",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Lightly Obscured",
+   "es": "ligeramente oscuro",
+   "pt-BR": "Levemente Obscurecido",
+   "zh-Hans": "轻度遮蔽",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "5ECHM"
+   }
+  },
+  {
+   "en": "Heavily Obscured",
+   "es": "muy oscuro",
+   "pt-BR": "Totalmente Obscurecido",
+   "zh-Hans": "重度遮蔽",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "5ECHM"
+   }
+  },
+  {
+   "en": "Climb Speed",
+   "es": "velocidad trepando",
+   "pt-BR": "Deslocamento de Escalada",
+   "zh-Hans": "攀爬速度",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "5ECHM"
+   }
+  },
+  {
+   "en": "Swim Speed",
+   "es": "velocidad nadando",
+   "pt-BR": "Deslocamento de Natação",
+   "zh-Hans": "游泳速度",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Initiative count",
+   "es": "orden de iniciativa",
+   "pt-BR": "contagem de Iniciativa",
+   "zh-Hans": "先攻顺位",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "stat block",
+   "es": "perfil",
+   "pt-BR": "bloco de estatística",
+   "zh-Hans": "数据卡",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "WOTC-PT",
+    "zh-Hans": "5ECHM"
+   }
+  },
+  {
+   "en": "command word",
+   "es": "palabra de activación",
+   "pt-BR": "palavra de comando",
+   "zh-Hans": "命令语",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "command phrase",
+   "es": "frase de activación",
+   "pt-BR": "frase de comando",
+   "zh-Hans": "命令短语",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   },
+   "note": "En español, del SRD 5.1"
+  },
+  {
+   "en": "Feywild",
+   "es": "Parajes Feéricos",
+   "pt-BR": "Faéria",
+   "zh-Hans": "妖精荒野",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "5ECHM"
+   },
+   "note": "Plano"
+  },
+  {
+   "en": "Shadowfell",
+   "es": "Páramo Sombrío",
+   "pt-BR": "Umbra",
+   "zh-Hans": "堕影冥界",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "5ECHM"
+   },
+   "note": "Plano"
+  },
+  {
+   "en": "Arborea",
+   "es": "Arbórea",
+   "pt-BR": "Arbórea",
+   "zh-Hans": "阿波瑞亚",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   },
+   "note": "Plano"
+  },
+  {
+   "en": "Arcadia",
+   "es": "Arcadia",
+   "pt-BR": "Arcádia",
+   "zh-Hans": "阿卡迪亚",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   },
+   "note": "Plano"
+  },
+  {
+   "en": "Beastlands",
+   "es": "Tierras de las Bestias",
+   "pt-BR": "Terras das Feras",
+   "zh-Hans": "兽乡",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   },
+   "note": "Plano"
+  },
+  {
+   "en": "Bytopia",
+   "es": "Bitopía",
+   "pt-BR": "Bitopia",
+   "zh-Hans": "双子乐土",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   },
+   "note": "Plano"
+  },
+  {
+   "en": "Elysium",
+   "es": "Elíseo",
+   "pt-BR": "Elísio",
+   "zh-Hans": "极乐境",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   },
+   "note": "Plano"
+  },
+  {
+   "en": "Mechanus",
+   "es": "Mechanus",
+   "pt-BR": "Mechanus",
+   "zh-Hans": "机械境",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   },
+   "note": "Plano"
+  },
+  {
+   "en": "Mount Celestia",
+   "es": "Monte Celestia",
+   "pt-BR": "Monte Celestia",
+   "zh-Hans": "天堂山",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   },
+   "note": "Plano"
+  },
+  {
+   "en": "Ysgard",
+   "es": "Ysgard",
+   "pt-BR": "Ysgard",
+   "zh-Hans": "伊斯嘉德",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   },
+   "note": "Plano"
+  },
+  {
+   "en": "Abyss",
+   "es": "Abismo",
+   "pt-BR": "Abismo",
+   "zh-Hans": "无底深渊",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   },
+   "note": "Plano"
+  },
+  {
+   "en": "Acheron",
+   "es": "Aqueronte",
+   "pt-BR": "Aqueronte",
+   "zh-Hans": "阿刻戎",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   },
+   "note": "Plano"
+  },
+  {
+   "en": "Carceri",
+   "es": "Carceri",
+   "pt-BR": "Cárceri",
+   "zh-Hans": "卡瑟利",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   },
+   "note": "Plano"
+  },
+  {
+   "en": "Gehenna",
+   "es": "Gehenna",
+   "pt-BR": "Geena",
+   "zh-Hans": "焦炎地狱",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   },
+   "note": "Plano"
+  },
+  {
+   "en": "Hades",
+   "es": "Hades",
+   "pt-BR": "Hades",
+   "zh-Hans": "哈迪斯",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   },
+   "note": "Plano"
+  },
+  {
+   "en": "Limbo",
+   "es": "Limbo",
+   "pt-BR": "Limbo",
+   "zh-Hans": "混沌海",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   },
+   "note": "Plano"
+  },
+  {
+   "en": "Nine Hells",
+   "es": "Nueve Infiernos",
+   "pt-BR": "Nove Infernos",
+   "zh-Hans": "九层地狱",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "5ECHM"
+   },
+   "note": "Plano"
+  },
+  {
+   "en": "Pandemonium",
+   "es": "Pandemónium",
+   "pt-BR": "Pandemônio",
+   "zh-Hans": "万魔殿",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   },
+   "note": "Plano"
+  },
+  {
+   "en": "Contact (poison)",
+   "es": "contacto",
+   "pt-BR": "contato",
+   "zh-Hans": "接触型",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   },
+   "note": "Tipo de veneno"
+  },
+  {
+   "en": "Ingested (poison)",
+   "es": "ingerido",
+   "pt-BR": "ingerido",
+   "zh-Hans": "摄入型",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   },
+   "note": "Tipo de veneno"
+  },
+  {
+   "en": "Inhaled (poison)",
+   "es": "inhalado",
+   "pt-BR": "inalado",
+   "zh-Hans": "吸入型",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   },
+   "note": "Tipo de veneno"
+  },
+  {
+   "en": "Injury (poison)",
+   "es": "por herida",
+   "pt-BR": "ferimento",
+   "zh-Hans": "致伤型",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   },
+   "note": "Tipo de veneno; el SRD 5.1 dice «Herida»"
+  },
+  {
+   "en": "Sentient Magic Items",
+   "es": "objetos mágicos conscientes",
+   "pt-BR": "itens mágicos sencientes",
+   "zh-Hans": "智能魔法物品",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "sentience",
+   "es": "consciencia",
+   "pt-BR": "senciência",
+   "zh-Hans": "心智",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   },
+   "note": "De los objetos mágicos"
+  },
+  {
+   "en": "Rod",
+   "es": "vara",
+   "pt-BR": "bastão",
+   "zh-Hans": "权杖",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   },
+   "note": "Una sola palabra en español. El SRD usa «vara» para la categoría, pero llama «Cetro» a Rod of Rulership y Rod of Lordly Might"
+  },
+  {
+   "en": "Retributive Strike",
+   "es": "golpe vengador",
+   "pt-BR": "Golpe Retributivo",
+   "zh-Hans": "报复一击",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   },
+   "note": "Propiedad de bastones"
+  },
+  {
+   "en": "Power Strike",
+   "es": "Golpe de poder",
+   "pt-BR": "Golpe de Poder",
+   "zh-Hans": "威能打击",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   },
+   "note": "Staff of Power; en español, del SRD 5.1"
+  },
+  {
+   "en": "Spell Absorption",
+   "es": "Absorción de conjuros",
+   "pt-BR": "Absorção de Magia",
+   "zh-Hans": "法术吸收",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   },
+   "note": "Staff of the Magi"
+  },
+  {
+   "en": "Lightning (staff, on a hit)",
+   "es": "Golpe relampagueante",
+   "pt-BR": "Relâmpago",
+   "zh-Hans": "闪电",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   },
+   "note": "Staff of Thunder and Lightning"
+  },
+  {
+   "en": "Thunder (staff, on a hit)",
+   "es": "Golpe atronador",
+   "pt-BR": "Trovão",
+   "zh-Hans": "雷鸣",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   },
+   "note": "Staff of Thunder and Lightning"
+  },
+  {
+   "en": "Lightning Strike",
+   "es": "Relámpago",
+   "pt-BR": "Descarga de Relâmpago",
+   "zh-Hans": "闪电打击",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   },
+   "note": "Staff of Thunder and Lightning"
+  },
+  {
+   "en": "Thunderclap",
+   "es": "Trueno",
+   "pt-BR": "Estrondo de Trovão",
+   "zh-Hans": "雷霆轰鸣",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   },
+   "note": "Staff of Thunder and Lightning"
+  },
+  {
+   "en": "Drain Life",
+   "es": "Drenar vida",
+   "pt-BR": "Drenar Vida",
+   "zh-Hans": "吸取生命",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   },
+   "note": "Rod of Lordly Might"
+  },
+  {
+   "en": "Paralyze",
+   "es": "Paralizar",
+   "pt-BR": "Paralisar",
+   "zh-Hans": "麻痹",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   },
+   "note": "Rod of Lordly Might"
+  },
+  {
+   "en": "Terrify",
+   "es": "Aterrorizar",
+   "pt-BR": "Aterrorizar",
+   "zh-Hans": "恐吓",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   },
+   "note": "Rod of Lordly Might"
+  },
+  {
+   "en": "Reaping Scythe",
+   "es": "guadaña segadora",
+   "pt-BR": "Foice Ceifadora",
+   "zh-Hans": "收割镰刀",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   },
+   "note": "Avatar de la Muerte"
+  },
+  {
+   "en": "Ball Lightning",
+   "es": "Bola de rayos",
+   "pt-BR": "Relâmpago Esférico",
+   "zh-Hans": "球状闪电",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   },
+   "note": "Ring of Shooting Stars. SRD 5.1; el 5.2.1 dice «Esferas de rayos»"
+  },
+  {
+   "en": "contested by (check)",
+   "es": "prueba enfrentada a",
+   "pt-BR": "teste resistido por",
+   "zh-Hans": "对抗",
+   "source": {
+    "es": "sin verificar",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   },
+   "note": "Regla de 2014; el SRD 5.1 dice «tirada enfrentada»"
+  },
+  {
+   "en": "gaming set",
+   "es": "juego",
+   "pt-BR": "conjunto de jogo",
+   "zh-Hans": "游戏组",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Beholder",
+   "es": "contemplador",
+   "pt-BR": "observador",
+   "zh-Hans": "眼魔",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   },
+   "note": "En español, del SRD 5.1"
+  },
+  {
+   "en": "Ogre mage",
+   "es": "ogro mago",
+   "pt-BR": "ogro mago",
+   "zh-Hans": "食人魔法师",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   },
+   "note": "En español, del SRD 5.1"
+  },
+  {
+   "en": "Vizier (card)",
+   "es": "Visir",
+   "pt-BR": "Vizir",
+   "zh-Hans": "维齐尔",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   },
+   "note": "En español, del SRD 5.1"
+  },
+  {
+   "en": "Idiot (card)",
+   "es": "Idiota",
+   "pt-BR": "Idiota",
+   "zh-Hans": "白痴",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   },
+   "note": "En español, del SRD 5.1"
+  },
+  {
+   "en": "Feather Token: Anchor, Bird, Fan, Swan Boat, Tree, Whip",
+   "es": "Ancla, Pájaro, Abanico, Bote cisne, Árbol, Látigo",
+   "pt-BR": "Âncora, Ave, Leque, Barco cisne, Árvore, Chicote",
+   "zh-Hans": "锚、鸟、扇、天鹅船、树、鞭",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   },
+   "note": "Variantes"
+  },
+  {
+   "en": "Bead of Blessing",
+   "es": "Cuenta de bendición",
+   "pt-BR": "Conta da Bênção",
+   "zh-Hans": "祝福念珠",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   },
+   "note": "Collar de plegarias"
+  },
+  {
+   "en": "Bead of Smiting",
+   "es": "Cuenta castigadora",
+   "pt-BR": "Conta da Destruição",
+   "zh-Hans": "斩击念珠",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   },
+   "note": "Collar de plegarias"
+  },
+  {
+   "en": "Border Ethereal",
+   "es": "Frontera Etérea",
+   "pt-BR": "Fronteira Etérea",
+   "zh-Hans": "边界以太",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "5ECHM"
+   },
+   "note": "Región del Plano Etéreo"
+  },
+  {
+   "en": "Ethereal Plane",
+   "es": "Plano Etéreo",
+   "pt-BR": "Plano Etéreo",
+   "zh-Hans": "以太位面",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "5ECHM"
+   },
+   "note": "Plano"
+  },
+  {
+   "en": "Astral Plane",
+   "es": "Plano Astral",
+   "pt-BR": "Plano Astral",
+   "zh-Hans": "星界位面",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   },
+   "note": "Plano"
+  },
+  {
+   "en": "Material Plane",
+   "es": "Plano Material",
+   "pt-BR": "Plano Material",
+   "zh-Hans": "物质位面",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "5ECHM"
+   },
+   "note": "Plano; no 主物质位面"
+  },
+  {
+   "en": "City of Brass",
+   "es": "Ciudad de Oropel",
+   "pt-BR": "Cidade de Latão",
+   "zh-Hans": "黄铜城",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   },
+   "note": "Lugar del Plano Elemental del Fuego"
+  },
+  {
+   "en": "Half Cover",
+   "es": "cobertura media",
+   "pt-BR": "Meia Cobertura",
+   "zh-Hans": "半身掩护",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "WOTC-PT",
+    "zh-Hans": "5ECHM"
+   }
+  },
+  {
+   "en": "Dodge action",
+   "es": "acción de esquivar",
+   "pt-BR": "ação Esquivar",
+   "zh-Hans": "回避动作",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "5ECHM"
+   },
+   "note": "闪避 queda para los rasgos Evasion y Uncanny Dodge"
+  },
+  {
+   "en": "Search action",
+   "es": "acción de buscar",
+   "pt-BR": "ação Procurar",
+   "zh-Hans": "搜索动作",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "5ECHM"
+   }
+  },
+  {
+   "en": "Cylinder",
+   "es": "cilindro",
+   "pt-BR": "Cilindro",
+   "zh-Hans": "柱状区域",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "5ECHM"
+   },
+   "note": "Área"
+  },
+  {
+   "en": "Spellcasting Focus",
+   "es": "canalizador mágico",
+   "pt-BR": "Foco de Conjuração",
+   "zh-Hans": "施法法器",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "5ECHM"
+   }
+  },
+  {
+   "en": "spellcasting ability",
+   "es": "aptitud mágica",
+   "pt-BR": "atributo de conjuração",
+   "zh-Hans": "施法属性",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "5ECHM"
+   }
+  },
+  {
+   "en": "friendly (creature)",
+   "es": "amistoso",
+   "pt-BR": "amistoso",
+   "zh-Hans": "友好",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "5ECHM"
+   }
+  },
+  {
+   "en": "unoccupied space",
+   "es": "espacio sin ocupar",
+   "pt-BR": "espaço desocupado",
+   "zh-Hans": "未被占据的空间",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "extradimensional",
+   "es": "extradimensional",
+   "pt-BR": "extradimensional",
+   "zh-Hans": "超次元",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "hover",
+   "es": "levitar",
+   "pt-BR": "pairar",
+   "zh-Hans": "悬浮",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "5ECHM"
+   }
+  },
+  {
+   "en": "rod of cancellation",
+   "es": "vara de anulación",
+   "pt-BR": "bastão do cancelamento",
+   "zh-Hans": "解除权杖",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   },
+   "note": "No tiene ficha en el catálogo"
+  },
+  {
+   "en": "Narrator",
+   "es": "Narrador",
+   "pt-BR": "Narrador",
+   "zh-Hans": "叙述者",
+   "source": {
+    "es": "sin verificar",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   },
+   "note": "A5E; en el SRD es el DM"
+  },
+  {
+   "en": "fatigue (A5E)",
+   "es": "fatiga",
+   "pt-BR": "Fadiga",
+   "zh-Hans": "疲劳",
+   "source": {
+    "es": "sin verificar",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   },
+   "note": "Se cuenta por niveles; no es «exhaustion»"
+  },
+  {
+   "en": "strife (A5E)",
+   "es": "angustia",
+   "pt-BR": "Angústia",
+   "zh-Hans": "苦恼",
+   "source": {
+    "es": "sin verificar",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   },
+   "note": "Se cuenta por niveles"
+  },
+  {
+   "en": "rattled (A5E)",
+   "es": "alterado",
+   "pt-BR": "Abalado",
+   "zh-Hans": "慌乱",
+   "source": {
+    "es": "sin verificar",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   },
+   "note": "Estado"
+  },
+  {
+   "en": "slowed (A5E)",
+   "es": "ralentizado",
+   "pt-BR": "Lento",
+   "zh-Hans": "迟缓",
+   "source": {
+    "es": "sin verificar",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   },
+   "note": "Estado"
+  },
+  {
+   "en": "confused (A5E)",
+   "es": "confundido",
+   "pt-BR": "Confuso",
+   "zh-Hans": "困惑",
+   "source": {
+    "es": "sin verificar",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   },
+   "note": "Estado"
+  },
+  {
+   "en": "doomed (A5E)",
+   "es": "condenado",
+   "pt-BR": "Condenado",
+   "zh-Hans": "厄运缠身",
+   "source": {
+    "es": "sin verificar",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   },
+   "note": "Estado"
+  },
+  {
+   "en": "ongoing damage",
+   "es": "daño continuo",
+   "pt-BR": "dano contínuo",
+   "zh-Hans": "持续伤害",
+   "source": {
+    "es": "sin verificar",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "expertise die",
+   "es": "dado de pericia",
+   "pt-BR": "dado de especialização",
+   "zh-Hans": "专精骰",
+   "source": {
+    "es": "sin verificar",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   },
+   "note": "A5E"
+  },
+  {
+   "en": "maneuver",
+   "es": "maniobra",
+   "pt-BR": "manobra",
+   "zh-Hans": "战技",
+   "source": {
+    "es": "sin verificar",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   },
+   "note": "A5E y guerrero del SRD"
+  },
+  {
+   "en": "exertion",
+   "es": "esfuerzo",
+   "pt-BR": "esforço",
+   "zh-Hans": "劲力",
+   "source": {
+    "es": "sin verificar",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   },
+   "note": "A5E"
+  },
+  {
+   "en": "combat tradition",
+   "es": "tradición de combate",
+   "pt-BR": "tradição de combate",
+   "zh-Hans": "战斗流派",
+   "source": {
+    "es": "sin verificar",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   },
+   "note": "A5E"
+  },
+  {
+   "en": "Biting Zephyr",
+   "es": "Céfiro cortante",
+   "pt-BR": "Zéfiro Cortante",
+   "zh-Hans": "凛冽西风",
+   "source": {
+    "es": "sin verificar",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   },
+   "note": "Tradición de combate"
+  },
+  {
+   "en": "Mirror's Glint",
+   "es": "Destello del espejo",
+   "pt-BR": "Brilho do Espelho",
+   "zh-Hans": "镜光",
+   "source": {
+    "es": "sin verificar",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   },
+   "note": "Tradición de combate"
+  },
+  {
+   "en": "Mist and Shade",
+   "es": "Bruma y sombra",
+   "pt-BR": "Névoa e Sombra",
+   "zh-Hans": "雾影",
+   "source": {
+    "es": "sin verificar",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   },
+   "note": "Tradición de combate"
+  },
+  {
+   "en": "Rapid Current",
+   "es": "Corriente rápida",
+   "pt-BR": "Correnteza Veloz",
+   "zh-Hans": "激流",
+   "source": {
+    "es": "sin verificar",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   },
+   "note": "Tradición de combate"
+  },
+  {
+   "en": "Razor's Edge",
+   "es": "Filo de la navaja",
+   "pt-BR": "Fio da Navalha",
+   "zh-Hans": "剃刀之锋",
+   "source": {
+    "es": "sin verificar",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   },
+   "note": "Tradición de combate"
+  },
+  {
+   "en": "Sanguine Knot",
+   "es": "Nudo sanguíneo",
+   "pt-BR": "Nó Sanguíneo",
+   "zh-Hans": "血结",
+   "source": {
+    "es": "sin verificar",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   },
+   "note": "Tradición de combate"
+  },
+  {
+   "en": "Spirited Steed",
+   "es": "Corcel brioso",
+   "pt-BR": "Corcel Fogoso",
+   "zh-Hans": "烈马",
+   "source": {
+    "es": "sin verificar",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   },
+   "note": "Tradición de combate"
+  },
+  {
+   "en": "Unending Wheel",
+   "es": "Rueda interminable",
+   "pt-BR": "Roda sem Fim",
+   "zh-Hans": "无尽之轮",
+   "source": {
+    "es": "sin verificar",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   },
+   "note": "Tradición de combate"
+  },
+  {
+   "en": "herald (A5E)",
+   "es": "heraldo",
+   "pt-BR": "arauto",
+   "zh-Hans": "使者",
+   "source": {
+    "es": "sin verificar",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   },
+   "note": "Clase; en «Conjure Herald» es un mensajero: 传令者"
+  },
+  {
+   "en": "the Dreaming",
+   "es": "la Ensoñación",
+   "pt-BR": "o Sonhar",
+   "zh-Hans": "梦境界",
+   "source": {
+    "es": "sin verificar",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   },
+   "note": "Plano de A5E; «ensueño» es el conjuro Dream"
+  },
+  {
+   "en": "alignment trait",
+   "es": "rasgo de alineamiento",
+   "pt-BR": "traço de alinhamento",
+   "zh-Hans": "阵营特性",
+   "source": {
+    "es": "sin verificar",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   },
+   "note": "A5E"
+  },
+  {
+   "en": "apocalyptic fungus",
+   "es": "hongo apocalíptico",
+   "pt-BR": "fungo apocalíptico",
+   "zh-Hans": "末日真菌",
+   "source": {
+    "es": "sin verificar",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   },
+   "note": "Black Flag"
+  },
+  {
+   "en": "healer's satchel",
+   "es": "bolsa de sanador",
+   "pt-BR": "bolsa de curandeiro",
+   "zh-Hans": "医疗者背包",
+   "source": {
+    "es": "sin verificar",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   },
+   "note": "Distinta de «healer's kit»"
+  }
+ ],
+ "spells": [
+  {
+   "en": "Acid Arrow",
+   "es": "flecha ácida",
+   "pt-BR": "Flecha Ácida",
+   "zh-Hans": "强酸箭",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Acid Splash",
+   "es": "salpicadura ácida",
+   "pt-BR": "Bolha Ácida",
+   "zh-Hans": "强酸飞溅",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Aid",
+   "es": "auxilio",
+   "pt-BR": "Auxílio",
+   "zh-Hans": "援助术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Alarm",
+   "es": "alarma",
+   "pt-BR": "Alarme",
+   "zh-Hans": "警报术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Alter Self",
+   "es": "alterar el propio aspecto",
+   "pt-BR": "Alterar-se",
+   "zh-Hans": "变身术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Animal Friendship",
+   "es": "encantar animal",
+   "pt-BR": "Amizade Animal",
+   "zh-Hans": "化兽为友",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Animal Messenger",
+   "es": "mensajero animal",
+   "pt-BR": "Mensageiro Animal",
+   "zh-Hans": "动物信使",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Animal Shapes",
+   "es": "aspectos animales",
+   "pt-BR": "Formas Animais",
+   "zh-Hans": "群体变兽术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Animate Dead",
+   "es": "animar a los muertos",
+   "pt-BR": "Animar Mortos",
+   "zh-Hans": "操纵死尸",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Animate Objects",
+   "es": "animar objetos",
+   "pt-BR": "Animar Objetos",
+   "zh-Hans": "活化物体",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Antilife Shell",
+   "es": "caparazón antivida",
+   "pt-BR": "Cúpula Antivida",
+   "zh-Hans": "防生护壳",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Antimagic Field",
+   "es": "campo antimagia",
+   "pt-BR": "Campo Antimagia",
+   "zh-Hans": "反魔法场",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Antipathy/Sympathy",
+   "es": "antipatía/simpatía",
+   "pt-BR": "Antipatia/Simpatia",
+   "zh-Hans": "厌恶/关怀",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Arcane Eye",
+   "es": "ojo arcano",
+   "pt-BR": "Olho Arcano",
+   "zh-Hans": "秘法眼",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Arcane Hand",
+   "es": "mano arcana",
+   "pt-BR": "Mão Arcana",
+   "zh-Hans": "奥术之手",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Arcane Lock",
+   "es": "cerradura arcana",
+   "pt-BR": "Tranca Arcana",
+   "zh-Hans": "秘法锁",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Arcane Sword",
+   "es": "espada arcana",
+   "pt-BR": "Espada Arcana",
+   "zh-Hans": "奥术之剑",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Arcanist's Magic Aura",
+   "es": "aura mágica de arcanista",
+   "pt-BR": "Aura Mágica do Arcanista",
+   "zh-Hans": "秘法师的魔法灵光",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Astral Projection",
+   "es": "proyección astral",
+   "pt-BR": "Projeção Astral",
+   "zh-Hans": "星界投射",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Augury",
+   "es": "augurio",
+   "pt-BR": "Augúrio",
+   "zh-Hans": "卜筮术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Aura of Life",
+   "es": "aura de vida",
+   "pt-BR": "Aura de Vida",
+   "zh-Hans": "生命灵光",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Awaken",
+   "es": "despertar",
+   "pt-BR": "Despertar",
+   "zh-Hans": "启蒙术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Bane",
+   "es": "perdición",
+   "pt-BR": "Perdição",
+   "zh-Hans": "灾祸术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Banishment",
+   "es": "destierro",
+   "pt-BR": "Banimento",
+   "zh-Hans": "放逐术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Barkskin",
+   "es": "piel robliza",
+   "pt-BR": "Pele-casca",
+   "zh-Hans": "树肤术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Beacon of Hope",
+   "es": "señal de esperanza",
+   "pt-BR": "Sinal de Esperança",
+   "zh-Hans": "希望信标",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Befuddlement",
+   "es": "ofuscación",
+   "pt-BR": "Ofuscação",
+   "zh-Hans": "迷心术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Bestow Curse",
+   "es": "imponer maldición",
+   "pt-BR": "Rogar Maldição",
+   "zh-Hans": "降咒",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Black Tentacles",
+   "es": "tentáculos negros",
+   "pt-BR": "Tentáculos Negros",
+   "zh-Hans": "黑触手",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Blade Barrier",
+   "es": "barrera de cuchillas",
+   "pt-BR": "Barreira de Lâminas",
+   "zh-Hans": "剑刃护壁",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Bless",
+   "es": "bendición",
+   "pt-BR": "Bênção",
+   "zh-Hans": "祝福术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Blight",
+   "es": "marchitar",
+   "pt-BR": "Malogro",
+   "zh-Hans": "枯萎术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Blindness/Deafness",
+   "es": "sordera/ceguera",
+   "pt-BR": "Cegueira/Surdez",
+   "zh-Hans": "目盲/耳聋术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Blink",
+   "es": "desplazamiento",
+   "pt-BR": "Piscar",
+   "zh-Hans": "闪现术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Blur",
+   "es": "contorno borroso",
+   "pt-BR": "Turvar",
+   "zh-Hans": "朦胧术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Branding Smite",
+   "es": "castigo marcador",
+   "pt-BR": "Marca da Punição",
+   "zh-Hans": "烙印斩",
+   "source": {
+    "es": "sin verificar",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Burning Hands",
+   "es": "manos ardientes",
+   "pt-BR": "Mãos Flamejantes",
+   "zh-Hans": "燃烧之手",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Call Lightning",
+   "es": "llamar al relámpago",
+   "pt-BR": "Convocar Relâmpagos",
+   "zh-Hans": "召雷术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Calm Emotions",
+   "es": "calmar emociones",
+   "pt-BR": "Acalmar Emoções",
+   "zh-Hans": "安定心神",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Chain Lightning",
+   "es": "relámpago en cadena",
+   "pt-BR": "Corrente de Relâmpagos",
+   "zh-Hans": "连环闪电",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Charm Monster",
+   "es": "hechizar monstruo",
+   "pt-BR": "Enfeitiçar Monstro",
+   "zh-Hans": "魅惑怪物",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Charm Person",
+   "es": "hechizar persona",
+   "pt-BR": "Enfeitiçar Pessoa",
+   "zh-Hans": "魅惑类人",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Chill Touch",
+   "es": "toque helado",
+   "pt-BR": "Toque Necrótico",
+   "zh-Hans": "颤栗之触",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Chromatic Orb",
+   "es": "orbe cromático",
+   "pt-BR": "Orbe Cromático",
+   "zh-Hans": "繁彩球",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Circle of Death",
+   "es": "círculo de muerte",
+   "pt-BR": "Círculo da Morte",
+   "zh-Hans": "死亡法阵",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Clairvoyance",
+   "es": "clarividencia",
+   "pt-BR": "Clarividência",
+   "zh-Hans": "鹰眼术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Clone",
+   "es": "clon",
+   "pt-BR": "Clone",
+   "zh-Hans": "克隆术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Cloudkill",
+   "es": "nube aniquiladora",
+   "pt-BR": "Névoa Mortal",
+   "zh-Hans": "死云术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Color Spray",
+   "es": "rociada de color",
+   "pt-BR": "Leque Cromático",
+   "zh-Hans": "七彩喷射",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Command",
+   "es": "orden imperiosa",
+   "pt-BR": "Comando",
+   "zh-Hans": "命令术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Commune",
+   "es": "comunión",
+   "pt-BR": "Comunhão",
+   "zh-Hans": "通神术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Commune with Nature",
+   "es": "comunión con la naturaleza",
+   "pt-BR": "Comunhão com a Natureza",
+   "zh-Hans": "问道自然",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Comprehend Languages",
+   "es": "entender idiomas",
+   "pt-BR": "Compreender Idiomas",
+   "zh-Hans": "通晓语言",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Compulsion",
+   "es": "compulsión",
+   "pt-BR": "Compulsão",
+   "zh-Hans": "强迫术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Cone of Cold",
+   "es": "cono de frío",
+   "pt-BR": "Cone de Frio",
+   "zh-Hans": "冰锥术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Confusion",
+   "es": "confusión",
+   "pt-BR": "Confusão",
+   "zh-Hans": "困惑术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Conjure Animals",
+   "es": "conjurar animales",
+   "pt-BR": "Conjurar Animais",
+   "zh-Hans": "咒唤动物",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Conjure Celestial",
+   "es": "conjurar celestial",
+   "pt-BR": "Invocar Celestial",
+   "zh-Hans": "咒唤天族",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Conjure Elemental",
+   "es": "conjurar elemental",
+   "pt-BR": "Invocar Elemental",
+   "zh-Hans": "咒唤元素",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Conjure Fey",
+   "es": "conjurar feérico",
+   "pt-BR": "Invocar Feérico",
+   "zh-Hans": "咒唤妖精",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Conjure Minor Elementals",
+   "es": "conjurar elementales menores",
+   "pt-BR": "Invocar Elementais Menores",
+   "zh-Hans": "咒唤次级元素",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Conjure Woodland Beings",
+   "es": "conjurar seres del bosque",
+   "pt-BR": "Invocar Seres da Floresta",
+   "zh-Hans": "咒唤林地生物",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Contact Other Plane",
+   "es": "contactar con otro plano",
+   "pt-BR": "Contato Extraplanar",
+   "zh-Hans": "异界探知",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Contagion",
+   "es": "contagio",
+   "pt-BR": "Contágio",
+   "zh-Hans": "疫病术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Contingency",
+   "es": "contingencia",
+   "pt-BR": "Contingência",
+   "zh-Hans": "触发术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Continual Flame",
+   "es": "llama permanente",
+   "pt-BR": "Chama Contínua",
+   "zh-Hans": "不灭明焰",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Control Water",
+   "es": "controlar agua",
+   "pt-BR": "Controlar Água",
+   "zh-Hans": "操控水体",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Control Weather",
+   "es": "controlar el clima",
+   "pt-BR": "Controlar o Clima",
+   "zh-Hans": "操控天气",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Counterspell",
+   "es": "contrahechizo",
+   "pt-BR": "Contramagia",
+   "zh-Hans": "法术反制",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Create Food and Water",
+   "es": "crear comida y agua",
+   "pt-BR": "Criar Comida e Água",
+   "zh-Hans": "造粮术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Create Undead",
+   "es": "crear muerto viviente",
+   "pt-BR": "Criar Mortos-Vivos",
+   "zh-Hans": "创造亡灵",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Create or Destroy Water",
+   "es": "crear o destruir agua",
+   "pt-BR": "Criar ou Destruir Água",
+   "zh-Hans": "造水/枯水术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Creation",
+   "es": "creación",
+   "pt-BR": "Criação",
+   "zh-Hans": "造物术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Cure Wounds",
+   "es": "curar heridas",
+   "pt-BR": "Curar Ferimentos",
+   "zh-Hans": "疗伤术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Dancing Lights",
+   "es": "luces danzantes",
+   "pt-BR": "Luzes Dançantes",
+   "zh-Hans": "舞光术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Darkness",
+   "es": "oscuridad",
+   "pt-BR": "Escuridão",
+   "zh-Hans": "黑暗术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Darkvision",
+   "es": "visión en la oscuridad",
+   "pt-BR": "Visão no Escuro",
+   "zh-Hans": "黑暗视觉",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Daylight",
+   "es": "luz del día",
+   "pt-BR": "Luz do Dia",
+   "zh-Hans": "昼明术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Death Ward",
+   "es": "guarda contra la muerte",
+   "pt-BR": "Proteção Contra Morte",
+   "zh-Hans": "防死结界",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Delayed Blast Fireball",
+   "es": "bola de fuego de explosión retardada",
+   "pt-BR": "Bola de Fogo Adiável",
+   "zh-Hans": "延迟爆裂火球",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Demiplane",
+   "es": "semiplano",
+   "pt-BR": "Semiplano",
+   "zh-Hans": "半位面",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Detect Evil and Good",
+   "es": "detectar el bien y el mal",
+   "pt-BR": "Detectar o Bem e o Mal",
+   "zh-Hans": "侦测善恶",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Detect Magic",
+   "es": "detectar magia",
+   "pt-BR": "Detectar Magia",
+   "zh-Hans": "侦测魔法",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Detect Poison and Disease",
+   "es": "detectar venenos y enfermedades",
+   "pt-BR": "Detectar Veneno e Doença",
+   "zh-Hans": "侦测毒性和疾病",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Detect Thoughts",
+   "es": "detectar pensamientos",
+   "pt-BR": "Detectar Pensamentos",
+   "zh-Hans": "侦测思想",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Dimension Door",
+   "es": "puerta dimensional",
+   "pt-BR": "Porta Dimensional",
+   "zh-Hans": "任意门",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Disguise Self",
+   "es": "disfrazarse",
+   "pt-BR": "Disfarçar-se",
+   "zh-Hans": "易容术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Disintegrate",
+   "es": "desintegrar",
+   "pt-BR": "Desintegrar",
+   "zh-Hans": "解离术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Dispel Evil and Good",
+   "es": "disipar el bien y el mal",
+   "pt-BR": "Dissipar o Bem e o Mal",
+   "zh-Hans": "驱逐善恶",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Dispel Magic",
+   "es": "disipar magia",
+   "pt-BR": "Dissipar Magia",
+   "zh-Hans": "解除魔法",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Dissonant Whispers",
+   "es": "susurros discordantes",
+   "pt-BR": "Sussurros Dissonantes",
+   "zh-Hans": "不谐低语",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Divination",
+   "es": "adivinación",
+   "pt-BR": "Presságio",
+   "zh-Hans": "预言术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Divine Favor",
+   "es": "favor divino",
+   "pt-BR": "Favor Divino",
+   "zh-Hans": "神恩",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Divine Smite",
+   "es": "castigo divino",
+   "pt-BR": "Punição Divina",
+   "zh-Hans": "至圣斩",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Divine Word",
+   "es": "palabra divina",
+   "pt-BR": "Palavra Sagrada",
+   "zh-Hans": "圣言术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Dominate Beast",
+   "es": "dominar bestia",
+   "pt-BR": "Dominar Fera",
+   "zh-Hans": "支配野兽",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Dominate Monster",
+   "es": "dominar monstruo",
+   "pt-BR": "Dominar Monstro",
+   "zh-Hans": "支配怪物",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Dominate Person",
+   "es": "dominar persona",
+   "pt-BR": "Dominar Pessoa",
+   "zh-Hans": "支配类人",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Dragon's Breath",
+   "es": "aliento de dragón",
+   "pt-BR": "Sopro de Dragão",
+   "zh-Hans": "龙息术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Dream",
+   "es": "ensueño",
+   "pt-BR": "Sonho",
+   "zh-Hans": "托梦术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Druidcraft",
+   "es": "saber druídico",
+   "pt-BR": "Arte Druídica",
+   "zh-Hans": "德鲁伊伎俩",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Earthquake",
+   "es": "terremoto",
+   "pt-BR": "Terremoto",
+   "zh-Hans": "地震术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Eldritch Blast",
+   "es": "descarga sobrenatural",
+   "pt-BR": "Raio Místico",
+   "zh-Hans": "魔能爆",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Elementalism",
+   "es": "elementalismo",
+   "pt-BR": "Elementalismo",
+   "zh-Hans": "四象法门",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Enhance Ability",
+   "es": "potenciar característica",
+   "pt-BR": "Aprimorar Atributo",
+   "zh-Hans": "强化属性",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Enlarge/Reduce",
+   "es": "agrandar/reducir",
+   "pt-BR": "Aumentar/Reduzir",
+   "zh-Hans": "变巨/缩小术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Ensnaring Strike",
+   "es": "golpe apresador",
+   "pt-BR": "Golpe Constritor",
+   "zh-Hans": "诱捕打击",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Entangle",
+   "es": "enmarañar",
+   "pt-BR": "Emaranhar",
+   "zh-Hans": "纠缠术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Enthrall",
+   "es": "embelesar",
+   "pt-BR": "Cativar",
+   "zh-Hans": "注目术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Etherealness",
+   "es": "excursión etérea",
+   "pt-BR": "Forma Etérea",
+   "zh-Hans": "以太化",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Expeditious Retreat",
+   "es": "retirada expeditiva",
+   "pt-BR": "Retirada Acelerada",
+   "zh-Hans": "脚底抹油",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Eyebite",
+   "es": "mal de ojo",
+   "pt-BR": "Mau Olhado",
+   "zh-Hans": "摄心目光",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Fabricate",
+   "es": "fabricar",
+   "pt-BR": "Fabricar",
+   "zh-Hans": "鬼斧神工",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Faerie Fire",
+   "es": "fuego feérico",
+   "pt-BR": "Fogo das Fadas",
+   "zh-Hans": "妖火",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Faithful Hound",
+   "es": "mastín fiel",
+   "pt-BR": "Cão Fiel",
+   "zh-Hans": "忠犬",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "False Life",
+   "es": "falsa vida",
+   "pt-BR": "Vitalidade Vazia",
+   "zh-Hans": "虚假生命",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Fear",
+   "es": "terror",
+   "pt-BR": "Medo",
+   "zh-Hans": "恐惧术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Feather Fall",
+   "es": "caída de pluma",
+   "pt-BR": "Queda Suave",
+   "zh-Hans": "羽落术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Feeblemind",
+   "es": "debilidad mental",
+   "pt-BR": "Enfraquecer Intelecto",
+   "zh-Hans": "弱智术",
+   "source": {
+    "es": "sin verificar",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Find Familiar",
+   "es": "encontrar familiar",
+   "pt-BR": "Convocar Familiar",
+   "zh-Hans": "寻获魔宠",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Find Steed",
+   "es": "hallar corcel",
+   "pt-BR": "Convocar Montaria",
+   "zh-Hans": "寻获坐骑",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Find Traps",
+   "es": "detectar trampas",
+   "pt-BR": "Encontrar Armadilhas",
+   "zh-Hans": "寻找陷阱",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Find the Path",
+   "es": "encontrar el camino",
+   "pt-BR": "Encontrar o Caminho",
+   "zh-Hans": "寻路术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Finger of Death",
+   "es": "dedo de la muerte",
+   "pt-BR": "Dedo da Morte",
+   "zh-Hans": "死亡一指",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Fire Bolt",
+   "es": "descarga de fuego",
+   "pt-BR": "Raio de Fogo",
+   "zh-Hans": "火焰箭",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Fire Shield",
+   "es": "escudo de fuego",
+   "pt-BR": "Escudo Ardente",
+   "zh-Hans": "火焰护盾",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Fire Storm",
+   "es": "tormenta de fuego",
+   "pt-BR": "Tempestade de Fogo",
+   "zh-Hans": "火焰风暴",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Fireball",
+   "es": "bola de fuego",
+   "pt-BR": "Bola de Fogo",
+   "zh-Hans": "火球术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Flame Blade",
+   "es": "hoja de fuego",
+   "pt-BR": "Lâmina Flamejante",
+   "zh-Hans": "焰刃术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Flame Strike",
+   "es": "golpe flamígero",
+   "pt-BR": "Coluna de Chamas",
+   "zh-Hans": "焰击术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Flaming Sphere",
+   "es": "esfera de llamas",
+   "pt-BR": "Esfera Flamejante",
+   "zh-Hans": "炽焰法球",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Flesh to Stone",
+   "es": "de la carne a la piedra",
+   "pt-BR": "De Carne Para Pedra",
+   "zh-Hans": "石化术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Floating Disk",
+   "es": "disco flotante",
+   "pt-BR": "Disco Flutuante",
+   "zh-Hans": "浮碟术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Fly",
+   "es": "volar",
+   "pt-BR": "Voo",
+   "zh-Hans": "飞行术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Fog Cloud",
+   "es": "nube de oscurecimiento",
+   "pt-BR": "Névoa Obscurecente",
+   "zh-Hans": "云雾术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Forbiddance",
+   "es": "prohibición",
+   "pt-BR": "Proibição",
+   "zh-Hans": "禁制术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Forcecage",
+   "es": "jaula de fuerza",
+   "pt-BR": "Cárcere de Energia",
+   "zh-Hans": "力场监牢",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Foresight",
+   "es": "presciencia",
+   "pt-BR": "Sexto Sentido",
+   "zh-Hans": "预警术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Freedom of Movement",
+   "es": "libertad de movimiento",
+   "pt-BR": "Movimentação Livre",
+   "zh-Hans": "行动自如",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Freezing Sphere",
+   "es": "esfera congelante",
+   "pt-BR": "Esfera Congelante",
+   "zh-Hans": "冰封法球",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Gaseous Form",
+   "es": "forma gaseosa",
+   "pt-BR": "Forma Gasosa",
+   "zh-Hans": "气化形体",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Gate",
+   "es": "portal",
+   "pt-BR": "Portal",
+   "zh-Hans": "异界之门",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Geas",
+   "es": "geas",
+   "pt-BR": "Missão",
+   "zh-Hans": "指使术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Gentle Repose",
+   "es": "dulce descanso",
+   "pt-BR": "Repouso Tranquilo",
+   "zh-Hans": "遗体防腐",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Giant Insect",
+   "es": "insecto gigante",
+   "pt-BR": "Inseto Gigante",
+   "zh-Hans": "巨虫术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Glibness",
+   "es": "labia",
+   "pt-BR": "Loquacidade",
+   "zh-Hans": "花言巧语",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Globe of Invulnerability",
+   "es": "globo de invulnerabilidad",
+   "pt-BR": "Globo de Invulnerabilidade",
+   "zh-Hans": "法术无效结界",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Glyph of Warding",
+   "es": "glifo custodio",
+   "pt-BR": "Glifo de Proteção",
+   "zh-Hans": "守卫刻文",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Goodberry",
+   "es": "buenas bayas",
+   "pt-BR": "Bom Fruto",
+   "zh-Hans": "神莓术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Grease",
+   "es": "grasa",
+   "pt-BR": "Graxa",
+   "zh-Hans": "油腻术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Greater Invisibility",
+   "es": "invisibilidad mejorada",
+   "pt-BR": "Invisibilidade Maior",
+   "zh-Hans": "高等隐形术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Greater Restoration",
+   "es": "restablecimiento mayor",
+   "pt-BR": "Restauração Maior",
+   "zh-Hans": "高等复原术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Guardian of Faith",
+   "es": "guardián de la fe",
+   "pt-BR": "Defensor da Fé",
+   "zh-Hans": "信仰守卫",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Guards and Wards",
+   "es": "guardas y guardias",
+   "pt-BR": "Proteger Fortaleza",
+   "zh-Hans": "铜墙铁壁",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Guidance",
+   "es": "guía",
+   "pt-BR": "Orientação",
+   "zh-Hans": "神导术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Guiding Bolt",
+   "es": "saeta guía",
+   "pt-BR": "Raio Guia",
+   "zh-Hans": "光导箭",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Gust of Wind",
+   "es": "ráfaga de viento",
+   "pt-BR": "Lufada de Vento",
+   "zh-Hans": "造风术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Hallow",
+   "es": "consagrar",
+   "pt-BR": "Consagrar",
+   "zh-Hans": "圣居",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Hallucinatory Terrain",
+   "es": "terreno alucinatorio",
+   "pt-BR": "Terreno Alucinatório",
+   "zh-Hans": "幻景",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Harm",
+   "es": "dañar",
+   "pt-BR": "Moléstia",
+   "zh-Hans": "重伤术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Haste",
+   "es": "acelerar",
+   "pt-BR": "Celeridade",
+   "zh-Hans": "加速术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Heal",
+   "es": "curar",
+   "pt-BR": "Cura Completa",
+   "zh-Hans": "医疗术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Healing Word",
+   "es": "palabra de curación",
+   "pt-BR": "Palavra Curativa",
+   "zh-Hans": "治愈真言",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Heat Metal",
+   "es": "calentar metal",
+   "pt-BR": "Esquentar Metal",
+   "zh-Hans": "灼热金属",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Hellish Rebuke",
+   "es": "reprensión infernal",
+   "pt-BR": "Repreensão Diabólica",
+   "zh-Hans": "炼狱叱喝",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Heroes' Feast",
+   "es": "festín de héroes",
+   "pt-BR": "Banquete de Heróis",
+   "zh-Hans": "英雄宴",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Heroism",
+   "es": "heroísmo",
+   "pt-BR": "Heroísmo",
+   "zh-Hans": "英勇",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Hex",
+   "es": "maleficio",
+   "pt-BR": "Bruxaria",
+   "zh-Hans": "脆弱诅咒",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Hideous Laughter",
+   "es": "risa horrible",
+   "pt-BR": "Gargalhada Nefasta",
+   "zh-Hans": "狂笑术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Hold Monster",
+   "es": "inmovilizar monstruo",
+   "pt-BR": "Imobilizar Monstro",
+   "zh-Hans": "怪物定身术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Hold Person",
+   "es": "inmovilizar persona",
+   "pt-BR": "Imobilizar Pessoa",
+   "zh-Hans": "人类定身术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Holy Aura",
+   "es": "aura sagrada",
+   "pt-BR": "Aura Sagrada",
+   "zh-Hans": "神圣灵光",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Hunter's Mark",
+   "es": "marca del cazador",
+   "pt-BR": "Marca do Predador",
+   "zh-Hans": "猎人印记",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Hypnotic Pattern",
+   "es": "patrón hipnótico",
+   "pt-BR": "Padrão Hipnótico",
+   "zh-Hans": "催眠图纹",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Ice Knife",
+   "es": "cuchillo de hielo",
+   "pt-BR": "Faca de Gelo",
+   "zh-Hans": "冰刃",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Ice Storm",
+   "es": "tormenta de hielo",
+   "pt-BR": "Tempestade Glacial",
+   "zh-Hans": "冰风暴",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Identify",
+   "es": "identificar",
+   "pt-BR": "Identificar",
+   "zh-Hans": "鉴定术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Illusory Script",
+   "es": "texto ilusorio",
+   "pt-BR": "Escrita Ilusória",
+   "zh-Hans": "迷幻手稿",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Imprisonment",
+   "es": "cautiverio",
+   "pt-BR": "Aprisionamento",
+   "zh-Hans": "禁锢术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Incendiary Cloud",
+   "es": "nube incendiaria",
+   "pt-BR": "Nuvem Incendiária",
+   "zh-Hans": "焚云术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Inflict Wounds",
+   "es": "infligir heridas",
+   "pt-BR": "Infligir Ferimentos",
+   "zh-Hans": "致伤术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Insect Plague",
+   "es": "plaga de insectos",
+   "pt-BR": "Praga de Insetos",
+   "zh-Hans": "疫病虫群",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Instant Summons",
+   "es": "invocación instantánea",
+   "pt-BR": "Convocação Instantânea",
+   "zh-Hans": "即时召唤",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Invisibility",
+   "es": "invisibilidad",
+   "pt-BR": "Invisibilidade",
+   "zh-Hans": "隐形术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Irresistible Dance",
+   "es": "baile irresistible",
+   "pt-BR": "Dança Irresistível",
+   "zh-Hans": "迷舞术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Jump",
+   "es": "salto",
+   "pt-BR": "Salto",
+   "zh-Hans": "跳跃术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Knock",
+   "es": "abrir",
+   "pt-BR": "Arrombar",
+   "zh-Hans": "敲击术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Legend Lore",
+   "es": "conocer las leyendas",
+   "pt-BR": "Lendas e Histórias",
+   "zh-Hans": "传奇知识",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Lesser Restoration",
+   "es": "restablecimiento menor",
+   "pt-BR": "Restauração Menor",
+   "zh-Hans": "次等复原术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Levitate",
+   "es": "levitar",
+   "pt-BR": "Levitação",
+   "zh-Hans": "浮空术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Light",
+   "es": "luz",
+   "pt-BR": "Luz",
+   "zh-Hans": "光亮术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Lightning Bolt",
+   "es": "relámpago",
+   "pt-BR": "Relâmpago",
+   "zh-Hans": "闪电束",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Locate Animals or Plants",
+   "es": "localizar animales o plantas",
+   "pt-BR": "Localizar Animais ou Plantas",
+   "zh-Hans": "动植物定位术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Locate Creature",
+   "es": "localizar criatura",
+   "pt-BR": "Localizar Criatura",
+   "zh-Hans": "生物定位术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Locate Object",
+   "es": "localizar objeto",
+   "pt-BR": "Localizar Objeto",
+   "zh-Hans": "物品定位术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Longstrider",
+   "es": "zancada prodigiosa",
+   "pt-BR": "Passos Largos",
+   "zh-Hans": "大步奔行",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Mage Armor",
+   "es": "armadura de mago",
+   "pt-BR": "Armadura Arcana",
+   "zh-Hans": "法师护甲",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Mage Hand",
+   "es": "mano de mago",
+   "pt-BR": "Mãos Mágicas",
+   "zh-Hans": "法师之手",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Magic Circle",
+   "es": "círculo mágico",
+   "pt-BR": "Círculo Mágico",
+   "zh-Hans": "防护法阵",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Magic Jar",
+   "es": "urna mágica",
+   "pt-BR": "Receptáculo Arcano",
+   "zh-Hans": "魔魂壶",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Magic Missile",
+   "es": "proyectil mágico",
+   "pt-BR": "Mísseis Mágicos",
+   "zh-Hans": "魔法飞弹",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Magic Mouth",
+   "es": "boca mágica",
+   "pt-BR": "Boca Encantada",
+   "zh-Hans": "魔嘴术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Magic Weapon",
+   "es": "arma mágica",
+   "pt-BR": "Arma Mágica",
+   "zh-Hans": "魔化武器",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Magnificent Mansion",
+   "es": "mansión magnífica",
+   "pt-BR": "Mansão Magnífica",
+   "zh-Hans": "豪宅术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Major Image",
+   "es": "imagen mayor",
+   "pt-BR": "Imagem Maior",
+   "zh-Hans": "强效幻影",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Mass Cure Wounds",
+   "es": "curar heridas en masa",
+   "pt-BR": "Curar Ferimentos em Massa",
+   "zh-Hans": "群体疗伤术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Mass Heal",
+   "es": "curar en masa",
+   "pt-BR": "Cura Completa em Massa",
+   "zh-Hans": "群体医疗术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Mass Healing Word",
+   "es": "palabra de curación en masa",
+   "pt-BR": "Palavra Curativa em Massa",
+   "zh-Hans": "群体治愈真言",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Mass Suggestion",
+   "es": "sugestión en masa",
+   "pt-BR": "Sugestão em Massa",
+   "zh-Hans": "群体暗示术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Maze",
+   "es": "laberinto",
+   "pt-BR": "Labirinto",
+   "zh-Hans": "迷宫术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Meld into Stone",
+   "es": "fundirse con la piedra",
+   "pt-BR": "Mesclar-se às Rochas",
+   "zh-Hans": "融身入石",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Mending",
+   "es": "reparar",
+   "pt-BR": "Reparar",
+   "zh-Hans": "修复术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Message",
+   "es": "mensaje",
+   "pt-BR": "Mensagem",
+   "zh-Hans": "传讯术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Meteor Swarm",
+   "es": "tormenta de meteoritos",
+   "pt-BR": "Chuva de Meteoros",
+   "zh-Hans": "流星爆",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Mind Blank",
+   "es": "mente en blanco",
+   "pt-BR": "Limpar a Mente",
+   "zh-Hans": "心灵屏障",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Mind Spike",
+   "es": "clavo mental",
+   "pt-BR": "Estaca Mental",
+   "zh-Hans": "心灵尖刺",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Minor Illusion",
+   "es": "ilusión menor",
+   "pt-BR": "Ilusão Menor",
+   "zh-Hans": "次级幻影",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Mirage Arcane",
+   "es": "espejismo arcano",
+   "pt-BR": "Miragem Arcana",
+   "zh-Hans": "海市蜃楼",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Mirror Image",
+   "es": "imagen múltiple",
+   "pt-BR": "Reflexos",
+   "zh-Hans": "镜影术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Mislead",
+   "es": "engañar",
+   "pt-BR": "Despistar",
+   "zh-Hans": "假象术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Misty Step",
+   "es": "paso brumoso",
+   "pt-BR": "Passo Nebuloso",
+   "zh-Hans": "迷踪步",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Modify Memory",
+   "es": "alterar los recuerdos",
+   "pt-BR": "Modificar Memória",
+   "zh-Hans": "篡改记忆",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Moonbeam",
+   "es": "rayo de luna",
+   "pt-BR": "Raio Lunar",
+   "zh-Hans": "月华之光",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Move Earth",
+   "es": "mover la tierra",
+   "pt-BR": "Mover Terra",
+   "zh-Hans": "移土术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Nondetection",
+   "es": "indetectable",
+   "pt-BR": "Indetectável",
+   "zh-Hans": "回避侦测",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Pass without Trace",
+   "es": "pasar sin rastro",
+   "pt-BR": "Passo sem Rastro",
+   "zh-Hans": "行动无踪",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Passwall",
+   "es": "pasamuros",
+   "pt-BR": "Criar Passagem",
+   "zh-Hans": "穿墙术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Phantasmal Force",
+   "es": "fuerza fantasmal",
+   "pt-BR": "Força Fantasmagórica",
+   "zh-Hans": "魅影之力",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Phantasmal Killer",
+   "es": "asesino fantasmal",
+   "pt-BR": "Assassino Fantasmagórico",
+   "zh-Hans": "魅影杀手",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Phantom Steed",
+   "es": "corcel fantasma",
+   "pt-BR": "Montaria Fantasmagórica",
+   "zh-Hans": "魅影驹",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Planar Ally",
+   "es": "aliado planar",
+   "pt-BR": "Aliado Extraplanar",
+   "zh-Hans": "异界盟友",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Planar Binding",
+   "es": "atadura planar",
+   "pt-BR": "Âncora Planar",
+   "zh-Hans": "异界誓缚",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Plane Shift",
+   "es": "desplazamiento entre planos",
+   "pt-BR": "Transição Planar",
+   "zh-Hans": "异界传送",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Plant Growth",
+   "es": "crecimiento vegetal",
+   "pt-BR": "Crescimento de Plantas",
+   "zh-Hans": "植物滋长",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Poison Spray",
+   "es": "rociada venenosa",
+   "pt-BR": "Rajada de Veneno",
+   "zh-Hans": "毒气喷涌",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Polymorph",
+   "es": "polimorfar",
+   "pt-BR": "Polimorfia",
+   "zh-Hans": "变形术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Power Word Heal",
+   "es": "palabra de poder: sanar",
+   "pt-BR": "Palavra de Poder: Curar",
+   "zh-Hans": "律令医疗",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Power Word Kill",
+   "es": "palabra de poder: matar",
+   "pt-BR": "Palavra de Poder: Matar",
+   "zh-Hans": "律令死亡",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Power Word Stun",
+   "es": "palabra de poder: aturdir",
+   "pt-BR": "Palavra de Poder: Atordoar",
+   "zh-Hans": "律令震慑",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Prayer of Healing",
+   "es": "plegaria de curación",
+   "pt-BR": "Oração de Cura",
+   "zh-Hans": "治疗祷言",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Prestidigitation",
+   "es": "prestidigitación",
+   "pt-BR": "Prestidigitação Arcana",
+   "zh-Hans": "魔法伎俩",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Prismatic Spray",
+   "es": "rociada prismática",
+   "pt-BR": "Rajada Prismática",
+   "zh-Hans": "虹光喷射",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Prismatic Wall",
+   "es": "muro prismático",
+   "pt-BR": "Muralha Prismática",
+   "zh-Hans": "虹光法墙",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Private Sanctum",
+   "es": "sanctasanctórum privado",
+   "pt-BR": "Santuário Particular",
+   "zh-Hans": "私人密室",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Produce Flame",
+   "es": "crear llama",
+   "pt-BR": "Criar Chamas",
+   "zh-Hans": "燃火术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Programmed Illusion",
+   "es": "ilusión programada",
+   "pt-BR": "Ilusão Programada",
+   "zh-Hans": "预置幻影",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Project Image",
+   "es": "proyectar imagen",
+   "pt-BR": "Projetar Imagem",
+   "zh-Hans": "投影术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Protection from Energy",
+   "es": "protección contra energía",
+   "pt-BR": "Proteção Contra Energia",
+   "zh-Hans": "防护能量伤害",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Protection from Evil and Good",
+   "es": "protección contra el bien y el mal",
+   "pt-BR": "Proteção Contra o Bem e o Mal",
+   "zh-Hans": "防护善恶",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Protection from Poison",
+   "es": "protección contra veneno",
+   "pt-BR": "Proteção Contra Veneno",
+   "zh-Hans": "防护毒素",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Purify Food and Drink",
+   "es": "purificar comida y bebida",
+   "pt-BR": "Purificar Alimentos e Bebidas",
+   "zh-Hans": "净化饮食",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Raise Dead",
+   "es": "alzar a los muertos",
+   "pt-BR": "Reviver os Mortos",
+   "zh-Hans": "死者复活",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Ray of Enfeeblement",
+   "es": "rayo debilitador",
+   "pt-BR": "Raio do Enfraquecimento",
+   "zh-Hans": "衰弱射线",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Ray of Frost",
+   "es": "rayo de escarcha",
+   "pt-BR": "Raio de Gelo",
+   "zh-Hans": "冷冻射线",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Ray of Sickness",
+   "es": "rayo nauseabundo",
+   "pt-BR": "Raio Nauseante",
+   "zh-Hans": "致病射线",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Regenerate",
+   "es": "regenerar",
+   "pt-BR": "Regeneração",
+   "zh-Hans": "再生术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Reincarnate",
+   "es": "reencarnar",
+   "pt-BR": "Reencarnar",
+   "zh-Hans": "转生术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Remove Curse",
+   "es": "levantar maldición",
+   "pt-BR": "Remover Maldição",
+   "zh-Hans": "移除诅咒",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Resilient Sphere",
+   "es": "esfera elástica",
+   "pt-BR": "Esfera Resiliente",
+   "zh-Hans": "弹力法球",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Resistance",
+   "es": "resistencia",
+   "pt-BR": "Resistência",
+   "zh-Hans": "抵抗术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Resurrection",
+   "es": "resurrección",
+   "pt-BR": "Ressurreição",
+   "zh-Hans": "复活术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Reverse Gravity",
+   "es": "invertir la gravedad",
+   "pt-BR": "Inverter a Gravidade",
+   "zh-Hans": "反重力",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Revivify",
+   "es": "revivir",
+   "pt-BR": "Revivificar",
+   "zh-Hans": "回生术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Rope Trick",
+   "es": "truco de la cuerda",
+   "pt-BR": "Corda Extradimensional",
+   "zh-Hans": "魔绳术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Sacred Flame",
+   "es": "llama sagrada",
+   "pt-BR": "Chama Sagrada",
+   "zh-Hans": "圣火术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Sanctuary",
+   "es": "santuario",
+   "pt-BR": "Santuário",
+   "zh-Hans": "庇护术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Scorching Ray",
+   "es": "rayo abrasador",
+   "pt-BR": "Raio Ardente",
+   "zh-Hans": "灼热射线",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Scrying",
+   "es": "escudriñar",
+   "pt-BR": "Vidência",
+   "zh-Hans": "探知",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Searing Smite",
+   "es": "castigo abrasador",
+   "pt-BR": "Punição Incandescente",
+   "zh-Hans": "灼热斩",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Secret Chest",
+   "es": "cofre oculto",
+   "pt-BR": "Arca Secreta",
+   "zh-Hans": "秘藏箱",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "See Invisibility",
+   "es": "ver invisibilidad",
+   "pt-BR": "Ver o Invisível",
+   "zh-Hans": "识破隐形",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Seeming",
+   "es": "apariencia",
+   "pt-BR": "Similaridade",
+   "zh-Hans": "伪装术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Sending",
+   "es": "recado",
+   "pt-BR": "Remeter",
+   "zh-Hans": "短讯术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Sequester",
+   "es": "recluir",
+   "pt-BR": "Isolar",
+   "zh-Hans": "隔离术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Shapechange",
+   "es": "cambiar de forma",
+   "pt-BR": "Metamorfose",
+   "zh-Hans": "形体变化",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Shatter",
+   "es": "hacer añicos",
+   "pt-BR": "Despedaçar",
+   "zh-Hans": "粉碎音波",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Shield",
+   "es": "escudo",
+   "pt-BR": "Escudo",
+   "zh-Hans": "护盾术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Shield of Faith",
+   "es": "escudo de fe",
+   "pt-BR": "Escudo da Fé",
+   "zh-Hans": "信仰护盾",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Shillelagh",
+   "es": "shillelagh",
+   "pt-BR": "Bordão Místico",
+   "zh-Hans": "橡棍术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Shining Smite",
+   "es": "castigo brillante",
+   "pt-BR": "Punição Brilhante",
+   "zh-Hans": "闪耀斩",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Shocking Grasp",
+   "es": "agarre electrizante",
+   "pt-BR": "Toque Chocante",
+   "zh-Hans": "电爪",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Silence",
+   "es": "silencio",
+   "pt-BR": "Silêncio",
+   "zh-Hans": "沉默术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Silent Image",
+   "es": "imagen silenciosa",
+   "pt-BR": "Imagem Silenciosa",
+   "zh-Hans": "无声幻影",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Simulacrum",
+   "es": "simulacro",
+   "pt-BR": "Simulacro",
+   "zh-Hans": "拟像术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Sleep",
+   "es": "dormir",
+   "pt-BR": "Sono",
+   "zh-Hans": "睡眠术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Sleet Storm",
+   "es": "tormenta de aguanieve",
+   "pt-BR": "Tempestade de Granizo e Neve",
+   "zh-Hans": "雪雨暴",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Slow",
+   "es": "ralentizar",
+   "pt-BR": "Lentidão",
+   "zh-Hans": "迟缓术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Sorcerous Burst",
+   "es": "estallido mágico",
+   "pt-BR": "Explosão Mágica",
+   "zh-Hans": "术法爆发",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Spare the Dying",
+   "es": "piedad con los moribundos",
+   "pt-BR": "Acudir os Moribundos",
+   "zh-Hans": "维生术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Speak with Animals",
+   "es": "hablar con los animales",
+   "pt-BR": "Falar com Animais",
+   "zh-Hans": "动物交谈",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Speak with Dead",
+   "es": "hablar con los muertos",
+   "pt-BR": "Falar com Mortos",
+   "zh-Hans": "死者交谈",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Speak with Plants",
+   "es": "hablar con las plantas",
+   "pt-BR": "Falar com Plantas",
+   "zh-Hans": "植物交谈",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Spider Climb",
+   "es": "trepar cual arácnido",
+   "pt-BR": "Escalada de Aranha",
+   "zh-Hans": "蛛行术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Spike Growth",
+   "es": "crecimiento espinoso",
+   "pt-BR": "Crescer Espinhos",
+   "zh-Hans": "荆棘丛生",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Spirit Guardians",
+   "es": "espíritus guardianes",
+   "pt-BR": "Guardiões Espirituais",
+   "zh-Hans": "灵体卫士",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Spiritual Weapon",
+   "es": "arma espiritual",
+   "pt-BR": "Arma Espiritual",
+   "zh-Hans": "灵体武器",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Starry Wisp",
+   "es": "voluta estelar",
+   "pt-BR": "Centelha Estelar",
+   "zh-Hans": "星辉光点",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Stinking Cloud",
+   "es": "nube apestosa",
+   "pt-BR": "Nuvem Fétida",
+   "zh-Hans": "臭云术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Stone Shape",
+   "es": "moldear la piedra",
+   "pt-BR": "Moldar Rochas",
+   "zh-Hans": "塑石术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Stoneskin",
+   "es": "piel pétrea",
+   "pt-BR": "Pele-rocha",
+   "zh-Hans": "石肤术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Storm of Vengeance",
+   "es": "tormenta de la venganza",
+   "pt-BR": "Tempestade da Vingança",
+   "zh-Hans": "复仇风暴",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Suggestion",
+   "es": "sugestión",
+   "pt-BR": "Sugestão",
+   "zh-Hans": "暗示术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Summon Dragon",
+   "es": "invocar dragón",
+   "pt-BR": "Convocar Dragão",
+   "zh-Hans": "召唤龙类",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Sunbeam",
+   "es": "rayo solar",
+   "pt-BR": "Raio Solar",
+   "zh-Hans": "阳炎射线",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Sunburst",
+   "es": "explosión solar",
+   "pt-BR": "Explosão Solar",
+   "zh-Hans": "阳炎爆",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Symbol",
+   "es": "símbolo",
+   "pt-BR": "Símbolo",
+   "zh-Hans": "徽记术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Telekinesis",
+   "es": "telequinesis",
+   "pt-BR": "Telecinese",
+   "zh-Hans": "心灵遥控",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Telepathic Bond",
+   "es": "enlace telepático",
+   "pt-BR": "Ligação Telepática",
+   "zh-Hans": "心灵联结",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Teleport",
+   "es": "teletransporte",
+   "pt-BR": "Teleporte",
+   "zh-Hans": "传送术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Teleportation Circle",
+   "es": "círculo de teletransportación",
+   "pt-BR": "Círculo de Teleporte",
+   "zh-Hans": "传送法阵",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Thaumaturgy",
+   "es": "taumaturgia",
+   "pt-BR": "Taumaturgia",
+   "zh-Hans": "奇术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Thunderwave",
+   "es": "ola atronadora",
+   "pt-BR": "Onda Trovejante",
+   "zh-Hans": "雷鸣波",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Time Stop",
+   "es": "parar el tiempo",
+   "pt-BR": "Parar o Tempo",
+   "zh-Hans": "时间停止",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Tiny Hut",
+   "es": "pequeña choza",
+   "pt-BR": "Pequeno Refúgio",
+   "zh-Hans": "小屋",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Tongues",
+   "es": "don de lenguas",
+   "pt-BR": "Línguas",
+   "zh-Hans": "巧言术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Transport via Plants",
+   "es": "viajar mediante plantas",
+   "pt-BR": "Teleporte via Plantas",
+   "zh-Hans": "木遁术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Tree Stride",
+   "es": "paso arbóreo",
+   "pt-BR": "Passo Arbóreo",
+   "zh-Hans": "树跃术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "True Polymorph",
+   "es": "polimorfar verdadero",
+   "pt-BR": "Polimorfia Total",
+   "zh-Hans": "完全变形术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "True Resurrection",
+   "es": "resurrección verdadera",
+   "pt-BR": "Ressurreição Verdadeira",
+   "zh-Hans": "完全复生术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "True Seeing",
+   "es": "visión veraz",
+   "pt-BR": "Visão da Verdade",
+   "zh-Hans": "真知术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "True Strike",
+   "es": "impacto certero",
+   "pt-BR": "Golpe Certeiro",
+   "zh-Hans": "克敌先击",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Tsunami",
+   "es": "tsunami",
+   "pt-BR": "Tsunami",
+   "zh-Hans": "海啸术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Unseen Servant",
+   "es": "sirviente invisible",
+   "pt-BR": "Servo Invisível",
+   "zh-Hans": "隐形仆役",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Vampiric Touch",
+   "es": "toque vampírico",
+   "pt-BR": "Toque Vampírico",
+   "zh-Hans": "吸血鬼之触",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Vicious Mockery",
+   "es": "burla dañina",
+   "pt-BR": "Zombaria Perversa",
+   "zh-Hans": "恶毒嘲笑",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Vitriolic Sphere",
+   "es": "esfera vitriólica",
+   "pt-BR": "Esfera Vitriólica",
+   "zh-Hans": "酸蚀法球",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Wall of Fire",
+   "es": "muro de fuego",
+   "pt-BR": "Muralha de Fogo",
+   "zh-Hans": "火墙术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Wall of Force",
+   "es": "muro de fuerza",
+   "pt-BR": "Muralha de Energia",
+   "zh-Hans": "力场墙",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Wall of Ice",
+   "es": "muro de hielo",
+   "pt-BR": "Muralha de Gelo",
+   "zh-Hans": "冰墙术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Wall of Stone",
+   "es": "muro de piedra",
+   "pt-BR": "Muralha de Pedra",
+   "zh-Hans": "石墙术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Wall of Thorns",
+   "es": "muro de espinas",
+   "pt-BR": "Muralha de Espinhos",
+   "zh-Hans": "棘墙术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Warding Bond",
+   "es": "vínculo protector",
+   "pt-BR": "Vínculo de Proteção",
+   "zh-Hans": "守护之链",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Water Breathing",
+   "es": "respirar bajo el agua",
+   "pt-BR": "Respirar na Água",
+   "zh-Hans": "水下呼吸",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Water Walk",
+   "es": "caminar sobre el agua",
+   "pt-BR": "Caminhar Sobre as Águas",
+   "zh-Hans": "水面行走",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Web",
+   "es": "telaraña",
+   "pt-BR": "Teia",
+   "zh-Hans": "蛛网术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Weird",
+   "es": "terror abyecto",
+   "pt-BR": "Encarnação Fantasmagórica",
+   "zh-Hans": "怪影杀手",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Wind Walk",
+   "es": "viajar con el viento",
+   "pt-BR": "Caminhar no Vento",
+   "zh-Hans": "御风而行",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Wind Wall",
+   "es": "muro de viento",
+   "pt-BR": "Muralha de Vento",
+   "zh-Hans": "风墙术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Wish",
+   "es": "deseo",
+   "pt-BR": "Desejo",
+   "zh-Hans": "祈愿术",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Word of Recall",
+   "es": "palabra de regreso",
+   "pt-BR": "Palavra de Regresso",
+   "zh-Hans": "回返真言",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Zone of Truth",
+   "es": "zona de la verdad",
+   "pt-BR": "Zona da Verdade",
+   "zh-Hans": "诚实之域",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "FVTT-PT",
+    "zh-Hans": "sin verificar"
+   }
+  }
+ ],
+ "alignments": [
+  {
+   "en": "lawful good",
+   "es": "legal bueno",
+   "pt-BR": "ordeiro e bom",
+   "zh-Hans": "守序善良",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "neutral good",
+   "es": "neutral bueno",
+   "pt-BR": "neutro e bom",
+   "zh-Hans": "中立善良",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "chaotic good",
+   "es": "caótico bueno",
+   "pt-BR": "caótico e bom",
+   "zh-Hans": "混乱善良",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "lawful neutral",
+   "es": "legal neutral",
+   "pt-BR": "ordeiro e neutro",
+   "zh-Hans": "守序中立",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "neutral",
+   "es": "neutral",
+   "pt-BR": "neutro",
+   "zh-Hans": "绝对中立",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "chaotic neutral",
+   "es": "caótico neutral",
+   "pt-BR": "caótico e neutro",
+   "zh-Hans": "混乱中立",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "lawful evil",
+   "es": "legal malvado",
+   "pt-BR": "ordeiro e mau",
+   "zh-Hans": "守序邪恶",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "neutral evil",
+   "es": "neutral malvado",
+   "pt-BR": "neutro e mau",
+   "zh-Hans": "中立邪恶",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "chaotic evil",
+   "es": "caótico malvado",
+   "pt-BR": "caótico e mau",
+   "zh-Hans": "混乱邪恶",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  }
+ ],
+ "languages": [
+  {
+   "en": "Common",
+   "es": "común",
+   "pt-BR": "Comum",
+   "zh-Hans": "通用语",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Dwarvish",
+   "es": "enano",
+   "pt-BR": "Anão",
+   "zh-Hans": "矮人语",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Elvish",
+   "es": "élfico",
+   "pt-BR": "Élfico",
+   "zh-Hans": "精灵语",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Giant",
+   "es": "gigante",
+   "pt-BR": "Gigante",
+   "zh-Hans": "巨人语",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Gnomish",
+   "es": "gnómico",
+   "pt-BR": "Gnômico",
+   "zh-Hans": "侏儒语",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Goblin",
+   "es": "goblin",
+   "pt-BR": "Goblin",
+   "zh-Hans": "地精语",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Halfling",
+   "es": "mediano",
+   "pt-BR": "Halfling",
+   "zh-Hans": "半身人语",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Orc",
+   "es": "orco",
+   "pt-BR": "Orc",
+   "zh-Hans": "兽人语",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Abyssal",
+   "es": "abisal",
+   "pt-BR": "Abissal",
+   "zh-Hans": "深渊语",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Celestial",
+   "es": "celestial",
+   "pt-BR": "Celestial",
+   "zh-Hans": "天界语",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Draconic",
+   "es": "dracónico",
+   "pt-BR": "Dracônico",
+   "zh-Hans": "龙语",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Deep Speech",
+   "es": "habla de las profundidades",
+   "pt-BR": "Dialeto Subterrâneo",
+   "zh-Hans": "深潜语",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Infernal",
+   "es": "infernal",
+   "pt-BR": "Infernal",
+   "zh-Hans": "炼狱语",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Primordial",
+   "es": "primordial",
+   "pt-BR": "Primordial",
+   "zh-Hans": "原初语",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Aquan",
+   "es": "acuano",
+   "pt-BR": "Aquan",
+   "zh-Hans": "水族语",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Auran",
+   "es": "aurano",
+   "pt-BR": "Auran",
+   "zh-Hans": "气族语",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Ignan",
+   "es": "ígneo",
+   "pt-BR": "Ignan",
+   "zh-Hans": "火族语",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Terran",
+   "es": "terrano",
+   "pt-BR": "Terran",
+   "zh-Hans": "土族语",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Sylvan",
+   "es": "silvano",
+   "pt-BR": "Silvestre",
+   "zh-Hans": "木族语",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Undercommon",
+   "es": "infracomún",
+   "pt-BR": "Subcomum",
+   "zh-Hans": "地底通用语",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Druidic",
+   "es": "druídico",
+   "pt-BR": "Druídico",
+   "zh-Hans": "德鲁伊语",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Thieves' Cant",
+   "es": "jerga de ladrones",
+   "pt-BR": "Gíria de Ladrão",
+   "zh-Hans": "盗贼黑话",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  }
+ ],
+ "weapons": [
+  {
+   "en": "Club",
+   "es": "garrote",
+   "pt-BR": "clava",
+   "zh-Hans": "短棒",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Dagger",
+   "es": "daga",
+   "pt-BR": "adaga",
+   "zh-Hans": "匕首",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Greatclub",
+   "es": "garrote grande",
+   "pt-BR": "clava grande",
+   "zh-Hans": "巨棒",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Handaxe",
+   "es": "hacha de mano",
+   "pt-BR": "machadinha",
+   "zh-Hans": "手斧",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Javelin",
+   "es": "jabalina",
+   "pt-BR": "azagaia",
+   "zh-Hans": "标枪",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Light Hammer",
+   "es": "martillo ligero",
+   "pt-BR": "martelo leve",
+   "zh-Hans": "轻锤",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Mace",
+   "es": "maza",
+   "pt-BR": "maça",
+   "zh-Hans": "硬头锤",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Quarterstaff",
+   "es": "bastón",
+   "pt-BR": "bordão",
+   "zh-Hans": "长棍",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Sickle",
+   "es": "hoz",
+   "pt-BR": "foice curta",
+   "zh-Hans": "镰刀",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Spear",
+   "es": "lanza",
+   "pt-BR": "lança",
+   "zh-Hans": "矛",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Light Crossbow",
+   "es": "ballesta ligera",
+   "pt-BR": "besta leve",
+   "zh-Hans": "轻弩",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Dart",
+   "es": "dardo",
+   "pt-BR": "dardo",
+   "zh-Hans": "飞镖",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Shortbow",
+   "es": "arco corto",
+   "pt-BR": "arco curto",
+   "zh-Hans": "短弓",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Sling",
+   "es": "honda",
+   "pt-BR": "funda",
+   "zh-Hans": "投石索",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Battleaxe",
+   "es": "hacha de guerra",
+   "pt-BR": "machado de batalha",
+   "zh-Hans": "战斧",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Flail",
+   "es": "mangual",
+   "pt-BR": "mangual",
+   "zh-Hans": "连枷",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Glaive",
+   "es": "guja",
+   "pt-BR": "glaive",
+   "zh-Hans": "长柄刀",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Greataxe",
+   "es": "hacha a dos manos",
+   "pt-BR": "machado grande",
+   "zh-Hans": "巨斧",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Greatsword",
+   "es": "espadón",
+   "pt-BR": "espada grande",
+   "zh-Hans": "巨剑",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Halberd",
+   "es": "alabarda",
+   "pt-BR": "alabarda",
+   "zh-Hans": "长戟",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Lance",
+   "es": "lanza de caballería",
+   "pt-BR": "lança de montaria",
+   "zh-Hans": "骑枪",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Longsword",
+   "es": "espada larga",
+   "pt-BR": "espada longa",
+   "zh-Hans": "长剑",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Maul",
+   "es": "maza a dos manos",
+   "pt-BR": "malho",
+   "zh-Hans": "巨锤",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Morningstar",
+   "es": "lucero del alba",
+   "pt-BR": "maça estrela",
+   "zh-Hans": "钉头锤",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Pike",
+   "es": "pica",
+   "pt-BR": "lança longa",
+   "zh-Hans": "长矛",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Rapier",
+   "es": "estoque",
+   "pt-BR": "rapieira",
+   "zh-Hans": "刺剑",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Scimitar",
+   "es": "cimitarra",
+   "pt-BR": "cimitarra",
+   "zh-Hans": "弯刀",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Shortsword",
+   "es": "espada corta",
+   "pt-BR": "espada curta",
+   "zh-Hans": "短剑",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Trident",
+   "es": "tridente",
+   "pt-BR": "tridente",
+   "zh-Hans": "三叉戟",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Warhammer",
+   "es": "martillo de guerra",
+   "pt-BR": "martelo de guerra",
+   "zh-Hans": "战锤",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "War Pick",
+   "es": "pico de guerra",
+   "pt-BR": "picareta de guerra",
+   "zh-Hans": "战镐",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Whip",
+   "es": "látigo",
+   "pt-BR": "chicote",
+   "zh-Hans": "鞭",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Blowgun",
+   "es": "cerbatana",
+   "pt-BR": "zarabatana",
+   "zh-Hans": "吹箭筒",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Hand Crossbow",
+   "es": "ballesta de mano",
+   "pt-BR": "besta de mão",
+   "zh-Hans": "手弩",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Heavy Crossbow",
+   "es": "ballesta pesada",
+   "pt-BR": "besta pesada",
+   "zh-Hans": "重弩",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Longbow",
+   "es": "arco largo",
+   "pt-BR": "arco longo",
+   "zh-Hans": "长弓",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Musket",
+   "es": "mosquete",
+   "pt-BR": "mosquete",
+   "zh-Hans": "火枪",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Pistol",
+   "es": "pistola",
+   "pt-BR": "pistola",
+   "zh-Hans": "手枪",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  },
+  {
+   "en": "Net",
+   "es": "red",
+   "pt-BR": "rede",
+   "zh-Hans": "捕网",
+   "source": {
+    "es": "SRD-ES",
+    "pt-BR": "sin verificar",
+    "zh-Hans": "sin verificar"
+   }
+  }
+ ]
+}

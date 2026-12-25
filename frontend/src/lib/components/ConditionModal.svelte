@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { m } from '$lib/i18n';
+  import { fighterName } from '$lib/api/catalogText';
   import type { Combatant } from '$lib/types';
   import { CONDITION_NAMES, CONDITION_INFO, type ConditionName } from '$lib/rules/2024';
   import Dialog from './Dialog.svelte';
@@ -33,6 +35,9 @@
   const searchable = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   let results = $derived(CONDITION_NAMES.filter(name => searchable(`${name} ${label(name)}`).includes(searchable(searchQuery.trim()))));
   let validDuration = $derived(Number.isInteger(rounds) && rounds >= 0 && rounds <= 1000000);
+  /** Hasta cuándo dura un efecto, con el momento en que se cuenta. */
+  const duration = (turns: number | null, at: 'start' | 'end') =>
+    turns === null ? m.combat.condition.untilRemoved : at === 'start' ? m.combat.condition.turnsAtStart(turns) : m.combat.condition.turnsAtEnd(turns);
   function close() {
     if (busy) return;
     searchQuery = ''; source = ''; rounds = 0; expires = 'end';
@@ -46,11 +51,11 @@
 </script>
 
 {#if isOpen && combatant}
-  <Dialog title={combatant.name} subtitle={`Condiciones. Vida ${combatant.currentHp} de ${combatant.maxHp}, CA ${combatant.armorClass}`} size="lg" tall {busy} onClose={close}>
+  <Dialog title={fighterName(combatant)} subtitle={m.combat.condition.subtitle(combatant.currentHp, combatant.maxHp, combatant.armorClass)} size="lg" tall {busy} onClose={close}>
     {#if error}<p class="notice mb-3" role="alert">{error}</p>{/if}
     <div class="grid grid-cols-1 gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-      <section aria-label="Condiciones activas">
-        <h3 class="group-title">Activas</h3>
+      <section aria-label={m.combat.condition.activeLabel}>
+        <h3 class="group-title">{m.combat.condition.active}</h3>
         {#if combatant.conditions.length}
           <ul>
             {#each combatant.conditions as name}
@@ -58,26 +63,26 @@
                 <div class="min-w-0 flex-1">
                   <strong>{label(name)}</strong>
                   {#each combatant.rules.effects.filter(effect => effect.condition === name) as effect}
-                    <p class="text-ink-soft break-words">{effect.source || 'Sin origen indicado'}, {effect.rounds === null ? 'hasta quitarla' : `${effect.rounds} ${effect.rounds === 1 ? 'turno' : 'turnos'}, al ${effect.expires === 'start' ? 'inicio' : 'final'}`}</p>
+                    <p class="text-ink-soft break-words">{m.combat.condition.effect(effect.source || m.combat.condition.noSource, duration(effect.rounds, effect.expires))}</p>
                   {/each}
                 </div>
-                {#if isDM}<button type="button" class="btn-icon -my-1.5" disabled={busy} aria-label={`Quitar ${label(name)}`} onclick={() => onRemove?.(name)}><Icon name="close" /></button>{/if}
+                {#if isDM}<button type="button" class="btn-icon -my-1.5" disabled={busy} aria-label={m.combat.condition.remove(label(name))} onclick={() => onRemove?.(name)}><Icon name="close" /></button>{/if}
               </li>
             {/each}
           </ul>
-        {:else}<p class="text-ink-soft">No tiene ninguna.</p>{/if}
+        {:else}<p class="text-ink-soft">{m.combat.condition.none}</p>{/if}
       </section>
 
       {#if isDM}
-        <section aria-label="Agregar condiciones">
-          <h3 class="group-title">Agregar o quitar</h3>
-          <input type="search" bind:value={searchQuery} aria-label="Buscar condición" placeholder="Buscar condición…" class="input w-full" />
+        <section aria-label={m.combat.condition.addLabel}>
+          <h3 class="group-title">{m.combat.condition.addOrRemove}</h3>
+          <input type="search" bind:value={searchQuery} aria-label={m.combat.condition.search} placeholder={m.combat.condition.searchPlaceholder} class="input w-full" />
           <details class="fold mt-3 border-t-0">
-            <summary><span>Origen y duración <span class="font-normal text-ink-soft">({rounds === 0 ? 'hasta quitarla' : `${rounds} ${rounds === 1 ? 'turno' : 'turnos'}`})</span></span></summary>
+            <summary><span>{m.combat.condition.sourceAndDuration} <span class="font-normal text-ink-soft">{m.combat.condition.summary(rounds === 0 ? m.combat.condition.untilRemoved : m.combat.condition.turns(rounds))}</span></span></summary>
             <fieldset disabled={busy} class="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <label class="field">Origen, solo para vos <input bind:value={source} maxlength="100" class="input" placeholder="Red, veneno, hechizo…" /></label>
-              <label class="field">Turnos (0: sin límite) <input type="number" min="0" max="1000000" bind:value={rounds} class="input" /></label>
-              <label class="field">Se cuenta al <select bind:value={expires} class="select"><option value="start">Inicio de su turno</option><option value="end">Final de su turno</option></select></label>
+              <label class="field">{m.combat.condition.source} <input bind:value={source} maxlength="100" class="input" placeholder={m.combat.condition.sourcePlaceholder} /></label>
+              <label class="field">{m.combat.condition.turnsField} <input type="number" min="0" max="1000000" bind:value={rounds} class="input" /></label>
+              <label class="field">{m.combat.condition.countedAt} <select bind:value={expires} class="select"><option value="start">{m.combat.condition.startOfTurn}</option><option value="end">{m.combat.condition.endOfTurn}</option></select></label>
             </fieldset>
           </details>
           <ul class="mt-1">
@@ -89,12 +94,12 @@
                   <span><strong>{label(name)}</strong><span class="block text-ink-soft">{CONDITION_INFO[name].description}</span></span>
                 </button>
               </li>
-            {:else}<li class="py-3 text-ink-soft">No se encontró «{searchQuery}».</li>{/each}
+            {:else}<li class="py-3 text-ink-soft">{m.combat.condition.notFound(searchQuery)}</li>{/each}
           </ul>
-          <p class="mt-3 text-ink-soft">Las tiradas para terminar un efecto se resuelven en la mesa. El agotamiento está en Vida y estados.</p>
+          <p class="mt-3 text-ink-soft">{m.combat.condition.hint}</p>
         </section>
       {:else}
-        <p class="text-ink-soft">Solo el DM puede cambiar las condiciones.</p>
+        <p class="text-ink-soft">{m.combat.condition.onlyDm}</p>
       {/if}
     </div>
   </Dialog>

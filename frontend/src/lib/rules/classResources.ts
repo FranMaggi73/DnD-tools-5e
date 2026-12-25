@@ -1,9 +1,10 @@
+import { m } from '$lib/i18n';
 import { getProficiencyBonus, type AbilityKey, type AbilityScores } from '$lib/types';
 import type { ResourcePool, Recovery } from './tablePlay';
-import { classLevels, type ClassId, type ClassLevel, type Sheet } from './classes';
+import { classId, classLevels, type ClassId, type ClassLevel, type Sheet } from './classes';
 
 /** Un contador que sale de la ficha. `key` lo identifica aunque cambien su nombre o su máximo al subir. */
-export interface SuggestedPool extends Omit<ResourcePool, 'id' | 'current'> { key: string; alias: string[] }
+export interface SuggestedPool extends Omit<ResourcePool, 'id' | 'current' | 'key'> { key: string; alias: string[] }
 
 /** El valor del último escalón alcanzado: `steps([1, 2], [3, 3])` da 2 en los niveles 1 y 2, y 3 desde el 3. */
 const steps = (...rows: [number, number][]) => (level: number) => rows.reduce((value, [from, amount]) => (level >= from ? amount : value), 0);
@@ -287,6 +288,9 @@ export const SUBCLASS_RULES_2014: typeof SUBCLASS_RULES = {
     'war magic': [byAbility('surge', 'Oleadas de poder', 'Power Surge', 6, 'intelligence', MANUAL)]
   }
 };
+// Los nombres se guardan siempre en español, con cualquier idioma elegido: son lo que reconoce una versión anterior.
+const savedName = (rule: Rule) => `${rule.name} (${rule.original})`;
+const slotName = (level: number) => `Espacios nivel ${level}`;
 const subclassRules = (entry: ClassLevel) =>
   (entry.id && (entry.edition === '2024' ? SUBCLASS_RULES : SUBCLASS_RULES_2014)[entry.id]?.[entry.subclass.name.trim().toLowerCase()]) || [];
 
@@ -295,7 +299,7 @@ function classPools(entry: ClassLevel, modifier: (ability: AbilityKey) => number
   return [...RULES[entry.id], ...subclassRules(entry)].filter(rule => !rule.editions || rule.editions.includes(entry.edition)).flatMap(rule => {
     const max = rule.max(entry.level, modifier, entry.edition, proficiency);
     const short = rule.short?.(entry.level, entry.edition) || 0;
-    return max > 0 ? [{ key: `${entry.id}:${rule.key}`, name: `${rule.name} (${rule.original})`, alias: [rule.original, rule.name], max, recovery: (rule.recovery || LONG)(entry.level, entry.edition), ...(short ? { short } : {}) }] : [];
+    return max > 0 ? [{ key: `${entry.id}:${rule.key}`, name: savedName(rule), alias: [rule.original, rule.name], max, recovery: (rule.recovery || LONG)(entry.level, entry.edition), ...(short ? { short } : {}) }] : [];
   });
 }
 
@@ -304,13 +308,13 @@ export function suggestedPools(sheet: Sheet & { abilityScores: AbilityScores }):
   const { build } = sheet;
   const modifier = (ability: AbilityKey) => Math.floor((sheet.abilityScores[ability] - 10) / 2);
   const result: SuggestedPool[] = [];
-  build?.slots.forEach((max, index) => { if (max) result.push({ key: `slot${index + 1}`, name: `Espacios nivel ${index + 1}`, alias: [], max, recovery: 'long' }); });
-  if (build?.pactSlots) result.push({ key: 'pact', name: `Pacto · nivel ${build.pactLevel}`, alias: [], max: build.pactSlots, recovery: 'short' });
+  build?.slots.forEach((max, index) => { if (max) result.push({ key: `slot${index + 1}`, name: slotName(index + 1), alias: [], max, recovery: 'long' }); });
+  if (build?.pactSlots) result.push({ key: 'pact', name: `Pacto · nivel ${build.pactLevel}`, alias: [], max: build.pactSlots, recovery: 'short', ...(build.pactLevel ? { level: build.pactLevel } : {}) });
   const levels = classLevels(sheet);
   const proficiency = getProficiencyBonus(sheet.level);
   const pools = levels.flatMap(entry => classPools(entry, modifier, proficiency).map(pool => ({ pool, entry })));
   for (const { pool, entry } of pools) {
-    const twins = pools.filter(other => other.pool.name === pool.name);
+    const twins = pools.filter(other => other.pool.alias[0] === pool.alias[0]);
     // Canalizar divinidad puede venir de clérigo y de paladín. En 2024 cada clase tiene sus usos; en 2014 son
     // los mismos, así que queda la que más da.
     if (twins.length > 1 && entry.edition === '2014') {
@@ -321,24 +325,80 @@ export function suggestedPools(sheet: Sheet & { abilityScores: AbilityScores }):
   return result;
 }
 
+type OwnedRule = { id: ClassId; rule: Rule };
+let owned: Map<string, OwnedRule[]> | undefined;
+/** Las reglas de cada clave. Una misma clave puede tener otro nombre según la subclase o la edición. */
+function ownedRules(): Map<string, OwnedRule[]> {
+  if (!owned) {
+    owned = new Map();
+    for (const [id, rules] of Object.entries(RULES) as [ClassId, Rule[]][])
+      for (const rule of [...rules, ...[SUBCLASS_RULES, SUBCLASS_RULES_2014].flatMap(table => Object.values(table[id] || {}).flat())])
+        owned.set(`${id}:${rule.key}`, [...(owned.get(`${id}:${rule.key}`) || []), { id, rule }]);
+  }
+  return owned;
+}
+/** La etiqueta de un nombre que puso la app, o nada si es otro texto. */
+function appLabel({ key, name }: Pick<ResourcePool, 'name' | 'key'>): string | undefined {
+  const texts = m.activity.counters;
+  const slot = Number(/^slot([1-9])$/.exec(key || '')?.[1]);
+  if (slot) return name === slotName(slot) ? texts.slots(slot) : undefined;
+  const pact = key === 'pact' && /^Pacto · nivel (\d)$/.exec(name);
+  if (pact) return texts.pact(Number(pact[1]));
+  // Los contadores guardados antes no tienen clave: se los reconoce por el nombre completo, «Furia (Rages)».
+  for (const { id, rule } of key ? ownedRules().get(key) || [] : [...ownedRules().values()].flat()) {
+    const saved = savedName(rule);
+    if (!name.startsWith(saved)) continue;
+    const own = m.features[rule.original as keyof typeof m.features] || rule.original;
+    const label = own === rule.original ? own : texts.feature(own, rule.original);
+    if (name === saved) return label;
+    // «Canalizar divinidad (Channel Divinity), Cleric»: cuando dos clases dan el mismo.
+    const className = name.slice(saved.length + 2);
+    if (name === `${saved}, ${className}` && classId(className) === id) return texts.ofClass(label, className);
+  }
+}
+/**
+ * El nombre para mostrar. Lo que se guarda es fijo y en español; en pantalla va la etiqueta del idioma elegido, también
+ * en español. Uno que escribió la persona queda como lo escribió.
+ */
+export const poolLabel = (pool: Pick<ResourcePool, 'name' | 'key' | 'custom'>): string => (!pool.custom && appLabel(pool)) || pool.name;
+/**
+ * El contador con lo que dice el campo del nombre. Si nadie lo tocó, sigue el guardado. `custom` va solo cuando lo
+ * escrito coincide con un nombre de la app y, sin esa marca, se mostraría otra cosa.
+ */
+export function renamedPool(pool: ResourcePool, typed: string): ResourcePool {
+  const name = typed.trim();
+  if (name === poolLabel(pool)) return pool;
+  const { custom, ...rest } = pool;
+  return { ...rest, name, ...(appLabel({ key: pool.key, name }) !== undefined ? { custom: true } : {}) };
+}
+
 const fold = (value: string) => value.trim().toLowerCase();
-export const matchesPool = (pool: Pick<ResourcePool, 'name'>, suggestion: SuggestedPool) => [suggestion.name, ...suggestion.alias].some(name => fold(name) === fold(pool.name));
-export const toPool = ({ key, alias, ...pool }: SuggestedPool, id: string): ResourcePool => ({ ...pool, id, current: pool.max });
+const named = (pool: Pick<ResourcePool, 'name'>, suggestion: SuggestedPool) => [suggestion.name, ...suggestion.alias].some(name => fold(name) === fold(pool.name));
+/** Primero por la clave. El nombre es para los contadores guardados antes, que no la tienen. */
+export const matchesPool = (pool: Pick<ResourcePool, 'name' | 'key'>, suggestion: SuggestedPool) => pool.key === suggestion.key || named(pool, suggestion);
+/** El de la lista que le corresponde: si uno tiene su clave, gana sobre otro que solo se llama igual. */
+const suggestionFor = (pool: ResourcePool, list: SuggestedPool[]) => list.find(entry => entry.key === pool.key) || list.find(entry => named(pool, entry));
+export const poolFor = (suggestion: SuggestedPool, pools: ResourcePool[]) => pools.find(pool => pool.key === suggestion.key) || pools.find(pool => named(pool, suggestion));
+export const toPool = ({ alias, ...pool }: SuggestedPool, id: string): ResourcePool => ({ ...pool, id, current: pool.max });
 /**
  * Los contadores acompañan a la ficha cuando sube de nivel: cambia el máximo de los que seguían a la regla y se
  * suman los que recién aparecen. Los que la persona ajustó a su gusto, o quitó, quedan como los dejó.
  * Quien tenía contadores para usar y no agregó ninguno, eligió no llevarlos: no se le suman.
  */
 export function followLevel(pools: ResourcePool[], before: SuggestedPool[], after: SuggestedPool[], newId: () => string): ResourcePool[] {
-  const tracked = pools.map(pool => ({ pool, old: before.find(entry => matchesPool(pool, entry)) }));
+  const tracked = pools.map(pool => ({ pool, old: suggestionFor(pool, before) }));
   if (before.length && !tracked.some(({ old }) => old)) return pools;
   const updated = tracked.map(({ pool, old }) => {
     const now = old && after.find(entry => entry.key === old.key);
-    if (!now || pool.max !== old.max) return pool;
+    if (!now) return pool;
+    const name = pool.name === old.name && !pool.custom ? now.name : pool.name;
+    // El nivel de los espacios de pacto es de la clase, no un ajuste: sube aunque hayan cambiado el máximo.
+    const level = pool.key && now.level ? { level: now.level } : {};
+    if (pool.max !== old.max) return now.level ? { ...pool, name, ...level } : pool;
     const { short, ...rest } = pool;
     const follows = pool.recovery === old.recovery;
     const extra = follows ? now.short : short;
-    return { ...rest, name: pool.name === old.name ? now.name : pool.name, max: now.max, recovery: follows ? now.recovery : pool.recovery,
+    return { ...rest, name, ...level, max: now.max, recovery: follows ? now.recovery : pool.recovery,
       current: Math.max(0, Math.min(now.max, pool.current + now.max - old.max)), ...(extra ? { short: extra } : {}) };
   });
   const fresh = after.filter(entry => !before.some(old => old.key === entry.key) && !updated.some(pool => matchesPool(pool, entry)));

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { m } from '$lib/i18n';
+  import { fighterName } from '$lib/api/catalogText';
   import { applyHealthAction, creatureFalls, DAMAGE_TYPES, type DamageType } from '$lib/rules/2024';
   import type { Combatant } from '$lib/types';
   import { DAMAGE_LABELS } from '$lib/utils/weaponForm';
@@ -31,20 +33,21 @@
   // Un golpe con la salvación anterior sin resolver pediría dos a la vez.
   const waits = (fighter: Combatant) => type === 'damage' && fighter.rules.concentrationSaveDC !== null;
   let chosen = $derived(alive.filter((fighter) => !waits(fighter) && (shares[fighter.id] || 'none') !== 'none'));
-  const options = $derived<[Share, string][]>(type === 'damage' ? [['none', 'No'], ['half', 'Mitad'], ['full', 'Entero']] : [['none', 'No'], ['full', 'Sí']]);
+  const options = $derived<[Share, string][]>(type === 'damage' ? [['none', m.combat.group.shareNone], ['half', m.combat.group.shareHalf], ['full', m.combat.group.shareFull]] : [['none', m.combat.group.shareNone], ['full', m.combat.group.shareYes]]);
 
   function setAll(match: (fighter: Combatant) => boolean, share: Share) {
     for (const fighter of alive) if (match(fighter)) shares[fighter.id] = share;
   }
   function result(fighter: Combatant) {
     const share = shares[fighter.id] || 'none';
-    if (waits(fighter)) return 'Primero hay que resolver su salvación de concentración.';
-    if (!valid || share === 'none') return `Vida ${fighter.currentHp} de ${fighter.maxHp}`;
+    if (waits(fighter)) return m.combat.group.waits;
+    if (!valid || share === 'none') return m.combat.hpOf(fighter.currentHp, fighter.maxHp);
     const total = share === 'half' && type === 'damage' ? Math.floor(amount! / 2) : amount!;
     const changed = applyHealthAction(fighter, { type, amount: total, ...(type === 'damage' && damageType ? { damageType } : {}) });
     const next = fighter.type === 'creature' ? creatureFalls(fighter, changed) : changed;
-    const fallen = next.rules.lifeState === 'dead' ? ', muere' : next.currentHp === 0 && fighter.currentHp > 0 ? ', cae' : '';
-    return `Vida ${fighter.currentHp} → ${next.currentHp}${fallen}`;
+    const { change, changeDies, changeFalls } = m.combat.group;
+    const text = next.rules.lifeState === 'dead' ? changeDies : next.currentHp === 0 && fighter.currentHp > 0 ? changeFalls : change;
+    return text(fighter.currentHp, next.currentHp);
   }
   function apply() {
     if (!valid || !chosen.length || busy) return;
@@ -53,52 +56,52 @@
   }
 </script>
 
-<Dialog title="A varios a la vez" subtitle="Una bola de fuego, una trampa, una curación en grupo." {busy} {onClose}>
+<Dialog title={m.combat.group.title} subtitle={m.combat.group.subtitle} {busy} {onClose}>
   {#snippet top()}
-    <div class="segmented" role="group" aria-label="Qué se aplica">
-      <button type="button" aria-pressed={type === 'damage'} onclick={() => (type = 'damage')}>Daño</button>
-      <button type="button" aria-pressed={type === 'heal'} onclick={() => (type = 'heal')}>Curación</button>
+    <div class="segmented" role="group" aria-label={m.combat.group.what}>
+      <button type="button" aria-pressed={type === 'damage'} onclick={() => (type = 'damage')}>{m.combat.damage}</button>
+      <button type="button" aria-pressed={type === 'heal'} onclick={() => (type = 'heal')}>{m.combat.healing}</button>
     </div>
   {/snippet}
   <div class="space-y-4">
     {#if error}<p class="notice" role="alert">{error}</p>{/if}
     <div class="grid grid-cols-2 gap-3">
-      <label class="field">Cantidad ya tirada<input type="number" inputmode="numeric" min="1" max="9999" class="input" data-autofocus bind:value={amount} /></label>
+      <label class="field">{m.combat.group.rolled}<input type="number" inputmode="numeric" min="1" max="9999" class="input" data-autofocus bind:value={amount} /></label>
       {#if type === 'damage'}
-        <label class="field">Tipo de daño<select class="select" bind:value={damageType}><option value="">Sin tipo</option>{#each DAMAGE_TYPES as entry}<option value={entry}>{DAMAGE_LABELS[entry]}</option>{/each}</select></label>
+        <label class="field">{m.combat.damageType}<select class="select" bind:value={damageType}><option value="">{m.combat.noType}</option>{#each DAMAGE_TYPES as entry}<option value={entry}>{DAMAGE_LABELS[entry]}</option>{/each}</select></label>
       {/if}
     </div>
     {#if saves && type === 'damage'}
       <div>
-        <p id="on-save" class="mb-1 font-bold">Quien superó la salvación recibe</p>
+        <p id="on-save" class="mb-1 font-bold">{m.combat.group.onSave}</p>
         <div class="segmented" role="group" aria-labelledby="on-save">
-          <button type="button" aria-pressed={onSave === 'half'} onclick={() => changeOnSave('half')}>La mitad</button>
-          <button type="button" aria-pressed={onSave === 'none'} onclick={() => changeOnSave('none')}>Nada</button>
+          <button type="button" aria-pressed={onSave === 'half'} onclick={() => changeOnSave('half')}>{m.combat.group.half}</button>
+          <button type="button" aria-pressed={onSave === 'none'} onclick={() => changeOnSave('none')}>{m.combat.group.nothing}</button>
         </div>
       </div>
     {/if}
     <div class="flex flex-wrap gap-2">
-      <button type="button" class="btn btn-xs" onclick={() => setAll((fighter) => fighter.type === 'creature' && !fighter.allyId, 'full')}>Todas las criaturas</button>
-      <button type="button" class="btn btn-xs" onclick={() => setAll((fighter) => fighter.type !== 'creature', 'full')}>Todo el grupo</button>
-      <button type="button" class="btn btn-xs" disabled={!chosen.length} onclick={() => (shares = {})}>Nadie</button>
+      <button type="button" class="btn btn-xs" onclick={() => setAll((fighter) => fighter.type === 'creature' && !fighter.allyId, 'full')}>{m.combat.group.allCreatures}</button>
+      <button type="button" class="btn btn-xs" onclick={() => setAll((fighter) => fighter.type !== 'creature', 'full')}>{m.combat.group.wholeParty}</button>
+      <button type="button" class="btn btn-xs" disabled={!chosen.length} onclick={() => (shares = {})}>{m.combat.group.nobody}</button>
     </div>
     <ul>
       {#each alive as fighter (fighter.id)}
         <li>
-          <span class="min-w-0"><strong class="block break-words leading-tight">{fighter.name}</strong><span class="text-ink-soft">{#if saves && fighter.id in saves}{saves[fighter.id] ? 'Superó' : 'Falló'}.{' '}{/if}{result(fighter)}</span></span>
+          <span class="min-w-0"><strong class="block break-words leading-tight">{fighterName(fighter)}</strong><span class="text-ink-soft">{#if saves && fighter.id in saves}{saves[fighter.id] ? m.combat.group.succeeded : m.combat.group.failed}{' '}{/if}{result(fighter)}</span></span>
           {#if !waits(fighter)}
-            <span class="shares" role="group" aria-label={`${type === 'damage' ? 'Daño' : 'Curación'} para ${fighter.name}`}>
+            <span class="shares" role="group" aria-label={type === 'damage' ? m.combat.group.damageFor(fighterName(fighter)) : m.combat.group.healingFor(fighterName(fighter))}>
               {#each options as [value, label]}<button type="button" aria-pressed={(shares[fighter.id] || 'none') === value || (type === 'heal' && value === 'full' && shares[fighter.id] === 'half')} onclick={() => (shares[fighter.id] = value)}>{label}</button>{/each}
             </span>
           {/if}
         </li>
       {/each}
     </ul>
-    {#if type === 'damage'}<p class="text-ink-soft">«Mitad» es para quien superó la salvación. Las resistencias se aplican después, si elegís el tipo de daño.</p>{/if}
+    {#if type === 'damage'}<p class="text-ink-soft">{m.combat.group.hint}</p>{/if}
   </div>
   {#snippet footer()}
-    <button type="button" class="btn" disabled={busy} onclick={onClose}>Cancelar</button>
-    <button type="button" class="btn btn-primary" disabled={busy || !valid || !chosen.length} onclick={apply}>{busy ? 'Aplicando…' : chosen.length ? `Aplicar a ${chosen.length}` : 'Aplicar'}</button>
+    <button type="button" class="btn" disabled={busy} onclick={onClose}>{m.common.cancel}</button>
+    <button type="button" class="btn btn-primary" disabled={busy || !valid || !chosen.length} onclick={apply}>{busy ? m.combat.group.applying : chosen.length ? m.combat.group.applyTo(chosen.length) : m.combat.group.apply}</button>
   {/snippet}
 </Dialog>
 

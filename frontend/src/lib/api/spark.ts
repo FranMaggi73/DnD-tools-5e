@@ -9,6 +9,7 @@ import {
   runTransaction, setDoc, Timestamp, updateDoc, where, writeBatch
 } from 'firebase/firestore';
 import { db } from '$lib/firebase';
+import { m } from '$lib/i18n';
 import { combatApi } from './combat';
 import { spellcastingApi } from './spellcasting';
 import { backupApi } from './backup';
@@ -53,7 +54,7 @@ export const sparkApi = {
     await runTransaction(db, async tx => {
       const slots = await Promise.all([0, 1, 2].map(slot => tx.get(doc(db, 'users', user.uid, 'campaign_slots', String(slot)))));
       const slot = slots.findIndex(entry => !entry.exists());
-      if (slot < 0) throw new Error('Podés tener hasta 3 campañas como DM.');
+      if (slot < 0) throw new Error(m.dashboard.limit);
       tx.set(ref, {
         id: ref.id, name: data.name.trim(), dmId: user.uid, dmName: user.displayName || 'DM',
         dmPhoto: user.photoURL || '', playerIds: [], createdAt: now(), deleted: false, slot: String(slot)
@@ -77,7 +78,7 @@ export const sparkApi = {
   async deleteCampaign(id: string) {
     await runTransaction(db, async tx => {
       const campaign = fromDoc<any>(await tx.get(doc(db, 'events', id)));
-      if (campaign.dmId !== currentUser().uid) throw new Error('Solo el DM puede eliminar la campaña.');
+      if (campaign.dmId !== currentUser().uid) throw new Error(m.campaign.onlyDmDeletes);
       // A tombstone revokes access atomically, including private notes and large collections.
       tx.update(doc(db, 'events', id), { deleted: true, deletedAt: now() });
       tx.delete(doc(db, 'users', campaign.dmId, 'campaign_slots', campaign.slot));
@@ -124,9 +125,9 @@ export const sparkApi = {
     await runTransaction(db, async tx => {
       const ref = doc(db, 'invitations', id);
       const invitation = fromDoc<Invitation>(await tx.get(ref));
-      if (invitation.status !== 'pending') throw new Error('Esta invitación ya fue respondida.');
+      if (invitation.status !== 'pending') throw new Error(m.invitations.answered);
       const membership = await tx.get(memberRef(invitation.campaignId));
-      if (action === 'accept' && membership.exists()) throw new Error('Ya sos miembro de esta campaña.');
+      if (action === 'accept' && membership.exists()) throw new Error(m.invitations.alreadyMember);
       tx.update(ref, { status: action === 'accept' ? 'accepted' : 'rejected', toUserId: user.uid, respondedAt: now() });
       if (action === 'accept') {
         tx.set(memberRef(invitation.campaignId), memberData(invitation.campaignId, { invitationId: id }));
@@ -139,7 +140,7 @@ export const sparkApi = {
   async createCharacter(campaignId: string, data: CharacterForm & { imageUrl?: string }) {
     const user = currentUser();
     const existing = await list<Character>('characters', where('campaignId', '==', campaignId), where('userId', '==', user.uid));
-    if (existing.length) throw new Error('Ya tenés un personaje en esta campaña.');
+    if (existing.length) throw new Error(m.characters.errors.alreadyHasOne);
     const ref = doc(db, 'characters', `${user.uid}_${campaignId}`);
     const fields = characterFields(data);
     const rules = { ...normalizeRules({ currentHp: fields.maxHp, class: fields.class }), ...(data.build ? { hitDieSize: data.build.hitDie } : {}) };
@@ -264,13 +265,13 @@ export const sparkApi = {
       await runTransaction(db, async tx => {
         const ref = doc(db, 'invitation_links', code);
         const snapshot = await tx.get(ref);
-        if (!snapshot.exists()) throw new Error('Código de invitación no válido.');
+        if (!snapshot.exists()) throw new Error(m.invitations.codeInvalid);
         const link = snapshot.data();
-        if (!link.isActive || link.expiresAt.toMillis() <= Date.now()) throw new Error('El link está desactivado o venció.');
-        if (link.maxUses !== -1 && link.usedCount >= link.maxUses) throw new Error('El link alcanzó su máximo de usos.');
+        if (!link.isActive || link.expiresAt.toMillis() <= Date.now()) throw new Error(m.invitations.linkExpired);
+        if (link.maxUses !== -1 && link.usedCount >= link.maxUses) throw new Error(m.invitations.linkUsedUp);
         campaignId = link.campaignId;
         const membership = await tx.get(memberRef(campaignId));
-        if (membership.exists()) throw new Error('Ya sos miembro de esta campaña.');
+        if (membership.exists()) throw new Error(m.invitations.alreadyMember);
         tx.set(memberRef(campaignId), memberData(campaignId, { inviteCode: code }));
         tx.update(ref, { usedCount: link.usedCount + 1, lastJoinedUid: user.uid });
         tx.update(doc(db, 'events', campaignId), { playerIds: arrayUnion(user.uid) });

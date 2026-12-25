@@ -5,7 +5,10 @@
   import { fromDoc } from '$lib/api/firestore';
   import { open5eApi } from '$lib/api/api';
   import { getCreature } from '$lib/api/creatures';
-  import { isOwn, OWN_SOURCE } from '$lib/rules/creatures';
+  import { m } from '$lib/i18n';
+  import { catalogName, fighterName } from '$lib/api/catalogText';
+  import { isOwn } from '$lib/rules/creatures';
+  import { CatalogMissing } from '$lib/rules/catalogMissing';
   import { ownCreatures } from '$lib/stores/creatures.svelte';
   import type { Character, Combatant, Monster, MonsterSummary } from '$lib/types';
   import { characterInCombat, isLinkedCharacter } from '$lib/utils/combatSheet';
@@ -25,6 +28,8 @@
   let monster = $state<Monster | null>(null);
   let loading = $state(true);
   let error = $state('');
+  /** Ya no está en el catálogo: volver a pedirla no cambia nada. */
+  let removed = $state(false);
   let query = $state('');
   let choices = $state<MonsterSummary[]>([]);
   let request = 0;
@@ -39,6 +44,7 @@
     unsubscribe = undefined;
     loading = true;
     error = '';
+    removed = false;
     character = null;
     monster = null;
     choices = [];
@@ -52,13 +58,13 @@
           character = snapshot.exists() ? fromDoc<Character>(snapshot) : null;
           error =
             !character || !isLinkedCharacter(combatant, character)
-              ? 'El personaje original ya no está disponible. Se muestra el estado guardado en el combate.'
+              ? m.combat.sheet.characterGone
               : '';
           loading = false;
         },
         () => {
           if (token === request) {
-            error = 'No se pudo cargar la ficha del personaje.';
+            error = m.combat.sheet.characterFailed;
             loading = false;
           }
         },
@@ -70,13 +76,16 @@
     const token = ++request;
     loading = true;
     error = '';
+    removed = false;
     monster = null;
     choices = [];
     try {
       const value = await getCreature(slug);
       if (token === request) monster = value;
-    } catch {
-      if (token === request) error = isOwn(slug) ? 'La ficha de esta criatura ya no está entre las tuyas. Podés usar la de otra.' : 'No se pudo cargar la referencia del catálogo. Podés volver a buscarla.';
+    } catch (cause) {
+      if (token !== request) return;
+      removed = cause instanceof CatalogMissing;
+      error = removed ? m.catalog.missingFighter : isOwn(slug) ? m.combat.sheet.ownGone : m.combat.sheet.referenceFailed;
     } finally {
       if (token === request) loading = false;
     }
@@ -86,6 +95,7 @@
     const token = ++request;
     loading = true;
     error = '';
+    removed = false;
     monster = null;
     choices = [];
     try {
@@ -98,9 +108,9 @@
         return;
       }
       choices = known;
-      if (!choices.length) error = 'No se encontró una ficha de referencia. Se muestran los datos registrados en el combate.';
+      if (!choices.length) error = m.combat.sheet.notFound;
     } catch {
-      if (token === request) error = 'No se pudo cargar el catálogo. Se muestran los datos registrados en el combate.';
+      if (token === request) error = m.combat.sheet.catalogFailed;
     } finally {
       if (token === request) loading = false;
     }
@@ -113,10 +123,10 @@
   });
 </script>
 
-<Dialog title={combatant.name} subtitle={sheetCharacter ? `${sheetCharacter.class}, nivel ${sheetCharacter.level}` : `Iniciativa ${combatant.initiative}`} size="lg" tall layer={60} closeOnBackdrop {onClose}>
+<Dialog title={fighterName(combatant)} subtitle={sheetCharacter ? m.combat.sheet.classLevel(sheetCharacter.class, sheetCharacter.level) : m.combat.sheet.initiative(combatant.initiative)} size="lg" tall layer={60} closeOnBackdrop {onClose}>
   <div class="space-y-4">
-    {#if error}<p role="status" class="notice">{error}<button type="button" class="btn-quiet" disabled={loading} onclick={load}>Reintentar</button></p>{/if}
-    {#if loading}<p class="flex items-center gap-2 py-6 justify-center" role="status"><span class="loading loading-spinner loading-sm"></span> Cargando la ficha…</p>{/if}
+    {#if error}<p role="status" class="notice">{error}{#if !removed}<button type="button" class="btn-quiet shrink-0" disabled={loading} onclick={load}>{m.common.retry}</button>{/if}</p>{/if}
+    {#if loading}<p class="flex items-center gap-2 py-6 justify-center" role="status"><span class="loading loading-spinner loading-sm"></span> {m.combat.sheet.loading}</p>{/if}
     {#if !sheetCharacter}<StateChips conditions={combatant.conditions} rules={combatant.rules} />{/if}
     {#if sheetCharacter}
       <CombatCharacterPanel character={sheetCharacter} fighter={combatant} {currentId} {round} />
@@ -124,32 +134,32 @@
       <MonsterSheet {monster} {combatant} />
     {:else if !loading}
       <div class="figures">
-        <div><small>Vida</small><strong>{combatant.currentHp} de {combatant.maxHp}</strong></div>
-        <div><small>CA</small><strong>{combatant.armorClass}</strong></div>
-        <div><small>Iniciativa</small><strong>{combatant.initiative}</strong></div>
-        {#if combatant.temporaryHp}<div><small>Vida temporal</small><strong>{combatant.temporaryHp}</strong></div>{/if}
+        <div><small>{m.combat.hp}</small><strong>{m.combat.currentOf(combatant.currentHp, combatant.maxHp)}</strong></div>
+        <div><small>{m.combat.ac}</small><strong>{combatant.armorClass}</strong></div>
+        <div><small>{m.combat.initiative}</small><strong>{combatant.initiative}</strong></div>
+        {#if combatant.temporaryHp}<div><small>{m.combat.temporaryHp}</small><strong>{combatant.temporaryHp}</strong></div>{/if}
       </div>
     {/if}
     {#if !combatant.characterId}
       <details class="fold" open={!monster && !loading}>
-        <summary>{monster ? 'Usar la ficha de otra criatura' : 'Buscar su ficha'}</summary>
+        <summary>{monster ? m.combat.sheet.useAnother : m.combat.sheet.find}</summary>
         <form class="flex gap-2" onsubmit={(event) => {
           event.preventDefault();
           search();
         }}>
-          <input bind:value={query} aria-label="Buscar ficha de monstruo" placeholder="Nombre en inglés" class="input flex-1 min-w-0" />
-          <button class="btn btn-primary" disabled={loading || !query.trim()}>Buscar</button>
+          <input bind:value={query} aria-label={m.combat.sheet.searchLabel} placeholder={m.combat.sheet.searchPlaceholder} class="input flex-1 min-w-0" />
+          <button class="btn btn-primary" disabled={loading || !query.trim()}>{m.combat.sheet.search}</button>
         </form>
         <ul>
           {#each choices as choice}
-            <li><button type="button" class="row-button" onclick={() => loadMonster(choice.slug)}><strong>{choice.name}</strong> <span class="text-ink-soft">{isOwn(choice.slug) ? OWN_SOURCE : choice.document__title || choice.document__slug || 'Open5e'}</span></button></li>
+            <li><button type="button" class="row-button" onclick={() => loadMonster(choice.slug)}><strong>{catalogName('monsters', choice.name, choice.slug)}</strong> <span class="text-ink-soft">{isOwn(choice.slug) ? m.rules.creatures.ownSource : choice.document__title || choice.document__slug || 'Open5e'}</span></button></li>
           {/each}
         </ul>
       </details>
     {/if}
   </div>
   {#snippet footer()}
-    {#if sheetCharacter}<a class="btn" href={`/campaigns/${sheetCharacter.campaignId}/characters`}>Abrir la ficha completa</a>{/if}
-    <button type="button" class="btn btn-primary" onclick={() => onClose?.()}>Cerrar</button>
+    {#if sheetCharacter}<a class="btn" href={`/campaigns/${sheetCharacter.campaignId}/characters`}>{m.combat.sheet.openFull}</a>{/if}
+    <button type="button" class="btn btn-primary" onclick={() => onClose?.()}>{m.common.close}</button>
   {/snippet}
 </Dialog>

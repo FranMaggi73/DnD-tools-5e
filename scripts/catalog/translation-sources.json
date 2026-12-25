@@ -1,0 +1,507 @@
+{
+ "schemaVersion": 1,
+ "checkedAt": "2026-12-23",
+ "note": "No es asesoramiento legal. Ver docs/i18n/licencias.md. Lo que no figura acá no se traduce. «translate-hold-publication» permite preparar la traducción, pero no publicarla. Las fichas de «reviewRecords» no se publican hasta cotejarlas con el libro.",
+ "sources": {
+  "srd-2024": {
+   "status": "ready",
+   "license": "cc-by-40",
+   "excludeRecords": []
+  },
+  "srd-2014": {
+   "status": "ready",
+   "license": "cc-by-40",
+   "excludeRecords": []
+  },
+  "bfrd": {
+   "status": "ready",
+   "license": "cc-by-40",
+   "excludeRecords": []
+  },
+  "spells-that-dont-suck": {
+   "status": "ready",
+   "license": "cc-by-40",
+   "excludeRecords": []
+  },
+  "a5e-ag": {
+   "status": "ready",
+   "license": "cc-by-40",
+   "excludeRecords": [
+    "a5e-ag_animal-friendship",
+    "a5e-ag_athletic",
+    "a5e-ag_banishment",
+    "a5e-ag_brutal-attack",
+    "a5e-ag_bull-rush",
+    "a5e-ag_chain-lightning",
+    "a5e-ag_hallucinatory-terrain",
+    "a5e-ag_inflict-wounds",
+    "a5e-ag_magnificent-mansion",
+    "legacy-magicitems_angurvadal-the-stream-of-anguish-a5e",
+    "legacy-magicitems_armored-corset-a5e",
+    "legacy-magicitems_asi-a5e",
+    "legacy-magicitems_axe-of-chilling-fear-a5e",
+    "legacy-magicitems_bicycle-bell-of-flight-a5e",
+    "legacy-magicitems_bloodiron-band-a5e",
+    "legacy-magicitems_bouquet-of-wisdom-a5e",
+    "legacy-magicitems_bow-of-the-viper-a5e",
+    "legacy-magicitems_brighellas-guitar-a5e",
+    "legacy-magicitems_butterfly-clips-a5e",
+    "legacy-magicitems_cauldron-of-dymwch-a5e",
+    "legacy-magicitems_chariot-a-la-calabaza-a5e",
+    "legacy-magicitems_chessboard-of-gwenddoleu-ap-ceido-a5e",
+    "legacy-magicitems_chime-of-opening-a5e",
+    "legacy-magicitems_cipher-sword-a5e",
+    "legacy-magicitems_circlet-of-the-apprentice-a5e",
+    "legacy-magicitems_clock-of-opening-a5e",
+    "legacy-magicitems_coat-of-padarn-beisrudd-a5e",
+    "legacy-magicitems_cravat-of-strangling-a5e",
+    "legacy-magicitems_crest-of-putrid-endurance-a5e",
+    "legacy-magicitems_crock-and-dish-of-rhygenydd-ysgolhaig-a5e",
+    "legacy-magicitems_crown-of-the-crystal-sovereign-a5e",
+    "legacy-magicitems_dancing-shoes-a5e",
+    "legacy-magicitems_dark-stone-a5e",
+    "legacy-magicitems_defensive-umbrella-a5e",
+    "legacy-magicitems_dial-of-dal-a5e",
+    "legacy-magicitems_doorbreaker-a5e",
+    "legacy-magicitems_dungeon-delvers-guide-a5e",
+    "legacy-magicitems_fan-of-whispering-a5e",
+    "legacy-magicitems_fools-hat-a5e",
+    "legacy-magicitems_gauntlet-of-dominion-a5e",
+    "legacy-magicitems_gloam-bread-a5e",
+    "legacy-magicitems_glorys-glaive-a5e",
+    "legacy-magicitems_golden-chain-shirt-a5e",
+    "legacy-magicitems_gong-of-alarm-a5e",
+    "legacy-magicitems_gram-the-sword-of-grief-a5e",
+    "legacy-magicitems_green-scale-shield-a5e",
+    "legacy-magicitems_hair-fuses-a5e",
+    "legacy-magicitems_hamper-of-gwyddno-garanhir-and-knife-of-llawfrodedd-the-horseman-a5e",
+    "legacy-magicitems_hand-of-the-night-a5e",
+    "legacy-magicitems_handy-halter-a5e",
+    "legacy-magicitems_harlequins-cards-a5e",
+    "legacy-magicitems_heartbreaks-dagger-a5e",
+    "legacy-magicitems_heavens-roof-ring-a5e",
+    "legacy-magicitems_hopes-final-light-a5e",
+    "legacy-magicitems_hunters-quiver-a5e",
+    "legacy-magicitems_idol-of-light-a5e",
+    "legacy-magicitems_iron-foe-mace-a5e",
+    "legacy-magicitems_jarngreipr-a5e",
+    "legacy-magicitems_kraken-scale-a5e",
+    "legacy-magicitems_laevateinn-a5e",
+    "legacy-magicitems_letter-lift-paper-a5e",
+    "legacy-magicitems_life-catching-portrait-a5e",
+    "legacy-magicitems_mace-of-smiting-a5e",
+    "legacy-magicitems_madam-yolandas-prison-a5e",
+    "legacy-magicitems_magic-mirror-a5e",
+    "legacy-magicitems_manual-of-bodily-health-a5e",
+    "legacy-magicitems_marble-of-direction-a5e",
+    "legacy-magicitems_mask-of-anonymity-a5e",
+    "legacy-magicitems_mask-of-relentless-fury-a5e",
+    "legacy-magicitems_maternal-cameo-a5e",
+    "legacy-magicitems_medallion-of-thoughts-a5e",
+    "legacy-magicitems_megingjord-a5e",
+    "legacy-magicitems_message-whistle-a5e",
+    "legacy-magicitems_midirs-trident-a5e",
+    "legacy-magicitems_midnight-pearls-a5e",
+    "legacy-magicitems_mindblade-a5e",
+    "legacy-magicitems_mirror-shield-a5e",
+    "legacy-magicitems_mjolnir-a5e",
+    "legacy-magicitems_murderous-straight-razor-a5e",
+    "legacy-magicitems_nautilus-a5e",
+    "legacy-magicitems_nine-lives-stealer-a5e",
+    "legacy-magicitems_oathbow-a5e",
+    "legacy-magicitems_oil-of-cosmetic-enhancement-a5e",
+    "legacy-magicitems_oil-of-sharpness-a5e",
+    "legacy-magicitems_opera-goers-guise-a5e",
+    "legacy-magicitems_opus-maleficarum-a5e",
+    "legacy-magicitems_organizer-gremlin-a5e",
+    "legacy-magicitems_osseous-plate-a5e",
+    "legacy-magicitems_osseous-warhammer-a5e",
+    "legacy-magicitems_parasol-of-the-blade-a5e",
+    "legacy-magicitems_perfect-disguise-a5e",
+    "legacy-magicitems_periapt-of-health-a5e",
+    "legacy-magicitems_periapt-of-proof-against-poison-a5e",
+    "legacy-magicitems_periapt-of-wound-closure-a5e",
+    "legacy-magicitems_phoenix-feather-cap-a5e",
+    "legacy-magicitems_plague-doctors-mask-a5e",
+    "legacy-magicitems_poison-breath-bottle-a5e",
+    "legacy-magicitems_poisoners-almanac-a5e",
+    "legacy-magicitems_potion-of-diminution-a5e",
+    "legacy-magicitems_potion-of-growth-a5e",
+    "legacy-magicitems_potion-of-water-breathing-a5e",
+    "legacy-magicitems_preserved-imps-head-a5e",
+    "legacy-magicitems_prospectors-pick-a5e",
+    "legacy-magicitems_protean-needlepoint-a5e",
+    "legacy-magicitems_quick-canoe-paddle-a5e",
+    "legacy-magicitems_reloader-gremlin-a5e",
+    "legacy-magicitems_restorative-ointment-a5e",
+    "legacy-magicitems_rhinam-life-gem-a5e",
+    "legacy-magicitems_ring-of-battered-courage-a5e",
+    "legacy-magicitems_ring-of-free-action-a5e",
+    "legacy-magicitems_ring-of-inspiration-storing-a5e",
+    "legacy-magicitems_ring-of-invisibility-a5e",
+    "legacy-magicitems_ring-of-mind-shielding-a5e",
+    "legacy-magicitems_ring-of-spell-turning-a5e",
+    "legacy-magicitems_ring-of-the-vengeance-seeker-a5e",
+    "legacy-magicitems_robe-of-the-archmagi-a5e",
+    "legacy-magicitems_rod-of-entropy-a5e",
+    "legacy-magicitems_ruyi-jingu-bang-a5e",
+    "legacy-magicitems_sail-of-the-black-opal-a5e",
+    "legacy-magicitems_scale-milk-a5e",
+    "legacy-magicitems_scrap-of-forbidden-text-a5e",
+    "legacy-magicitems_secret-catching-pearls-a5e",
+    "legacy-magicitems_security-gremlin-a5e",
+    "legacy-magicitems_shackle-of-the-ghostheart-covenant-a5e",
+    "legacy-magicitems_signal-rings-a5e",
+    "legacy-magicitems_skeleton-key-a5e",
+    "legacy-magicitems_skofnung-a5e",
+    "legacy-magicitems_skull-liqueur-a5e",
+    "legacy-magicitems_skywing-a5e",
+    "legacy-magicitems_snake-eye-bones-a5e",
+    "legacy-magicitems_somnambulatory-brew-a5e",
+    "legacy-magicitems_sonic-staff-a5e",
+    "legacy-magicitems_spectral-camera-a5e",
+    "legacy-magicitems_spinal-whip-a5e",
+    "legacy-magicitems_spirit-trapping-camera-a5e",
+    "legacy-magicitems_staff-of-squalor-a5e",
+    "legacy-magicitems_stalking-cat-a5e",
+    "legacy-magicitems_star-heart-a5e",
+    "legacy-magicitems_steelsilk-mantle-a5e",
+    "legacy-magicitems_stick-awl-a5e",
+    "legacy-magicitems_survivors-cloak-a5e",
+    "legacy-magicitems_sword-of-the-serpent-a5e",
+    "legacy-magicitems_tailored-suit-of-armor-a5e",
+    "legacy-magicitems_timekeeper-gremlin-a5e",
+    "legacy-magicitems_tome-of-the-endless-tale-a5e",
+    "legacy-magicitems_tome-of-the-spellblade-a5e",
+    "legacy-magicitems_tools-of-the-hidden-hand-a5e",
+    "legacy-magicitems_transforming-wand-a5e",
+    "legacy-magicitems_tyrfing-the-thrice-cursed-sword-of-tragedy-a5e",
+    "legacy-magicitems_unparalleled-pianoforte-a5e",
+    "legacy-magicitems_useful-top-hat-a5e",
+    "legacy-magicitems_vekeshi-blade-a5e",
+    "legacy-magicitems_verdant-fang-a5e",
+    "legacy-magicitems_vorpal-sword-a5e",
+    "legacy-magicitems_wand-of-the-war-mage-2-a5e",
+    "legacy-magicitems_waystone-a5e",
+    "legacy-magicitems_whetstone-of-tudwal-tudglyd-a5e",
+    "legacy-magicitems_wings-of-icarus-a5e",
+    "legacy-magicitems_wood-woad-amulet-a5e"
+   ]
+  },
+  "a5e-ddg": {
+   "status": "ready",
+   "license": "cc-by-40",
+   "excludeRecords": []
+  },
+  "a5e-gpg": {
+   "status": "ready",
+   "license": "cc-by-40",
+   "excludeRecords": []
+  },
+  "a5e-mm": {
+   "status": "ready",
+   "license": "cc-by-40",
+   "excludeRecords": [
+    "a5e-mm_amethyst-dragon-wyrmling",
+    "a5e-mm_earth-dragon-wyrmling",
+    "a5e-mm_emerald-dragon-wyrmling",
+    "a5e-mm_miremuck-goblin-king",
+    "a5e-mm_nilbog",
+    "a5e-mm_ork-urk",
+    "a5e-mm_river-dragon-wyrmling",
+    "a5e-mm_sapphire-dragon-wyrmling",
+    "a5e-mm_shadow-dragon-wyrmling",
+    "a5e-mm_yobbo",
+    "a5e-mm_young-amethyst-dragon",
+    "a5e-mm_young-sapphire-dragon"
+   ]
+  },
+  "ccdx": {
+   "status": "translate-hold-publication",
+   "license": "ogl-10a",
+   "proposal": "translate",
+   "excludeRecords": []
+  },
+  "deepm": {
+   "status": "translate-hold-publication",
+   "license": "ogl-10a",
+   "proposal": "translate",
+   "excludeRecords": []
+  },
+  "tob": {
+   "status": "translate-hold-publication",
+   "license": "ogl-10a",
+   "proposal": "translate",
+   "excludeRecords": []
+  },
+  "tob2": {
+   "status": "translate-hold-publication",
+   "license": "ogl-10a",
+   "proposal": "translate",
+   "excludeRecords": []
+  },
+  "tob-2023": {
+   "status": "translate-hold-publication",
+   "license": "ogl-10a",
+   "proposal": "translate",
+   "excludeRecords": [
+    "tob-2023_akyishigal",
+    "tob-2023_bear-king",
+    "tob-2023_camazotz",
+    "tob-2023_iaaffrat",
+    "tob-2023_lord-of-the-hunt",
+    "tob-2023_mechuiti",
+    "tob-2023_moonlit-king",
+    "tob-2023_qorgeth",
+    "tob-2023_queen-of-night-and-magic",
+    "tob-2023_queen-of-witches",
+    "tob-2023_river-king",
+    "tob-2023_snow-queen",
+    "tob-2023_spawn-of-akyishigal",
+    "tob-2023_spawn-of-arbeyach"
+   ]
+  },
+  "tob3": {
+   "status": "translate-hold-publication",
+   "license": "ogl-10a",
+   "proposal": "translate",
+   "excludeRecords": [
+    "tob3_animal-lord-mammoth-queen"
+   ]
+  },
+  "toh": {
+   "status": "translate-hold-publication",
+   "license": "ogl-10a",
+   "proposal": "translate",
+   "excludeRecords": [
+    "legacy-weapons_blunderbuss",
+    "legacy-weapons_dwarven-arquebus",
+    "legacy-weapons_dwarven-revolving-musket",
+    "legacy-weapons_musket",
+    "legacy-weapons_pistol",
+    "toh_deadly-salvo"
+   ]
+  },
+  "vom": {
+   "status": "translate-hold-publication",
+   "license": "ogl-10a",
+   "proposal": "translate",
+   "excludeRecords": [],
+   "reviewRecords": [
+    "legacy-magicitems_sword-of-volsung",
+    "vom_angry-hornet",
+    "vom_companions-broth",
+    "vom_greater-potion-of-troll-blood",
+    "vom_greatsword-of-volsung",
+    "vom_grim-escutcheon",
+    "vom_honey-of-the-warped-wildflowers",
+    "vom_labrys-of-the-raging-bull-battleaxe",
+    "vom_labrys-of-the-raging-bull-greataxe",
+    "vom_longsword-of-volsung",
+    "vom_maidens-tears",
+    "vom_sanguine-lance",
+    "vom_superior-potion-of-troll-blood",
+    "vom_supreme-potion-of-troll-blood",
+    "vom_talisman-of-the-snow-queen"
+   ]
+  },
+  "wz": {
+   "status": "needs-owner",
+   "license": "ogl-10a",
+   "proposal": "keep-english",
+   "excludeRecords": []
+  },
+  "deepmx": {
+   "status": "needs-owner",
+   "license": "ogl-10a",
+   "proposal": "keep-english",
+   "excludeRecords": []
+  },
+  "kp": {
+   "status": "needs-owner",
+   "license": "ogl-10a",
+   "proposal": "keep-english",
+   "excludeRecords": []
+  },
+  "open5e": {
+   "status": "needs-owner",
+   "license": "ogl-10a",
+   "proposal": "keep-english",
+   "excludeRecords": []
+  },
+  "tdcs": {
+   "status": "do-not-translate",
+   "license": "ogl-10a",
+   "proposal": "exclude",
+   "excludeRecords": []
+  },
+  "book-tce": {
+   "status": "do-not-translate",
+   "license": null,
+   "proposal": "keep-english",
+   "excludeRecords": []
+  },
+  "book-efa": {
+   "status": "do-not-translate",
+   "license": null,
+   "proposal": "keep-english",
+   "excludeRecords": []
+  },
+  "book-phb": {
+   "status": "do-not-translate",
+   "license": null,
+   "proposal": "keep-english",
+   "excludeRecords": []
+  },
+  "book-xphb": {
+   "status": "do-not-translate",
+   "license": null,
+   "proposal": "keep-english",
+   "excludeRecords": []
+  },
+  "book-uathemysticclass": {
+   "status": "do-not-translate",
+   "license": null,
+   "proposal": "keep-english",
+   "excludeRecords": []
+  },
+  "book-dmg": {
+   "status": "do-not-translate",
+   "license": null,
+   "proposal": "keep-english",
+   "excludeRecords": []
+  },
+  "book-mpmm": {
+   "status": "do-not-translate",
+   "license": null,
+   "proposal": "keep-english",
+   "excludeRecords": []
+  },
+  "book-vgm": {
+   "status": "do-not-translate",
+   "license": null,
+   "proposal": "keep-english",
+   "excludeRecords": []
+  },
+  "book-aag": {
+   "status": "do-not-translate",
+   "license": null,
+   "proposal": "keep-english",
+   "excludeRecords": []
+  },
+  "book-lfl": {
+   "status": "do-not-translate",
+   "license": null,
+   "proposal": "keep-english",
+   "excludeRecords": []
+  },
+  "book-erlw": {
+   "status": "do-not-translate",
+   "license": null,
+   "proposal": "keep-english",
+   "excludeRecords": []
+  },
+  "book-ggr": {
+   "status": "do-not-translate",
+   "license": null,
+   "proposal": "keep-english",
+   "excludeRecords": []
+  },
+  "book-mot": {
+   "status": "do-not-translate",
+   "license": null,
+   "proposal": "keep-english",
+   "excludeRecords": []
+  },
+  "book-rhw": {
+   "status": "do-not-translate",
+   "license": null,
+   "proposal": "keep-english",
+   "excludeRecords": []
+  },
+  "book-vrgr": {
+   "status": "do-not-translate",
+   "license": null,
+   "proposal": "keep-english",
+   "excludeRecords": []
+  },
+  "book-ftd": {
+   "status": "do-not-translate",
+   "license": null,
+   "proposal": "keep-english",
+   "excludeRecords": []
+  },
+  "book-mtf": {
+   "status": "do-not-translate",
+   "license": null,
+   "proposal": "keep-english",
+   "excludeRecords": []
+  },
+  "book-scc": {
+   "status": "do-not-translate",
+   "license": null,
+   "proposal": "keep-english",
+   "excludeRecords": []
+  },
+  "book-ai": {
+   "status": "do-not-translate",
+   "license": null,
+   "proposal": "keep-english",
+   "excludeRecords": []
+  },
+  "book-scag": {
+   "status": "do-not-translate",
+   "license": null,
+   "proposal": "keep-english",
+   "excludeRecords": []
+  },
+  "book-xge": {
+   "status": "do-not-translate",
+   "license": null,
+   "proposal": "keep-english",
+   "excludeRecords": []
+  },
+  "book-bgg": {
+   "status": "do-not-translate",
+   "license": null,
+   "proposal": "keep-english",
+   "excludeRecords": []
+  },
+  "book-frhof": {
+   "status": "do-not-translate",
+   "license": null,
+   "proposal": "keep-english",
+   "excludeRecords": []
+  },
+  "book-au": {
+   "status": "do-not-translate",
+   "license": null,
+   "proposal": "keep-english",
+   "excludeRecords": []
+  },
+  "book-abh": {
+   "status": "do-not-translate",
+   "license": null,
+   "proposal": "keep-english",
+   "excludeRecords": []
+  },
+  "book-pl": {
+   "status": "do-not-translate",
+   "license": null,
+   "proposal": "keep-english",
+   "excludeRecords": []
+  },
+  "book-sato": {
+   "status": "do-not-translate",
+   "license": null,
+   "proposal": "keep-english",
+   "excludeRecords": []
+  },
+  "book-bmt": {
+   "status": "do-not-translate",
+   "license": null,
+   "proposal": "keep-english",
+   "excludeRecords": []
+  }
+ }
+}

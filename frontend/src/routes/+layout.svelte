@@ -16,6 +16,9 @@
   import Avatar from '$lib/components/Avatar.svelte';
   import Icon from '$lib/components/Icon.svelte';
   import Menu from '$lib/components/Menu.svelte';
+  import LanguageSelect from '$lib/components/LanguageSelect.svelte';
+  import { m } from '$lib/i18n';
+  import { errorText } from '$lib/i18n/errors';
   import '../app.css';
   interface Props {
     children?: import('svelte').Snippet;
@@ -39,7 +42,8 @@
   });
   let isLoginPage = $derived($page.url.pathname === '/login');
   let isRootPage = $derived($page.url.pathname === '/');
-  let documentTitle = $derived(!$headerTitle || $headerTitle === 'Grimorio de Aventuras' ? 'Grimorio de Aventuras' : `${$headerTitle} · Grimorio de Aventuras`);
+  let title = $derived(typeof $headerTitle === 'function' ? $headerTitle() : $headerTitle);
+  let documentTitle = $derived(title ? `${title} · ${m.common.appName}` : m.common.appName);
 
   onMount(() => onAuthStateChanged(auth, async (user) => {
     loadingStore.set(true);
@@ -53,7 +57,7 @@
         await goto('/login');
       }
     } catch (cause) {
-      authError = cause instanceof Error ? cause.message : 'No se pudo iniciar la sesión.';
+      authError = errorText(cause, m.navigation.signInFailed);
     } finally { loadingStore.set(false); }
   }));
 
@@ -67,12 +71,12 @@
 <div class="min-h-screen relative safe-top safe-bottom {navigationCampaignId ? 'with-campaign-nav' : ''}" data-theme="dnd">
   {#if authError}
     <div class="mx-auto max-w-lg p-4 pt-16" role="alert">
-      <div class="parchment-sheet space-y-4 p-6"><h1 class="text-2xl">No se pudo entrar</h1><p>{authError}</p><button type="button" class="btn-ink" onclick={() => location.reload()}>Reintentar</button></div>
+      <div class="parchment-sheet space-y-4 p-6"><h1 class="text-2xl">{m.navigation.signInFailedTitle}</h1><p>{authError}</p><button type="button" class="btn-ink" onclick={() => location.reload()}>{m.common.retry}</button></div>
     </div>
   {:else if $loadingStore}
     <div class="flex h-dvh flex-col items-center justify-center gap-4 text-[#ecdcb6]" role="status">
       <Icon name="d20" class="text-6xl text-[#daa520] motion-safe:animate-pulse" />
-      <p>Abriendo el grimorio…</p>
+      <p>{m.navigation.opening}</p>
     </div>
   {:else}
     <!-- La consulta de fuentes conserva la navegación de la campaña. -->
@@ -83,24 +87,25 @@
     <header class="navbar-medieval sticky top-0 z-30 flex h-14 w-full items-center justify-between gap-2 px-2 text-[#ecdcb6] safe-left safe-right sm:h-16 sm:px-4 lg:px-6">
       <div class="flex min-w-0 flex-1 items-center gap-1">
         {#if navigationCampaignId}
-          <button type="button" class="btn-icon shrink-0" onclick={toggleSidebar} aria-label="Abrir menú" aria-expanded={sidebarOpen}><Icon name="menu" class="text-xl" /></button>
-          <p class="truncate text-lg font-bold lg:hidden">{$headerTitle}</p>
+          <button type="button" class="btn-icon shrink-0" onclick={toggleSidebar} aria-label={m.navigation.openMenu} aria-expanded={sidebarOpen}><Icon name="menu" class="text-xl" /></button>
+          <p class="truncate text-lg font-bold lg:hidden">{title || m.common.appName}</p>
         {:else}
-          <a href={$userStore ? '/dashboard' : '/login'} class="brand"><Icon name="d20" class="text-2xl text-[#daa520]" /><span class="truncate">Grimorio de Aventuras</span></a>
+          <a href={$userStore ? '/dashboard' : '/login'} class="brand" aria-label={m.common.appName}><Icon name="d20" class="text-2xl text-[#daa520]" /><span class={['truncate', !$userStore && 'max-sm:hidden']}>{m.common.appName}</span></a>
         {/if}
       </div>
       {#if navigationCampaignId}<div class="hidden justify-center lg:flex"><CampaignNav campaignId={navigationCampaignId} placement="header" /></div>{/if}
       <div class="flex shrink-0 items-center justify-end gap-1 lg:flex-1">
         {#if $userStore && !isLoginPage && !isRootPage}
           <InvitationsButton onInvitationResponded={handleInvitationResponded} />
-          <Menu label="Tu cuenta">
+          <Menu label={m.navigation.account}>
             {#snippet trigger()}<span class="block h-9 w-9 overflow-hidden rounded-full"><Avatar src={$userStore?.photoURL} name={$userStore?.displayName} /></span>{/snippet}
             <p class="px-3 pb-1 pt-1.5 leading-tight"><strong class="block">{$userStore.displayName}</strong><span class="break-all">{$userStore.email}</span></p>
-            <a href="/dashboard"><Icon name="book" />Mis campañas</a>
-            <a href="/sources"><Icon name="sheet" />Fuentes y licencias</a>
-            <button type="button" onclick={handleLogout}><Icon name="exit" />Cerrar sesión</button>
+            <a href="/dashboard"><Icon name="book" />{m.navigation.myCampaigns}</a>
+            <a href="/sources"><Icon name="sheet" />{m.navigation.sources}</a>
+            <LanguageSelect inMenu />
+            <button type="button" onclick={handleLogout}><Icon name="exit" />{m.navigation.signOut}</button>
           </Menu>
-        {/if}
+        {:else}<LanguageSelect />{/if}
       </div>
     </header>
 

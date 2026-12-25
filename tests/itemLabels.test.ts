@@ -21,6 +21,7 @@ describe('textos de los objetos', () => {
     expect(categoryLabel('Martial Melee Weapons')).toBe('Marcial cuerpo a cuerpo');
     expect(categoryLabel('Adventuring Gear')).toBe('Adventuring Gear');
     expect(rarityLabel('Very Rare')).toBe('Muy raro');
+    expect(rarityLabel('very-rare')).toBe('Muy raro');
     expect(itemType('desconocido').one).toBe('Otro');
   });
 

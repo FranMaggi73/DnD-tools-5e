@@ -1,6 +1,7 @@
 <script lang="ts">
   import { page } from '$app/stores';
   import { privateNotes } from '$lib/stores/privateNotes.svelte';
+  import { m } from '$lib/i18n';
   import Icon from './Icon.svelte';
   interface Props {
     campaignId: string;
@@ -9,21 +10,21 @@
   }
 
   let { campaignId, placement }: Props = $props();
-  const SECTIONS = [
-    { path: '', label: 'Inicio', icon: 'home' },
-    { path: '/combat', label: 'Combate', icon: 'swords' },
-    { path: '/characters', label: 'Personajes', icon: 'hero' },
-    { path: '/library', label: 'Biblioteca', icon: 'book' },
-    { path: '/notes', label: 'Notas', icon: 'quill' }
-  ] as const;
+  const SECTIONS = $derived([
+    { path: '', label: m.navigation.home, icon: 'home' },
+    { path: '/combat', label: m.navigation.combat, icon: 'swords' },
+    { path: '/characters', label: m.navigation.characters, icon: 'hero' },
+    { path: '/library', label: m.navigation.library, icon: 'book' },
+    { path: '/notes', label: m.navigation.notes, icon: 'quill' }
+  ] as const);
   let base = $derived(`/campaigns/${campaignId}`);
   let current = $derived($page.url.pathname.replace(/\/$/, ''));
 </script>
 
-<nav class={placement} aria-label="Secciones de la campaña">
+<nav class={placement} aria-label={m.navigation.campaignSections}>
   {#each SECTIONS as { path, label, icon }}
     <a href={base + path} aria-current={current === base + path ? 'page' : undefined}>
-      <span class="mark"><Icon name={icon} />{#if path === '/notes' && privateNotes.unread}<span class="dot"></span>{/if}</span>{label}{#if path === '/notes' && privateNotes.unread}<span class="sr-only">, {privateNotes.unread === 1 ? 'una nota nueva para vos' : `${privateNotes.unread} notas nuevas para vos`}</span>{/if}
+      <span class="mark"><Icon name={icon} />{#if path === '/notes' && privateNotes.unread}<span class="dot"></span>{/if}</span>{label}{#if path === '/notes' && privateNotes.unread}<span class="sr-only">, {m.navigation.newNotes(privateNotes.unread)}</span>{/if}
     </a>
   {/each}
 </nav>
@@ -68,5 +69,6 @@
     font-size: 0.8125rem;
   }
   .bottom :global(.icon) { width: 1.5rem; height: 1.5rem; }
+  @media (max-width: 359px) { .bottom a { letter-spacing: -0.03em; } }
   @media (min-width: 1024px) { .bottom { display: none; } }
 </style>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from '$lib/i18n';
   import { untrack } from 'svelte';
   import { collection, limit, onSnapshot, orderBy, query, where } from 'firebase/firestore';
   import { db } from '$lib/firebase';
@@ -10,6 +11,7 @@
   import { dice, roll, setAudience, setupDice, type Audience } from '$lib/stores/dice.svelte';
   import { rollRequests } from '$lib/stores/rollRequests.svelte';
   import type { CampaignMember } from '$lib/types';
+  import { activityText, rollResult } from '$lib/rules/activity';
   import Icon from './Icon.svelte';
   interface Props {
     campaignId: string;
@@ -24,7 +26,10 @@
   let timer: ReturnType<typeof setTimeout> | undefined;
   let uid = $derived($userStore?.uid || '');
   let role = $derived(members.find((member) => member.userId === uid)?.role);
-  let audiences = $derived<[Audience, string][]>(role === 'dm' ? [['table', 'Toda la mesa'], ['none', 'Solo yo']] : [['table', 'Toda la mesa'], ['dm', 'Solo el DM'], ['none', 'Solo yo']]);
+  let audiences = $derived<[Audience, string][]>((role === 'dm' ? (['table', 'none'] as const) : (['table', 'dm', 'none'] as const)).map((value) => [value, m.rolls.tray.audiences[value]]));
+
+  /** El ícono ya dice que es una tirada. */
+  const sharedRoll = (entry: ActivityEntry) => activityText(entry).replace(ROLL_PREFIX, '');
 
   function show(next: { id: string; title: string; text: string; mine: boolean }) {
     clearTimeout(timer);
@@ -75,7 +80,7 @@
         table = snapshot.docs.map((entry) => fromDoc<ActivityEntry>(entry)).filter((entry) => isRollMessage(entry.message));
         const other = first ? undefined : fresh.find((entry) => entry.actorId !== me && isRollMessage(entry.message));
         first = false;
-        if (other) untrack(() => show({ id: other.id, title: activityAuthor(other, members), text: `${other.message.slice(ROLL_PREFIX.length)}${other.visibility === 'dm' ? ' (solo la ves vos)' : ''}`, mine: false }));
+        if (other) untrack(() => show({ id: other.id, title: activityAuthor(other, members), text: `${sharedRoll(other)}${other.visibility === 'dm' ? ` ${m.rolls.tray.onlyYou}` : ''}`, mine: false }));
       },
       () => {}
     );
@@ -88,8 +93,8 @@
     untrack(() =>
       show({
         id: `propia-${last.id}`,
-        title: `${last.label || 'Tirada'}: ${last.total}`,
-        text: `${last.detail}${last.natural === 20 ? ' · ¡20 natural!' : last.natural === 1 ? ' · 1 natural' : ''}`,
+        title: m.rolls.tray.result(last.label || m.rolls.tray.untitled, last.total),
+        text: rollResult(last.detail, last.natural),
         mine: true
       })
     );
@@ -106,7 +111,7 @@
 
 {#if toast}
   {#key toast.id}
-    <button type="button" class="dice-toast ui-text" class:mine={toast.mine} onclick={() => (toast = null)} aria-label="Cerrar resultado">
+    <button type="button" class="dice-toast ui-text" class:mine={toast.mine} onclick={() => (toast = null)} aria-label={m.rolls.tray.closeResult}>
       <span class="font-bold text-xl flex items-center justify-center gap-2"><Icon name="d20" />{toast.title}</span>
       <span class="block break-words">{toast.text}</span>
       {#if toast.mine && dice.error}<span class="block mt-1">{dice.error}</span>{/if}
@@ -118,21 +123,21 @@
 <button
   type="button"
   class="dice-fab"
-  aria-label={dice.open ? 'Cerrar los dados' : 'Abrir los dados'}
+  aria-label={dice.open ? m.rolls.tray.close : m.rolls.tray.open}
   aria-expanded={dice.open}
   aria-controls="dice-tray"
   onclick={() => (dice.open = !dice.open)}><Icon name="d20" /></button
 >
 
 {#if dice.open}
-  <section id="dice-tray" class="dice-tray ui-text" aria-label="Dados">
+  <section id="dice-tray" class="dice-tray ui-text" aria-label={m.rolls.tray.title}>
     <header class="flex items-center justify-between">
-      <h2 class="text-lg">Dados</h2>
-      <button type="button" class="btn-icon" aria-label="Cerrar" onclick={() => (dice.open = false)}><Icon name="close" /></button>
+      <h2 class="text-lg">{m.rolls.tray.title}</h2>
+      <button type="button" class="btn-icon" aria-label={m.common.close} onclick={() => (dice.open = false)}><Icon name="close" /></button>
     </header>
-    <div class="grid grid-cols-3 gap-1" role="group" aria-label="Modo para el d20">
-      {#each [['disadvantage', 'Desventaja'], ['normal', 'Normal'], ['advantage', 'Ventaja']] as const as [mode, label]}
-        <button type="button" class="choice" aria-pressed={dice.mode === mode} onclick={() => (dice.mode = mode)}>{label}</button>
+    <div class="grid grid-cols-[repeat(3,auto)] gap-1" role="group" aria-label={m.rolls.tray.mode}>
+      {#each ['disadvantage', 'normal', 'advantage'] as const as mode}
+        <button type="button" class="choice" aria-pressed={dice.mode === mode} onclick={() => (dice.mode = mode)}>{m.rolls.modes[mode]}</button>
       {/each}
     </div>
     <div class="grid grid-cols-4 gap-1.5">
@@ -143,32 +148,32 @@
     <form class="flex gap-2" onsubmit={submit}>
       <input
         class="field-ink flex-1 min-w-0"
-        aria-label="Fórmula de dados"
-        placeholder="Ej: 2d6+3"
+        aria-label={m.rolls.tray.formula}
+        placeholder={m.rolls.tray.placeholder}
         maxlength="60"
         autocomplete="off"
         bind:value={formula}
       />
-      <button class="btn-ink" disabled={!formula.trim()}>Tirar</button>
+      <button class="btn-ink" disabled={!formula.trim()}>{m.rolls.tray.roll}</button>
     </form>
     {#if dice.error}<p role="alert" class="font-bold text-[#96231d]">{dice.error}</p>{/if}
-    {#if role === 'dm'}<button type="button" class="btn-quiet" onclick={() => { dice.open = false; rollRequests.asking = {}; }}><Icon name="users" />Pedirle una tirada al grupo</button>{/if}
+    {#if role === 'dm'}<button type="button" class="btn-quiet" onclick={() => { dice.open = false; rollRequests.asking = {}; }}><Icon name="users" />{m.rolls.tray.askParty}</button>{/if}
     <div>
-      <p id="dice-audience" class="mb-1 font-bold">Quién ve mis tiradas</p>
-      <div class="grid gap-1 {audiences.length === 3 ? 'grid-cols-3' : 'grid-cols-2'}" role="group" aria-labelledby="dice-audience">
+      <p id="dice-audience" class="mb-1 font-bold">{m.rolls.tray.whoSees}</p>
+      <div class="grid gap-1 {audiences.length === 3 ? 'grid-cols-[repeat(3,auto)]' : 'grid-cols-2'}" role="group" aria-labelledby="dice-audience">
         {#each audiences as [value, label] (value)}
           <button type="button" class="choice" aria-pressed={dice.audience === value} onclick={() => setAudience(value)}>{label}</button>
         {/each}
       </div>
     </div>
     <div class="min-h-0 overflow-y-auto border-t border-ink/20 pt-2">
-      <h3 class="ui-text font-bold mb-1">Últimas tiradas de la mesa</h3>
+      <h3 class="ui-text font-bold mb-1">{m.rolls.tray.latest}</h3>
       {#each table as entry (entry.id)}
         <p class="break-words py-1 border-b border-ink/20">
-          <strong>{members.length ? activityAuthor(entry, members) : '…'}</strong> · {entry.message.slice(ROLL_PREFIX.length)}{#if entry.visibility === 'dm'}{' '}<em class="text-ink-soft">(solo la ves vos)</em>{/if}
+          <strong>{members.length ? activityAuthor(entry, members) : '…'}</strong> · {sharedRoll(entry)}{#if entry.visibility === 'dm'}{' '}<em class="text-ink-soft">{m.rolls.tray.onlyYou}</em>{/if}
         </p>
       {:else}
-        <p>Todavía nadie compartió una tirada.</p>
+        <p>{m.rolls.tray.none}</p>
       {/each}
     </div>
   </section>
@@ -210,6 +215,7 @@
   }
   .choice, .die {
     min-height: 2.5rem;
+    padding-inline: 0.25rem;
     border: 1px solid var(--rule-strong);
     border-radius: 0.5rem;
     background: var(--parchment-light);

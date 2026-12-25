@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { m } from '$lib/i18n';
+  import { formatNumber } from '$lib/i18n/format';
+  import Rich from '$lib/i18n/Rich.svelte';
   import { getCreature } from '$lib/api/creatures';
   import { DIFFICULTY_LABELS, rateEncounter } from '$lib/rules/encounters';
   import { challenge } from '$lib/rules/monsters';
@@ -16,16 +19,16 @@
     for (const slug of pending) getCreature(slug).then((monster) => (found[slug] = challenge(monster.challenge_rating)), () => (found[slug] = ''));
   });
   let rating = $derived(rateEncounter(levels, creatures.map((entry) => ({ name: entry.name, cr: challenge(entry.cr) || found[entry.monsterSlug || ''] || '' }))));
-  const number = (value: number) => value.toLocaleString('es-AR');
+  let [low, moderate, high] = $derived(rating.budget.map((value) => formatNumber(value)));
   const missing = $derived([...new Set(rating.unknown)]);
 </script>
 
 {#if levels.length && creatures.length}
   <details class="difficulty">
-    <summary>Dificultad: <strong>{rating.xp ? DIFFICULTY_LABELS[rating.difficulty].toLowerCase() : 'sin datos'}</strong>{missing.length ? ', con criaturas sin contar' : ''}</summary>
-    <p>Las criaturas suman {number(rating.xp)} de experiencia. Para {levels.length === 1 ? 'este personaje' : `este grupo de ${levels.length}`}, el presupuesto es {number(rating.budget[0])} si es bajo, {number(rating.budget[1])} si es moderado y {number(rating.budget[2])} si es alto.</p>
-    {#if rating.xp > rating.budget[2]}<p>Pasa el presupuesto alto por {number(rating.xp - rating.budget[2])}: puede ser mortal.</p>{/if}
-    {#if missing.length}<p>Sin desafío cargado: {missing.join(', ')}. Se lo podés poner desde «Ajustes y notas».</p>{/if}
+    <summary><Rich parts={m.encounter.difficulty.summary(rating.xp ? DIFFICULTY_LABELS[rating.difficulty].toLowerCase() : m.encounter.difficulty.noData)} />{missing.length ? m.encounter.difficulty.uncounted : ''}</summary>
+    <p>{levels.length === 1 ? m.encounter.difficulty.one(formatNumber(rating.xp), low, moderate, high) : m.encounter.difficulty.group(levels.length, formatNumber(rating.xp), low, moderate, high)}</p>
+    {#if rating.xp > rating.budget[2]}<p>{m.encounter.difficulty.over(formatNumber(rating.xp - rating.budget[2]))}</p>{/if}
+    {#if missing.length}<p>{m.encounter.difficulty.missing(missing.join(m.encounter.list))}</p>{/if}
   </details>
 {/if}
 

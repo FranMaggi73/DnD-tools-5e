@@ -1,6 +1,7 @@
 import { collection, deleteDoc, doc, runTransaction, serverTimestamp } from 'firebase/firestore';
 import { db } from '$lib/firebase';
-import { requestLabel, type CreatureRoll, type RollRequest, type RollSubject } from '$lib/rules/rollRequest';
+import { m } from '$lib/i18n';
+import { type CreatureRoll, type RollRequest, type RollSubject } from '$lib/rules/rollRequest';
 import type { DiceRoll, RollMode } from '$lib/rules/dice';
 import type { Character } from '$lib/types';
 import { logActivity } from './activity';
@@ -20,14 +21,14 @@ export interface AskRoll extends RollSubject {
 
 export const rollRequestApi = {
   async askRoll(campaignId: string, { kind, key, reason = '', mode = 'normal', dc = null, showDc = false, characters, creatures = [], encounterId = '' }: AskRoll): Promise<string> {
-    if (!characters.length) throw new Error('Elegí al menos un personaje.');
-    if (dc !== null && (!Number.isInteger(dc) || dc < 1 || dc > 40)) throw new Error('La dificultad va de 1 a 40.');
+    if (!characters.length) throw new Error(m.rolls.ask.chooseCharacter);
+    if (dc !== null && (!Number.isInteger(dc) || dc < 1 || dc > 40)) throw new Error(m.rolls.ask.dcInvalid);
     const requestId = doc(collection(db, 'roll_requests')).id;
     const playerIds = [...new Set(characters.map((character) => character.userId))];
     await runTransaction(db, async (tx) => {
       tx.set(doc(db, 'roll_requests', campaignId), { campaignId, requestId, kind, key, reason: reason.trim().slice(0, 100), mode, dc: showDc ? dc : null, playerIds, encounterId, createdAt: serverTimestamp() });
       tx.set(doc(db, 'roll_secrets', campaignId), { campaignId, requestId, dc, creaturesJson: JSON.stringify(creatures.slice(0, 60)), updatedAt: serverTimestamp() });
-      logActivity(tx, campaignId, `Pidió ${requestLabel({ kind, key }).toLowerCase()}${dc === null ? '' : `, CD ${dc}`}, a ${characters.map((character) => character.name).join(', ')}.`, 'dm');
+      logActivity(tx, campaignId, { kind: 'rollAsked', params: { roll: kind, key, ...(dc === null ? {} : { dc }), names: characters.map((character) => character.name) } }, 'dm');
     });
     return requestId;
   },

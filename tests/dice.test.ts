@@ -48,8 +48,8 @@ describe('tiradas dentro de los textos de reglas', () => {
 });
 
 test('las habilidades del catálogo se muestran en español', () => {
-  expect(translateSkills('Elegí 2: arcana, history, sleight of hand')).toBe('Elegí 2: Arcano, Historia, Juego de Manos');
-  expect(translateSkills('Choose 2: Arcana, Insight, or Religion')).toBe('Elegí 2: Arcano, Perspicacia o Religión');
+  expect(translateSkills('Elegí 2: arcana, history, sleight of hand')).toBe('Elegí 2: Conocimiento arcano, Historia, Juego de manos');
+  expect(translateSkills('Choose 2: Arcana, Insight, or Religion')).toBe('Elegí 2: Conocimiento arcano, Perspicacia o Religión');
 });
 
 test('la barra de vida cambia de color al bajar de la mitad y del cuarto', () => {

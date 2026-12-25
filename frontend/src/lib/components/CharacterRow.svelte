@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { m } from '$lib/i18n';
+  import { classText } from '$lib/api/catalogText';
+  import Rich from '$lib/i18n/Rich.svelte';
   import type { Character } from '$lib/types';
   import type { PublicCharacter } from '$lib/rules/tablePlay';
   import CharacterCard from './CharacterCard.svelte';
@@ -20,10 +23,11 @@
   let rules = $derived('rules' in character ? character.rules : { lifeState: character.lifeState, exhaustion: character.exhaustion, concentration: '', heroicInspiration: false });
 </script>
 
+{#snippet value(text: string)}<b>{text}</b>{/snippet}
 {#snippet row()}
       <span class="seal" aria-hidden="true">{[...character.name.trim()][0]?.toUpperCase() || '?'}</span>
-      <span class="who"><strong>{character.name}</strong><span class="text-ink-soft">{character.class}, nivel {character.level}. CA {character.armorClass}</span></span>
-      <span class="life"><span><b>{character.currentHp}</b> de {character.maxHp}</span><LifeBar current={character.currentHp} max={character.maxHp} /></span>
+      <span class="who"><strong>{character.name}</strong><span class="text-ink-soft">{m.characters.classLevelArmor(classText(character.class), character.level, character.armorClass)}</span></span>
+      <span class="life"><span><Rich parts={m.characters.hpOf(character.currentHp, character.maxHp)} mark={value} /></span><LifeBar current={character.currentHp} max={character.maxHp} /></span>
       <span class="states"><StateChips conditions={character.conditions} {rules} /></span>
 {/snippet}
 

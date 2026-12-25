@@ -1,4 +1,8 @@
 <script lang="ts">
+  import { m } from '$lib/i18n';
+  import { classText } from '$lib/api/catalogText';
+  import { errorText } from '$lib/i18n/errors';
+  import Rich from '$lib/i18n/Rich.svelte';
   import type { Character } from '$lib/types';
   import { formatModifier, getProficiencyBonus } from '$lib/types';
   import AbilityChecks from './AbilityChecks.svelte';
@@ -42,33 +46,35 @@
     try {
       saveBackup(await api.exportCharacter(character.id), character.name);
     } catch (cause) {
-      backupError = cause instanceof Error ? cause.message : 'No se pudo descargar.';
+      backupError = errorText(cause, m.characters.downloadFailed);
     }
   }
   // Solo tira quien maneja el personaje; para el resto la ficha es de lectura.
   let canRoll = $derived(isOwner && !!dice.campaignId);
 </script>
 
+{#snippet value(text: string)}<strong>{text}</strong>{/snippet}
+{#snippet plain(text: string)}{text}{/snippet}
 {#snippet actions()}
   {#if isOwner}
     <div class="flex items-center gap-1">
-      <button type="button" class="btn-quiet" onclick={() => onEdit?.(character)}><Icon name="edit" /><span class={embedded ? '' : 'max-sm:sr-only'}>Editar</span></button>
-      <Menu label={`Opciones de ${character.name}`}>
-        <button type="button" onclick={download}><Icon name="download" />Descargar una copia</button>
-        <button type="button" onclick={() => onRestore?.(character)}><Icon name="upload" />Cargar una copia…</button>
-        <button type="button" class="danger" onclick={() => onDelete?.(character)}><Icon name="trash" />Eliminar personaje</button>
+      <button type="button" class="btn-quiet" onclick={() => onEdit?.(character)}><Icon name="edit" /><span class={embedded ? '' : 'max-sm:sr-only'}>{m.characters.edit}</span></button>
+      <Menu label={m.characters.optionsOf(character.name)}>
+        <button type="button" onclick={download}><Icon name="download" />{m.characters.download}</button>
+        <button type="button" onclick={() => onRestore?.(character)}><Icon name="upload" />{m.characters.restore}</button>
+        <button type="button" class="danger" onclick={() => onDelete?.(character)}><Icon name="trash" />{m.characters.delete}</button>
       </Menu>
     </div>
   {/if}
 {/snippet}
 
-<article class="sheet" class:parchment-sheet={!embedded} aria-label={`Ficha de ${character.name}`}>
+<article class="sheet" class:parchment-sheet={!embedded} aria-label={m.characters.sheetOf(character.name)}>
   {#if !embedded}
     <header>
       <span class="seal" aria-hidden="true">{[...character.name.trim()][0]?.toUpperCase() || '?'}</span>
       <div class="min-w-0 flex-1">
         <h2>{character.name}</h2>
-        <p class="text-ink-soft">{character.class}, nivel {character.level}</p>
+        <p class="text-ink-soft">{m.characters.classLevel(classText(character.class), character.level)}</p>
       </div>
       {@render actions()}
     </header>
@@ -78,9 +84,9 @@
   {#if showInventory || embedded}
     <div class="flex flex-wrap items-center justify-between gap-3">
       {#if showInventory}
-        <div class="segmented grow max-w-md" role="tablist" aria-label="Partes de la ficha">
-          <button type="button" role="tab" aria-selected={activeTab === 'stats'} onclick={() => (activeTab = 'stats')}><Icon name="sheet" />Ficha</button>
-          <button type="button" role="tab" aria-selected={activeTab === 'inventory'} onclick={() => (activeTab = 'inventory')}><Icon name="bag" />Inventario</button>
+        <div class="segmented grow max-w-md" role="tablist" aria-label={m.characters.parts}>
+          <button type="button" role="tab" aria-selected={activeTab === 'stats'} onclick={() => (activeTab = 'stats')}><Icon name="sheet" />{m.characters.sheet}</button>
+          <button type="button" role="tab" aria-selected={activeTab === 'inventory'} onclick={() => (activeTab = 'inventory')}><Icon name="bag" />{m.characters.inventory}</button>
         </div>
       {/if}
       {#if embedded}{@render actions()}{/if}
@@ -93,28 +99,28 @@
     <FormBanner {character} canChange={isOwner} />
     <div class="numbers">
       <div class="life">
-        <small>Vida</small>
-        <p><strong>{character.currentHp}</strong> de {character.maxHp}{#if character.temporaryHp}{' '}<span class="font-bold text-hero">+{character.temporaryHp} temporales</span>{/if}</p>
+        <small>{m.characters.hp}</small>
+        <p><Rich parts={m.characters.hpOf(character.currentHp, character.maxHp)} mark={value} />{#if character.temporaryHp}{' '}<span class="font-bold text-hero"><Rich parts={m.characters.temporary(character.temporaryHp)} mark={plain} /></span>{/if}</p>
         <LifeBar current={character.currentHp} max={character.maxHp} />
       </div>
-      <div><small>CA</small><strong>{armorOf(character)}</strong></div>
-      <div><small>Iniciativa</small>{#if canRoll}<Check label="Iniciativa" bonus={initiativeTotal(character)} author={character.name} />{:else}<strong>{formatModifier(initiativeTotal(character))}</strong>{/if}</div>
-      <div><small>Velocidad</small><p><strong>{effectiveSpeed(speedOf(character), character.rules, character.conditions)}</strong> pies</p></div>
-      <div><small>Competencia</small><strong>{formatModifier(getProficiencyBonus(character.level))}</strong></div>
-      <div><small>Percepción pasiva</small><strong>{passiveScore(character, 'Perception') ?? '—'}</strong></div>
-      <div><small>Dados de golpe</small>{#each hitDicePools(character) as { size, left }}<p><strong>{left}</strong> d{size}</p>{/each}</div>
+      <div><small>{m.characters.armorClass}</small><strong>{armorOf(character)}</strong></div>
+      <div><small>{m.characters.initiative}</small>{#if canRoll}<Check what={{ kind: 'initiative', key: '' }} bonus={initiativeTotal(character)} author={character.name} />{:else}<strong>{formatModifier(initiativeTotal(character))}</strong>{/if}</div>
+      <div><small>{m.characters.speed}</small><p><Rich parts={m.characters.feet(effectiveSpeed(speedOf(character), character.rules, character.conditions))} mark={value} /></p></div>
+      <div><small>{m.characters.proficiency}</small><strong>{formatModifier(getProficiencyBonus(character.level))}</strong></div>
+      <div><small>{m.characters.passivePerception}</small><strong>{passiveScore(character, 'Perception') ?? '—'}</strong></div>
+      <div><small>{m.characters.hitDice}</small>{#each hitDicePools(character) as { size, left }}<p><strong>{left}</strong> d{size}</p>{/each}</div>
     </div>
     {#if !embedded}<StateChips conditions={character.conditions} rules={character.rules} />{/if}
 
     <div class="columns">
       <section>
-        <h3 class="group-title">Características</h3>
+        <h3 class="group-title">{m.characters.abilities}</h3>
         <AbilityChecks {character} {canRoll} />
       </section>
       <section>
-        <h3 class="group-title">Habilidades</h3>
+        <h3 class="group-title">{m.characters.skills}</h3>
         <SkillChecks {character} {canRoll} />
-        {#if jackOfAllTrades(character)}<p class="mt-2 text-ink-soft">Suma media competencia en las habilidades sin marcar.</p>{/if}
+        {#if jackOfAllTrades(character)}<p class="mt-2 text-ink-soft">{m.characters.halfProficiency}</p>{/if}
       </section>
       {#if isOwner}
         <section class="attacks"><CharacterAttacks {character} {canRoll} /></section>
@@ -125,7 +131,7 @@
       {/if}
       <section class:wide={!isOwner}><CharacterBuildSheet {character} canCast={isOwner} /></section>
     </div>
-    {#if canRoll}<p class="text-ink-soft">Tocá un valor con borde para tirar el d20 con ese modificador.</p>{/if}
+    {#if canRoll}<p class="text-ink-soft">{m.characters.tapToRoll}</p>{/if}
   {/if}
 </article>
 

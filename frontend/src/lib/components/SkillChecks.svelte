@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { m } from '$lib/i18n';
+  import { compareText } from '$lib/i18n/format';
   import type { Character } from '$lib/types';
   import Check from './Check.svelte';
   import { skillLabel, skillTotal } from '$lib/utils/sheetLabels';
@@ -13,17 +15,17 @@
   let skills = $derived(
     character.skills
       .filter((skill) => !only || isTrained(skill) === (only === 'trained'))
-      .sort((a, b) => skillLabel(a.name).localeCompare(skillLabel(b.name), 'es'))
+      .sort((a, b) => compareText(skillLabel(a.name), skillLabel(b.name)))
   );
 </script>
 
 <ul>
   {#each skills as skill (skill.name)}
-    {@const level = skill.expertise ? 'Pericia' : skill.proficient ? 'Competencia' : ''}
+    {@const level = skill.expertise ? m.characters.expertise : skill.proficient ? m.characters.proficiency : ''}
     <li class:trained={!!level} title={level || undefined}>
       <span class="mark" class:full={skill.proficient} class:double={skill.expertise} aria-hidden="true"></span>
-      <span class="name">{skillLabel(skill.name)}{#if level}<span class="sr-only"> ({level})</span>{/if}</span>
-      <Check compact label={skillLabel(skill.name)} bonus={skillTotal(character, skill)} author={canRoll ? character.name : null} trained={!!level} />
+      <span class="name">{skillLabel(skill.name)}{#if level}<span class="sr-only">{m.characters.skillLevel(level)}</span>{/if}</span>
+      <Check compact what={{ kind: 'skill', key: skill.name }} bonus={skillTotal(character, skill)} author={canRoll ? character.name : null} trained={!!level} />
     </li>
   {/each}
 </ul>

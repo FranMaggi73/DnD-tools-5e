@@ -6,6 +6,7 @@
   "scripts": {
     "catalog:import": "node scripts/catalog/import.mjs",
     "catalog:refresh": "node scripts/catalog/import.mjs --refresh",
+    "catalog:translate": "node scripts/catalog/i18n/build.mjs",
     "catalog:check": "node scripts/catalog/check.mjs",
     "catalog:audit": "node scripts/catalog/audit-duplicates.mjs",
     "catalog:audit-items": "node scripts/catalog/audit-items.mjs",

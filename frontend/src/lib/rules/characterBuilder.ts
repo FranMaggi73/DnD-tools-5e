@@ -1,3 +1,4 @@
+import {m} from '$lib/i18n';
 import type { AbilityKey, CharacterForm, CatalogSource } from '$lib/types';
 import { classId, CLASS_INFO, isThirdCaster } from './classes';
 import { readForm, type Form } from './forms';
@@ -52,8 +53,8 @@ export function normalizeBuild(input?:unknown):CharacterBuild {
 // Builder content is bounded, untrusted user text. It never grants permissions or replaces validated combat fields.
 export function encodeBuild(input:unknown) {
  const raw=input as Partial<CharacterBuild>;
- if(raw?.slots?.some(v=>!Number.isInteger(v)||v<0||v>20)||raw?.spells?.some(v=>!Number.isInteger(v.level)||v.level<0||v.level>9))throw new Error('Revisá los niveles de hechizos y los espacios de conjuro.');
- const value=JSON.stringify(normalizeBuild(input));if(value.length>150000)throw new Error('La ficha ampliada supera el tamaño permitido.');return value;}
+ if(raw?.slots?.some(v=>!Number.isInteger(v)||v<0||v>20)||raw?.spells?.some(v=>!Number.isInteger(v.level)||v.level<0||v.level>9))throw new Error(m.rules.build.spellLevels);
+ const value=JSON.stringify(normalizeBuild(input));if(value.length>150000)throw new Error(m.rules.build.tooLarge);return value;}
 /** Los rasgos ya ganados, en el orden en que se ganan. */
 /** Las columnas de la tabla de la clase no son rasgos; un rasgo que trae su propia tabla, sí. */
 const isFeature=(f:CharacterOption['features'][number])=>!f.table?.length||!!(f.levels?.length&&f.desc);
@@ -66,7 +67,7 @@ export function pointCost(scores:number[]) {const costs:Record<number,number>={8
 export function classSkillChoice(option:CharacterOption) {
  if(option.training?.skills?.length){
   const choice=option.training.skills.find(v=>v.choose)?.choose;const any=Number(option.training.skills.find(v=>v.any)?.any)||0;
-  return {count:choice?.count||any,text:choice?`Elegí ${choice.count}: ${(choice.from||[]).join(', ')}`:any?`Elegí ${any}, las que quieras`:''};
+  return {count:choice?.count||any,text:choice?m.rules.build.chooseSkills(choice.count,(choice.from||[]).join(m.rules.items.separator)):any?m.rules.build.chooseAnySkills(any):''};
  }
  const text=option.features.map(v=>v.desc).join('\n');const row=/\|Skill Proficiencies\|([^\n]+)/i.exec(text)?.[1]||'';
  return {count:Number(/Choose\s+(\d+)/i.exec(row)?.[1]||0),text:row.replace(/\|/g,'')};

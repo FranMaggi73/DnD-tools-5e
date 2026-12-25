@@ -1,5 +1,7 @@
 import { collection, deleteField, doc, getDoc, getDocs, query, runTransaction, serverTimestamp, Timestamp, where, writeBatch, type QueryDocumentSnapshot, type WriteBatch } from 'firebase/firestore';
 import { db } from '$lib/firebase';
+import { m } from '$lib/i18n';
+import { errorText } from '$lib/i18n/errors';
 import { encodePools, publicCharacter, resourcePools, templateCreatures, type CreatureSpec } from '$lib/rules/tablePlay';
 import { encodeSheetRules, normalizeHealth } from '$lib/rules/2024';
 import type { Backup, CampaignCopy, CharacterCopy, InventoryCopy, ItemCopy, NoteCopy, TemplateCopy } from '$lib/rules/backup';
@@ -154,7 +156,7 @@ export const backupApi = {
         revision = resources.data()?.revision || 0;
         tx.update(ref, { ...sheet, skills: deleteField(), updatedAt: now() });
         writePublicCharacter(tx, summary);
-        logActivity(tx, campaignId, `${fields.name}: se volvió a cargar desde una copia.`);
+        logActivity(tx, campaignId, { kind: 'characterRestored', params: { name: fields.name } });
       } else {
         instanceId = doc(collection(db, 'characters')).id;
         tx.set(ref, { ...sheet, id, campaignId, userId, instanceId, imageUrl: '', createdAt: now(), updatedAt: now() });
@@ -178,17 +180,17 @@ export const backupApi = {
         await backupApi.restoreCharacter(campaignId, character.userId, character);
         report.characters.push(character.form.name);
       } catch (cause) {
-        report.failed.push({ name: character.form.name, reason: cause instanceof Error ? cause.message : 'No se pudo cargar.' });
+        report.failed.push({ name: character.form.name, reason: errorText(cause, m.backup.entryFailed) });
       }
     }
     if (choice.fund && copy.fund) {
       const fund = fundId(campaignId);
       try {
         await replaceInventory(fund, campaignId, copy.fund, (await getDocs(query(collection(db, 'inventory_items'), ...itemsOf(fund)))).docs);
-        await runTransaction(db, async (tx) => logActivity(tx, campaignId, 'El fondo del grupo se volvió a cargar desde una copia.'));
+        await runTransaction(db, async (tx) => logActivity(tx, campaignId, { kind: 'fundRestored', params: {} }));
         report.fund = true;
       } catch (cause) {
-        report.failed.push({ name: 'El fondo del grupo', reason: cause instanceof Error ? cause.message : 'No se pudo cargar.' });
+        report.failed.push({ name: m.backup.theFund, reason: errorText(cause, m.backup.entryFailed) });
       }
     }
     const { slugs, added } = await placeCreatures(copy.creatures, choice.creatures === true);

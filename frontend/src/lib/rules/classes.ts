@@ -1,3 +1,5 @@
+import { m } from '$lib/i18n';
+import { formatList } from '$lib/i18n/format';
 import type { AbilityKey, AbilityScores } from '$lib/types';
 import type { BuildRef, CharacterBuild } from './characterBuilder';
 import { hasJackOfAllTrades } from './2024';
@@ -16,25 +18,25 @@ interface ClassInfo {
   /** Características en las que hace falta 13 para combinarla. En cada grupo alcanza con una. */
   needs: AbilityKey[][];
   /** Lo que da sumarla cuando no es la primera clase, además de su dado de golpe. */
-  gains: { armor?: string[]; weapons?: string[]; tools?: string[]; skill?: string };
+  gains: { armor?: string[]; weapons?: string[]; tools?: string[]; skill?: 'listSkill' | 'anySkill' };
 }
 export const CLASS_INFO: Record<ClassId, ClassInfo> = {
-  artificer: { names: ['artificiero', 'artifice'], hitDie: 8, slots: 'half', casting: 'intelligence', needs: [['intelligence']], gains: { armor: ['light', 'medium', 'shield'], tools: ["Tinker's Tools"], skill: 'una habilidad de su lista' } },
-  barbarian: { names: ['barbaro'], hitDie: 12, slots: 'none', needs: [['strength']], gains: { armor: ['shield'], weapons: ['martial'] } },
-  bard: { names: ['bardo'], hitDie: 8, slots: 'full', casting: 'charisma', needs: [['charisma']], gains: { armor: ['light'], tools: ['Musical Instrument'], skill: 'una habilidad a elección' } },
-  cleric: { names: ['clerigo'], hitDie: 8, slots: 'full', casting: 'wisdom', needs: [['wisdom']], gains: { armor: ['light', 'medium', 'shield'] } },
-  druid: { names: ['druida'], hitDie: 8, slots: 'full', casting: 'wisdom', needs: [['wisdom']], gains: { armor: ['light', 'shield'] } },
-  fighter: { names: ['guerrero'], hitDie: 10, slots: 'none', needs: [['strength', 'dexterity']], gains: { armor: ['light', 'medium', 'shield'], weapons: ['martial'] } },
-  monk: { names: ['monje'], hitDie: 8, slots: 'none', needs: [['dexterity'], ['wisdom']], gains: {} },
-  paladin: { names: [], hitDie: 10, slots: 'half', casting: 'charisma', needs: [['strength'], ['charisma']], gains: { armor: ['light', 'medium', 'shield'], weapons: ['martial'] } },
-  ranger: { names: ['explorador', 'guardabosques', 'montaraz'], hitDie: 10, slots: 'half', casting: 'wisdom', needs: [['dexterity'], ['wisdom']], gains: { armor: ['light', 'medium', 'shield'], weapons: ['martial'], skill: 'una habilidad de su lista' } },
-  rogue: { names: ['picaro'], hitDie: 8, slots: 'none', needs: [['dexterity']], gains: { armor: ['light'], tools: ["Thieves' Tools"], skill: 'una habilidad de su lista' } },
-  sorcerer: { names: ['hechicero'], hitDie: 6, slots: 'full', casting: 'charisma', needs: [['charisma']], gains: {} },
-  warlock: { names: ['brujo'], hitDie: 8, slots: 'pact', casting: 'charisma', needs: [['charisma']], gains: { armor: ['light'] } },
-  wizard: { names: ['mago'], hitDie: 6, slots: 'full', casting: 'intelligence', needs: [['intelligence']], gains: {} }
+  artificer: { names: ['artificiero', 'artifice', '奇械师'], hitDie: 8, slots: 'half', casting: 'intelligence', needs: [['intelligence']], gains: { armor: ['light', 'medium', 'shield'], tools: ["Tinker's Tools"], skill: 'listSkill' } },
+  barbarian: { names: ['barbaro', '野蛮人'], hitDie: 12, slots: 'none', needs: [['strength']], gains: { armor: ['shield'], weapons: ['martial'] } },
+  bard: { names: ['bardo', '吟游诗人'], hitDie: 8, slots: 'full', casting: 'charisma', needs: [['charisma']], gains: { armor: ['light'], tools: ['Musical Instrument'], skill: 'anySkill' } },
+  cleric: { names: ['clerigo', '牧师'], hitDie: 8, slots: 'full', casting: 'wisdom', needs: [['wisdom']], gains: { armor: ['light', 'medium', 'shield'] } },
+  druid: { names: ['druida', '德鲁伊'], hitDie: 8, slots: 'full', casting: 'wisdom', needs: [['wisdom']], gains: { armor: ['light', 'shield'] } },
+  fighter: { names: ['guerrero', 'guerreiro', '战士'], hitDie: 10, slots: 'none', needs: [['strength', 'dexterity']], gains: { armor: ['light', 'medium', 'shield'], weapons: ['martial'] } },
+  monk: { names: ['monje', 'monge', '武僧'], hitDie: 8, slots: 'none', needs: [['dexterity'], ['wisdom']], gains: {} },
+  paladin: { names: ['paladino', '圣武士'], hitDie: 10, slots: 'half', casting: 'charisma', needs: [['strength'], ['charisma']], gains: { armor: ['light', 'medium', 'shield'], weapons: ['martial'] } },
+  ranger: { names: ['explorador', 'guardabosques', 'montaraz', 'patrulheiro', 'guardiao', '游侠'], hitDie: 10, slots: 'half', casting: 'wisdom', needs: [['dexterity'], ['wisdom']], gains: { armor: ['light', 'medium', 'shield'], weapons: ['martial'], skill: 'listSkill' } },
+  rogue: { names: ['picaro', 'ladino', '游荡者'], hitDie: 8, slots: 'none', needs: [['dexterity']], gains: { armor: ['light'], tools: ["Thieves' Tools"], skill: 'listSkill' } },
+  sorcerer: { names: ['hechicero', 'feiticeiro', '术士'], hitDie: 6, slots: 'full', casting: 'charisma', needs: [['charisma']], gains: {} },
+  warlock: { names: ['brujo', 'bruxo', '魔契师', '邪术师'], hitDie: 8, slots: 'pact', casting: 'charisma', needs: [['charisma']], gains: { armor: ['light'] } },
+  wizard: { names: ['mago', '法师'], hitDie: 6, slots: 'full', casting: 'intelligence', needs: [['intelligence']], gains: {} }
 };
 const fold = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
-/** Reconoce la clase por su nombre en inglés o en español; las propias devuelven ''. */
+/** Reconoce la clase por su nombre en cualquiera de los cuatro idiomas; las propias devuelven ''. */
 export function classId(name = ''): ClassId | '' {
   const text = fold(name);
   return (Object.keys(CLASS_INFO) as ClassId[]).find(id => id === text || CLASS_INFO[id].names.includes(text)) || '';
@@ -123,7 +125,7 @@ export function availableDice(character: Parameters<typeof hitDicePools>[0], wan
 
 // ----- Lanzamiento de conjuros -----
 
-const THIRD_CASTERS = ['eldritch knight', 'caballero arcano', 'arcane trickster', 'embaucador arcano'];
+const THIRD_CASTERS = ['eldritch knight', 'caballero arcano', 'arcane trickster', 'embaucador arcano', 'cavaleiro arcano', 'trapaceiro arcano', '奥法骑士', '诡术师'];
 export const isThirdCaster = (subclass: string) => THIRD_CASTERS.includes(fold(subclass));
 /** De qué clase es la lista de conjuros: el caballero y el embaucador arcanos usan la del mago. */
 export function spellListKey(entry: ClassLevel): string {
@@ -169,17 +171,16 @@ export function spellSlots(levels: ClassLevel[]): SpellSlots | null {
 
 // ----- Requisitos para combinar clases -----
 
-const ABILITY: Record<AbilityKey, string> = { strength: 'Fuerza', dexterity: 'Destreza', constitution: 'Constitución', intelligence: 'Inteligencia', wisdom: 'Sabiduría', charisma: 'Carisma' };
-export const needsLabel = (id: ClassId) => CLASS_INFO[id].needs.map(group => group.map(key => ABILITY[key]).join(' o ')).join(' y ');
+export const needsLabel = (id: ClassId) => formatList(CLASS_INFO[id].needs.map(group => formatList(group.map(key => m.rules.abilities[key]), 'disjunction')));
 /** Para combinar clases hace falta 13 en la característica principal de cada una, incluida la primera. */
 export function multiclassNeeds(levels: ClassLevel[], scores: AbilityScores): { name: string; needs: string; met: boolean }[] {
   if (levels.length < 2) return [];
   return levels.flatMap(({ id, name }) => id ? [{ name, needs: needsLabel(id), met: CLASS_INFO[id].needs.every(group => group.some(key => scores[key] >= 13)) }] : []);
 }
-const GAIN_LABELS: Record<string, string> = { light: 'armadura ligera', medium: 'armadura media', shield: 'escudos', martial: 'armas marciales', "Tinker's Tools": 'herramientas de hojalatero', "Thieves' Tools": 'herramientas de ladrón', 'Musical Instrument': 'un instrumento musical' };
 export function gainsLabel(id: ClassId): string {
   const { armor = [], weapons = [], tools = [], skill } = CLASS_INFO[id].gains;
-  return [...armor, ...weapons, ...tools].map(entry => GAIN_LABELS[entry]).concat(skill || []).join(', ');
+  const labels: Record<string, string> = m.rules.classes.gains;
+  return [...armor, ...weapons, ...tools, ...(skill ? [skill] : [])].map(entry => labels[entry]).join(m.rules.items.separator);
 }
 
 // ----- Sintonización -----
@@ -188,10 +189,10 @@ export interface AttunementLimit { limit: number; reason: string }
 /** Tres objetos para todos. El artificiero y el ladrón de 2024 pueden más; los límites no se suman, vale el mayor. */
 export function attunementLimit(sheet: Sheet): AttunementLimit {
   const options = classLevels(sheet).flatMap((entry): AttunementLimit[] => {
-    if (entry.id === 'artificer' && entry.level >= 10) return [{ limit: entry.level >= 18 ? 6 : entry.level >= 14 ? 5 : 4, reason: `${entry.name} de nivel ${entry.level}` }];
+    if (entry.id === 'artificer' && entry.level >= 10) return [{ limit: entry.level >= 18 ? 6 : entry.level >= 14 ? 5 : 4, reason: m.rules.classes.atLevel(entry.name, entry.level) }];
     // Los datos de 2014 no le dan esto al ladrón, y su subclase puede estar elegida sobre una clase de 2024.
     if (entry.id === 'rogue' && entry.level >= 13 && entry.edition === '2024' && entry.subclass.key !== 'srd_thief' && ['thief', 'ladron'].includes(fold(entry.subclass.name)))
-      return [{ limit: 4, reason: `${entry.subclass.name} de nivel ${entry.level}` }];
+      return [{ limit: 4, reason: m.rules.classes.atLevel(entry.subclass.name, entry.level) }];
     return [];
   });
   return options.reduce((best, option) => (option.limit > best.limit ? option : best), { limit: 3, reason: '' });

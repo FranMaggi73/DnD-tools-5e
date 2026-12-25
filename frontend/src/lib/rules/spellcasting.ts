@@ -1,14 +1,30 @@
+import { m } from '$lib/i18n';
 import type { ResourcePool } from './tablePlay';
 
 // De dónde puede salir la energía de un hechizo, según los contadores que lleva la ficha.
 
 export interface CastSource { id: string; kind: 'slot' | 'pact' | 'arcanum'; level: number; left: number; max: number }
+const LEVEL = /^(?:slot|warlock:arcanum)([1-9])$/;
+/**
+ * Primero manda la clave, que no depende del idioma ni del nombre que le hayan puesto. Los contadores guardados antes
+ * no la tienen y se reconocen por su nombre, en español o como figuraba en el catálogo.
+ */
 export function castSource(pool: ResourcePool): CastSource | null {
-  const read = (kind: CastSource['kind'], pattern: RegExp) => {
-    const level = Number(pattern.exec(pool.name)?.[1]);
-    return level >= 1 && level <= 9 ? { id: pool.id, kind, level, left: pool.current, max: pool.max } : null;
-  };
+  const source = (kind: CastSource['kind'], level: number) => (level >= 1 && level <= 9 ? { id: pool.id, kind, level, left: pool.current, max: pool.max } : null);
+  const level = Number(LEVEL.exec(pool.key || '')?.[1]);
+  if (level) return source(pool.key!.startsWith('slot') ? 'slot' : 'arcanum', level);
+  if (pool.key === 'pact' && pool.level) return source('pact', pool.level);
+  const read = (kind: CastSource['kind'], pattern: RegExp) => source(kind, Number(pattern.exec(pool.name)?.[1]));
   return read('slot', /^espacios? (?:de )?nivel (\d)$/i) || read('pact', /^pacto\s*·?\s*nivel (\d)$/i) || read('arcanum', /(?:mystic arcanum|arcanum místico, nivel) (\d)/i);
+}
+/**
+ * El contador después de editarlo a mano. Si el nombre nuevo es el de otro espacio («Espacios nivel 2»), vale lo que
+ * escribió la persona y se quita la clave, que diría otra cosa.
+ */
+export function editedPool(pool: ResourcePool): ResourcePool {
+  const { key, level, ...plain } = pool;
+  const [written, kept] = [castSource(plain), castSource(pool)];
+  return written && (written.kind !== kept?.kind || written.level !== kept.level) ? plain : pool;
 }
 /**
  * Los espacios que sirven para un hechizo, del más bajo al más alto. El de pacto va primero ante un empate, porque
@@ -20,5 +36,4 @@ export function castSources(spellLevel: number, pools: ResourcePool[]): CastSour
   return pools.map(castSource).filter((source): source is CastSource => !!source && source.max > 0 && (source.kind === 'arcanum' ? source.level === spellLevel : source.level >= spellLevel))
     .sort((a, b) => a.level - b.level || order[a.kind] - order[b.kind]);
 }
-export const sourceLabel = ({ kind, level }: Pick<CastSource, 'kind' | 'level'>) =>
-  kind === 'pact' ? `Espacio de pacto, nivel ${level}` : kind === 'arcanum' ? `Arcanum místico, nivel ${level}` : `Espacio de nivel ${level}`;
+export const sourceLabel = ({ kind, level }: Pick<CastSource, 'kind' | 'level'>) => m.rules.spellSlots[kind](level);

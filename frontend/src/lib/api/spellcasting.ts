@@ -1,7 +1,9 @@
 import { deleteField, doc, runTransaction, Timestamp, type Transaction } from 'firebase/firestore';
 import { db } from '$lib/firebase';
 import { applyHealthAction, isIncapacitated } from '$lib/rules/2024';
-import { castSource, sourceLabel } from '$lib/rules/spellcasting';
+import { m } from '$lib/i18n';
+import { poolLabel } from '$lib/rules/classResources';
+import { castSource } from '$lib/rules/spellcasting';
 import type { Character } from '$lib/types';
 import { logActivity } from './activity';
 import { fighterOf, sheetHealth } from './combat';
@@ -31,21 +33,22 @@ export const spellcastingApi = {
   async castSpell(characterId: string, cast: Cast) {
     await runTransaction(db, async (tx) => {
       const character = fromDoc<Character>(await tx.get(doc(db, 'characters', characterId)));
-      if (isIncapacitated(character)) throw new Error('No puede lanzar hechizos: está incapacitado.');
+      if (isIncapacitated(character)) throw new Error(m.builder.cast.incapacitated);
       const fighterId = cast.concentration ? await fighterOf(tx, character) : '';
       const resources = cast.poolId ? await readResources(tx, character) : null;
       const pool = resources?.pools.find((entry) => entry.id === cast.poolId);
       const source = pool ? castSource(pool) : null;
-      if (cast.poolId && (!pool || !source)) throw new Error('Ese contador de espacios ya no existe.');
-      if (pool && !pool.current) throw new Error(`No quedan usos de ${pool.name}.`);
-      if (source && source.level < cast.level) throw new Error('Ese espacio es de un nivel más bajo que el hechizo.');
-      if (cast.level > 0 && !cast.poolId && !cast.free) throw new Error('Elegí con qué espacio lanzarlo.');
-      if (cast.concentration && character.rules.concentrationSaveDC !== null) throw new Error('Primero resolvé la salvación de concentración pendiente.');
+      if (cast.poolId && (!pool || !source)) throw new Error(m.builder.cast.counterGone);
+      if (pool && !pool.current) throw new Error(m.builder.cast.noUses(poolLabel(pool)));
+      if (source && source.level < cast.level) throw new Error(m.builder.cast.slotTooLow);
+      if (cast.level > 0 && !cast.poolId && !cast.free) throw new Error(m.builder.cast.chooseSlot);
+      if (cast.concentration && character.rules.concentrationSaveDC !== null) throw new Error(m.builder.cast.pendingConcentration);
       if (resources && pool) writeResources(tx, character, resources, resources.pools.map((entry) => (entry === pool ? { ...entry, current: entry.current - 1 } : entry)));
       const previous = character.rules.concentration;
       if (cast.concentration) writeConcentration(tx, character, fighterId, cast.name);
-      const how = source ? ` con ${sourceLabel(source).replace(/^Espacio/, 'un espacio').replace(/^Arcanum/, 'su arcanum')}` : cast.free === 'ritual' ? ' como ritual' : cast.level > 0 ? ' sin gastar un espacio' : '';
-      logActivity(tx, character.campaignId, `${character.name} lanzó ${cast.name}${how}.${cast.concentration && previous && previous !== cast.name ? ` Dejó de concentrarse en ${previous}.` : ''}`);
+      const how = source ? source.kind : cast.free === 'ritual' ? 'ritual' : cast.level > 0 ? 'free' : undefined;
+      const stopped = cast.concentration && previous && previous !== cast.name ? previous : undefined;
+      logActivity(tx, character.campaignId, { kind: 'cast', params: { name: character.name, spell: cast.name, how, level: source?.level, stopped } });
     });
     return read<Character>('characters', characterId);
   },
@@ -56,9 +59,9 @@ export const spellcastingApi = {
       const character = fromDoc<Character>(await tx.get(doc(db, 'characters', characterId)));
       const { concentration, concentrationSaveDC } = character.rules;
       if (!concentration) return;
-      if (concentrationSaveDC !== null) throw new Error('Primero resolvé la salvación de concentración pendiente.');
+      if (concentrationSaveDC !== null) throw new Error(m.builder.cast.pendingConcentration);
       writeConcentration(tx, character, await fighterOf(tx, character), '');
-      logActivity(tx, character.campaignId, `${character.name} dejó de concentrarse en ${concentration}.`);
+      logActivity(tx, character.campaignId, { kind: 'concentrationEnded', params: { name: character.name, spell: concentration } });
     });
     return read<Character>('characters', characterId);
   }

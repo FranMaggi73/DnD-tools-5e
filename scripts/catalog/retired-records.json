@@ -1,0 +1,131 @@
+{
+  "note": "Fichas que el dueño decidió quitar del catálogo el 23/12/2026 por parecer Product Identity. Solo se quitan las que figuran acá: no se busca por nombre. Ver docs/i18n/licencias.md.",
+  "records": [
+    {
+      "kind": "monsters",
+      "key": "tob-2023_akyishigal",
+      "source": "tob-2023",
+      "reason": "El libro reserva los textos sobre señores feéricos, señores demonio y archidiablos. Elegida por el nombre: falta cotejarla con el libro."
+    },
+    {
+      "kind": "monsters",
+      "key": "tob-2023_bear-king",
+      "source": "tob-2023",
+      "reason": "El libro reserva los textos sobre señores feéricos, señores demonio y archidiablos. Elegida por el nombre: falta cotejarla con el libro."
+    },
+    {
+      "kind": "monsters",
+      "key": "tob-2023_camazotz",
+      "source": "tob-2023",
+      "reason": "El libro reserva los textos sobre señores feéricos, señores demonio y archidiablos. Elegida por el nombre: falta cotejarla con el libro."
+    },
+    {
+      "kind": "monsters",
+      "key": "tob-2023_iaaffrat",
+      "source": "tob-2023",
+      "reason": "El libro reserva los textos sobre señores feéricos, señores demonio y archidiablos. Elegida por el nombre: falta cotejarla con el libro."
+    },
+    {
+      "kind": "monsters",
+      "key": "tob-2023_lord-of-the-hunt",
+      "source": "tob-2023",
+      "reason": "El libro reserva los textos sobre señores feéricos, señores demonio y archidiablos. Elegida por el nombre: falta cotejarla con el libro."
+    },
+    {
+      "kind": "monsters",
+      "key": "tob-2023_mechuiti",
+      "source": "tob-2023",
+      "reason": "El libro reserva los textos sobre señores feéricos, señores demonio y archidiablos. Elegida por el nombre: falta cotejarla con el libro."
+    },
+    {
+      "kind": "monsters",
+      "key": "tob-2023_moonlit-king",
+      "source": "tob-2023",
+      "reason": "El libro reserva los textos sobre señores feéricos, señores demonio y archidiablos. Elegida por el nombre: falta cotejarla con el libro."
+    },
+    {
+      "kind": "monsters",
+      "key": "tob-2023_qorgeth",
+      "source": "tob-2023",
+      "reason": "El libro reserva los textos sobre señores feéricos, señores demonio y archidiablos. Elegida por el nombre: falta cotejarla con el libro."
+    },
+    {
+      "kind": "monsters",
+      "key": "tob-2023_queen-of-night-and-magic",
+      "source": "tob-2023",
+      "reason": "El libro reserva los textos sobre señores feéricos, señores demonio y archidiablos. Elegida por el nombre: falta cotejarla con el libro."
+    },
+    {
+      "kind": "monsters",
+      "key": "tob-2023_queen-of-witches",
+      "source": "tob-2023",
+      "reason": "El libro reserva los textos sobre señores feéricos, señores demonio y archidiablos. Elegida por el nombre: falta cotejarla con el libro."
+    },
+    {
+      "kind": "monsters",
+      "key": "tob-2023_river-king",
+      "source": "tob-2023",
+      "reason": "El libro reserva los textos sobre señores feéricos, señores demonio y archidiablos. Elegida por el nombre: falta cotejarla con el libro."
+    },
+    {
+      "kind": "monsters",
+      "key": "tob-2023_snow-queen",
+      "source": "tob-2023",
+      "reason": "El libro reserva los textos sobre señores feéricos, señores demonio y archidiablos. Elegida por el nombre: falta cotejarla con el libro."
+    },
+    {
+      "kind": "monsters",
+      "key": "tob-2023_spawn-of-akyishigal",
+      "source": "tob-2023",
+      "reason": "El libro reserva los textos sobre señores feéricos, señores demonio y archidiablos. Elegida por el nombre: falta cotejarla con el libro."
+    },
+    {
+      "kind": "monsters",
+      "key": "tob-2023_spawn-of-arbeyach",
+      "source": "tob-2023",
+      "reason": "El libro reserva los textos sobre señores feéricos, señores demonio y archidiablos. Elegida por el nombre: falta cotejarla con el libro."
+    },
+    {
+      "kind": "monsters",
+      "key": "tob3_animal-lord-mammoth-queen",
+      "source": "tob3",
+      "reason": "El libro reserva los textos sobre los señores animales."
+    },
+    {
+      "kind": "items",
+      "key": "legacy-weapons_blunderbuss",
+      "source": "toh",
+      "reason": "El libro reserva la pólvora y las armas de fuego."
+    },
+    {
+      "kind": "items",
+      "key": "legacy-weapons_dwarven-arquebus",
+      "source": "toh",
+      "reason": "El libro reserva la pólvora y las armas de fuego."
+    },
+    {
+      "kind": "items",
+      "key": "legacy-weapons_dwarven-revolving-musket",
+      "source": "toh",
+      "reason": "El libro reserva la pólvora y las armas de fuego."
+    },
+    {
+      "kind": "items",
+      "key": "legacy-weapons_musket",
+      "source": "toh",
+      "reason": "El libro reserva la pólvora y las armas de fuego."
+    },
+    {
+      "kind": "items",
+      "key": "legacy-weapons_pistol",
+      "source": "toh",
+      "reason": "El libro reserva la pólvora y las armas de fuego."
+    },
+    {
+      "kind": "spells",
+      "key": "toh_deadly-salvo",
+      "source": "toh",
+      "reason": "El libro reserva la pólvora y las armas de fuego."
+    }
+  ]
+}

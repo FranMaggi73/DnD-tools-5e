@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from '$lib/i18n';
   import type { Snippet } from 'svelte';
   import { hpLevel } from '$lib/utils/health';
   import Icon from './Icon.svelte';
@@ -38,7 +39,7 @@
   // «Goblin 3» muestra su número: es lo que distingue a las criaturas iguales.
   let seal = $derived(name.match(/\s(\d{1,3})$/)?.[1] || [...name.trim()][0]?.toUpperCase() || '?');
   let hasLife = $derived(currentHp !== null && maxHp !== null);
-  let lifeText = $derived(`Vida ${currentHp} de ${maxHp}${temporaryHp ? `, más ${temporaryHp} temporales` : ''}`);
+  let lifeText = $derived(temporaryHp ? m.combat.hpOfTemporary(currentHp ?? 0, maxHp ?? 0, temporaryHp) : m.combat.hpOf(currentHp ?? 0, maxHp ?? 0));
 </script>
 
 <li id={`combatant-${id}`} class="fighter" class:current class:down aria-current={current ? 'true' : undefined}>
@@ -46,11 +47,11 @@
 
   <div class="who">
     <h3 class="name">
-      {#if onOpen}<button type="button" title="Ver ficha" onclick={onOpen}>{name}</button>{:else}{name}{/if}
-      {#if mine}<span class="mine">Vos</span>{/if}
+      {#if onOpen}<button type="button" title={m.combat.row.openSheet} onclick={onOpen}>{name}</button>{:else}{name}{/if}
+      {#if mine}<span class="mine">{m.combat.row.you}</span>{/if}
     </h3>
     {#if meta}{@render meta()}{:else}
-      <p class="meta"><span>Iniciativa <b>{initiative}</b></span>{#if armorClass !== null}<span>CA <b>{armorClass}</b></span>{/if}{#if ally}<span>Invocación de {ally}</span>{/if}</p>
+      <p class="meta"><span>{m.combat.initiative} <b>{initiative}</b></span>{#if armorClass !== null}<span>{m.combat.ac} <b>{armorClass}</b></span>{/if}{#if ally}<span class="ally">{m.combat.row.summonOf(ally)}</span>{/if}</p>
     {/if}
   </div>
 
@@ -58,12 +59,12 @@
     <svelte:element
       this={onLife ? 'button' : 'p'}
       class="hp"
-      {...onLife ? { type: 'button', onclick: onLife, 'aria-expanded': lifeOpen, 'aria-label': `${lifeText}. Cambiar la vida de ${name}` } : {}}
+      {...onLife ? { type: 'button', onclick: onLife, 'aria-expanded': lifeOpen, 'aria-label': m.combat.row.changeHp(lifeText, name) } : {}}
 >{#if !onLife}<span class="sr-only">{lifeText}</span>{/if}<span aria-hidden="true"><strong>{currentHp}</strong>/{maxHp}{#if temporaryHp}<span class="temp">+{temporaryHp}</span>{/if}</span></svelte:element>
     <div class="bar {hpLevel(currentHp!, maxHp!)}" aria-hidden="true">
       <span style:width={`${maxHp ? Math.min(100, Math.max(0, (currentHp! / maxHp) * 100)) : 0}%`}></span>
     </div>
-  {:else}<p class="hp reserved">{status || 'Vida reservada'}</p>{/if}
+  {:else}<p class="hp reserved">{status || m.combat.row.reserved}</p>{/if}
 
   {#if actions}<div class="actions" class:open={lifeOpen}>{@render actions()}</div>{/if}
   {#if menu}<div class="menu-slot">{@render menu()}</div>{/if}
@@ -121,6 +122,7 @@
   .mine { padding: 0.05rem 0.5rem; border-radius: 999px; background: var(--hero); color: #fff; font-size: 0.875rem; }
   .meta { display: flex; flex-wrap: wrap; column-gap: 0.75rem; color: var(--ink-soft); font-size: 1rem; }
   .meta span { white-space: nowrap; }
+  .meta .ally { white-space: normal; overflow-wrap: anywhere; }
   .meta b { color: var(--ink); }
 
   .hp { grid-area: hp; color: var(--ink-soft); font-size: 1.0625rem; white-space: nowrap; text-align: right; }
@@ -179,6 +181,12 @@
     .fighter:not(:has(.menu-slot)) { grid-template-columns: auto minmax(0, 15rem) minmax(0, 1fr) 6.5rem 11rem; grid-template-areas: 'seal who chips hp bar' '. extra extra extra extra'; }
     .fighter:has(.menu-slot) { grid-template-columns: auto minmax(0, 15rem) minmax(0, 1fr) 6.5rem 7rem 14.5rem 2.75rem; grid-template-areas: 'seal who chips hp bar actions menu' '. extra extra extra extra extra extra'; }
     .chips { margin-top: 0; }
+  }
+  /* En los celulares más angostos, la iniciativa y la CA entran al lado de una vida de tres cifras. */
+  @media (max-width: 359px) {
+    .fighter { column-gap: 0.5rem; }
+    .seal { width: 2.25rem; height: 2.25rem; }
+    .meta span { white-space: normal; }
   }
   @media (prefers-reduced-motion: reduce) { .bar span, .name button { transition: none; } }
 </style>

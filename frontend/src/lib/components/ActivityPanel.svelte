@@ -1,7 +1,11 @@
 <script lang="ts">
+  import { m } from '$lib/i18n';
+  import { errorText } from '$lib/i18n/errors';
+  import { formatDate } from '$lib/i18n/format';
   import { collection, query, where, orderBy, limit, onSnapshot } from 'firebase/firestore';
   import { db } from '$lib/firebase';
   import { fromDoc } from '$lib/api/firestore';
+  import { activityText } from '$lib/rules/activity';
   import { activityAuthor, type ActivityEntry } from '$lib/rules/tablePlay';
   import type { CampaignMember } from '$lib/types';
   interface Props {
@@ -20,7 +24,7 @@
       (snapshot) => {
         members = snapshot.docs.map((d) => fromDoc<CampaignMember>(d));
       },
-      (cause) => (error = cause.message),
+      (cause) => (error = errorText(cause, m.activity.failed)),
     );
   });
   $effect(() => {
@@ -36,26 +40,27 @@
         rows = snapshot.docs.map((d) => fromDoc<ActivityEntry>(d));
         error = '';
       },
-      (cause) => (error = cause.message),
+      (cause) => (error = errorText(cause, m.activity.failed)),
     );
   });
   const date = (value: string) => {
     const d = new Date(value);
     return Number.isFinite(d.getTime())
-      ? d.toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' })
-      : 'Sincronizando…';
+      ? formatDate(d, { dateStyle: 'short', timeStyle: 'short' })
+      : m.activity.syncing;
   };
+  const byline = (row: ActivityEntry) => (row.visibility === 'dm' ? m.activity.bylineDm : m.activity.byline)(members ? activityAuthor(row, members) : '…', date(row.createdAt));
 </script>
 
 <section class="parchment-sheet p-4">
-  <h3 class="group-title">Bitácora</h3>
+  <h3 class="group-title">{m.activity.title}</h3>
   {#if error}<p role="alert" class="notice">{error}</p>{/if}
-  {#if !rows.length}<p>Todavía no hay movimientos.</p>{/if}
+  {#if !rows.length}<p>{m.activity.none}</p>{/if}
   <div class="max-h-96 overflow-y-auto">
     {#each rows as row}
       <article class="border-t border-ink/20 py-2">
-        <p class="break-words">{row.message}</p>
-        <p class="text-ink-soft">{members ? activityAuthor(row, members) : '…'}, {date(row.createdAt)}{row.visibility === 'dm' ? '. Solo la ve el DM' : ''}</p>
+        <p class="break-words">{activityText(row)}</p>
+        <p class="text-ink-soft">{byline(row)}</p>
       </article>
     {/each}
   </div>

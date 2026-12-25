@@ -5,6 +5,7 @@ import {recoverPools} from '$lib/rules/tablePlay';
 import {logActivity} from './activity';
 import { collection, deleteField, doc, getDocs, query, runTransaction, Timestamp, where, type Transaction } from 'firebase/firestore';
 import { db } from '$lib/firebase';
+import { m } from '$lib/i18n';
 import { currentUser, encodeSkills, fromDoc, read, writePublicCharacter } from './firestore';
 import type { Character } from '$lib/types';
 import { applyHealthAction, encodeSheetRules, rest, normalizeHealth, type CharacterRules, type HealthAction } from '$lib/rules/2024';
@@ -18,12 +19,12 @@ export async function requireOutOfCombat(tx: Transaction, character: Character) 
   if (encounter.data()?.publicVersion >= 1) {
     participating = (encounter.data()?.characterIds || []).includes(character.id);
   } else {
-    if (campaign.data()?.dmId !== currentUser().uid) throw new Error('El DM debe abrir Combate una vez para actualizar este encuentro.');
+    if (campaign.data()?.dmId !== currentUser().uid) throw new Error(m.characters.errors.openCombatFirst);
     const fighters = await getDocs(query(collection(db, 'combatants'), where('encounterId', '==', id)));
     participating = fighters.docs.some(entry => entry.data().characterId === character.id);
   }
   if (participating) {
-    throw new Error('El personaje está en combate. Gestioná su estado desde Combate; para editar la ficha o descansar, retiralo del encuentro o finalizalo.');
+    throw new Error(m.characters.errors.inCombat);
   }
 }
 function healthFields(character: Character) {
@@ -43,7 +44,7 @@ export const characterStateApi = {
       await requireOutOfCombat(tx, character);
       const next=applyHealthAction(character,action);
       save(tx, { ...character, ...next });
-      logActivity(tx,character.campaignId,`${character.name}: vida ${character.currentHp} → ${next.currentHp}; temporales ${next.temporaryHp}.`);
+      logActivity(tx,character.campaignId,{ kind: 'health', params: { name: character.name, from: character.currentHp, to: next.currentHp, temporary: next.temporaryHp } });
     });
     return read<Character>('characters', id);
   },
@@ -58,25 +59,25 @@ export const characterStateApi = {
   },
   /** Cuántos objetos más, o menos, deja sintonizar la mesa respecto de la regla. */
   async setAttunementExtra(id: string, attunementExtra: number) {
-    if (!Number.isInteger(attunementExtra) || attunementExtra < -10 || attunementExtra > 20) throw new Error('El ajuste va de -10 a 20.');
+    if (!Number.isInteger(attunementExtra) || attunementExtra < -10 || attunementExtra > 20) throw new Error(m.characters.errors.attunementRange);
     await runTransaction(db, async tx => {
       const ref = doc(db, 'characters', id);
       const character = fromDoc<Character>(await tx.get(ref));
       tx.update(ref, { buildJson: encodeBuild({ ...normalizeBuild(character.build), attunementExtra }), updatedAt: Timestamp.now() });
-      logActivity(tx,character.campaignId,`${character.name}: ${attunementExtra?`puede sintonizar ${Math.abs(attunementExtra)} ${attunementExtra>0?'más':'menos'} de lo que marca la regla`:'vuelve al límite de sintonización de la regla'}.`);
+      logActivity(tx,character.campaignId,{ kind: 'attunementLimit', params: { name: character.name, extra: attunementExtra } });
     });
   },
   /** La CA de la ficha, junto con lo que se le suma aparte de la armadura. */
   async setArmorClass(id: string, armorClass: number, armorExtra: number) {
-    if (!Number.isInteger(armorExtra) || armorExtra < -10 || armorExtra > 20) throw new Error('El bono va de -10 a 20.');
-    if (!Number.isInteger(armorClass) || armorClass < 1 || armorClass > 99) throw new Error('La CA va de 1 a 99.');
+    if (!Number.isInteger(armorExtra) || armorExtra < -10 || armorExtra > 20) throw new Error(m.characters.errors.armorExtraRange);
+    if (!Number.isInteger(armorClass) || armorClass < 1 || armorClass > 99) throw new Error(m.characters.errors.armorRange);
     await runTransaction(db, async tx => {
       const ref = doc(db, 'characters', id);
       const character = fromDoc<Character>(await tx.get(ref));
       await requireOutOfCombat(tx, character);
       tx.update(ref, { armorClass, buildJson: encodeBuild({ ...normalizeBuild(character.build), armorExtra }), updatedAt: Timestamp.now() });
       writePublicCharacter(tx, { ...character, armorClass });
-      if (armorClass !== character.armorClass) logActivity(tx,character.campaignId,`${character.name}: CA ${character.armorClass} → ${armorClass}.`);
+      if (armorClass !== character.armorClass) logActivity(tx,character.campaignId,{ kind: 'armor', params: { name: character.name, from: character.armorClass, to: armorClass } });
     });
   },
   /** `count` es cuántos dados gastar, o cuántos de cada tamaño si tiene más de una clase. */
@@ -84,22 +85,22 @@ export const characterStateApi = {
     // Generate once, outside the retried callback, so a retry never rerolls the rest.
     const character = await read<Character>('characters', id);
     const wanted = typeof count === 'number' ? { [hitDicePools(character)[0].size]: count } : count;
-    if (Object.values(wanted).some(amount => !Number.isInteger(amount) || amount < 0 || amount > 20)) throw new Error('Cantidad de dados inválida.');
+    if (Object.values(wanted).some(amount => !Number.isInteger(amount) || amount < 0 || amount > 20)) throw new Error(m.characters.errors.diceCount);
     const sizes = kind === 'short' ? Object.entries(wanted).flatMap(([size, amount]) => Array<number>(amount).fill(Number(size))) : [];
     const rolls = sizes.map(size => Math.floor(Math.random() * size) + 1);
     await runTransaction(db, async tx => {
       const ref = doc(db, 'characters', id);
       const latest = fromDoc<Character>(await tx.get(ref));
       const pools = hitDicePools(latest);
-      if (Object.entries(wanted).some(([size, amount]) => amount && !pools.some(pool => pool.size === Number(size)))) throw new Error('Cambió el dado de golpe. Volvé a intentarlo.');
-      if (kind === 'short' && pools.some(pool => (wanted[pool.size] || 0) > pool.left)) throw new Error('No quedan suficientes dados de golpe.');
+      if (Object.entries(wanted).some(([size, amount]) => amount && !pools.some(pool => pool.size === Number(size)))) throw new Error(m.characters.errors.hitDieChanged);
+      if (kind === 'short' && pools.some(pool => (wanted[pool.size] || 0) > pool.left)) throw new Error(m.rules.health.hitDiceLeft);
       await requireOutOfCombat(tx, latest);
       const resources = await readResources(tx,latest);
       const next = rest(latest, latest.level, latest.abilityScores.constitution, kind, rolls, sizes);
       const spent = DIE_SIZES.map(size => { const pool = pools.find(entry => entry.size === size); return pool && kind === 'short' ? pool.max - pool.left + (wanted[size] || 0) : 0; });
       save(tx, { ...latest, ...next }, pools.length > 1 ? { buildJson: encodeBuild({ ...normalizeBuild(latest.build), hitDiceSpent: spent }) } : {});
       writeResources(tx,latest,resources,recoverPools(resources.pools,kind));
-      logActivity(tx,latest.campaignId,`${latest.name}: completó un descanso ${kind==='short'?'corto':'largo'}.`);
+      logActivity(tx,latest.campaignId,{ kind: 'rest', params: { name: latest.name, long: kind === 'long' } });
     });
     return { character: await read<Character>('characters', id), rolls };
   }

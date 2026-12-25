@@ -2,10 +2,14 @@
   import { onMount, untrack } from 'svelte';
   import { doc, onSnapshot } from 'firebase/firestore';
   import { db } from '$lib/firebase';
+  import { m } from '$lib/i18n';
+  import { catalogName, translated } from '$lib/api/catalogText';
+  import { errorText } from '$lib/i18n/errors';
   import { api } from '$lib/api/api';
   import { catalogApi } from '$lib/api/catalog';
+  import { CatalogMissing } from '$lib/rules/catalogMissing';
   import type { CatalogSpell, CharacterBuild } from '$lib/rules/characterBuilder';
-  import { suggestedPools, toPool } from '$lib/rules/classResources';
+  import { matchesPool, suggestedPools, toPool } from '$lib/rules/classResources';
   import { castSource, castSources, sourceLabel } from '$lib/rules/spellcasting';
   import { resourcePools, type ResourcePool } from '$lib/rules/tablePlay';
   import type { Character } from '$lib/types';
@@ -23,20 +27,23 @@
   let busy = $state(false);
   let error = $state('');
   let detail = $state<CatalogSpell | null>(null);
+  let shown = $derived(detail && translated('spells', detail));
+  let name = $derived(catalogName('spells', spell.name, spell.key));
+  let gone = $state(false);
   let concentration = $state(false);
   // El contador elegido, «ritual» u «other»: esos dos no gastan ningún espacio.
   let picked = $state('');
   let sources = $derived(castSources(spell.level, pools));
   let choice = $derived(picked || sources.find((source) => source.left)?.id || '');
   let source = $derived(sources.find((entry) => entry.id === choice));
-  let current = $derived(character.rules.concentration);
+  let current = $derived(catalogName('spells', character.rules.concentration));
   let pending = $derived(character.rules.concentrationSaveDC !== null);
-  let missing = $derived(suggestedPools(character).map((pool) => toPool(pool, '')).filter((pool) => castSource(pool) && !pools.some((entry) => entry.name === pool.name)));
+  let missing = $derived(suggestedPools(character).filter((entry) => !pools.some((pool) => matchesPool(pool, entry))).map((entry) => toPool(entry, '')).filter(castSource));
   let ready = $derived(!busy && !loading && (spell.level === 0 || !!choice) && !(concentration && pending));
 
   onMount(() => {
     const { key } = untrack(() => spell);
-    if (key) catalogApi.getSpell(key).then((found) => { detail = found; concentration = found.concentration; }).catch(() => {});
+    if (key) catalogApi.getSpell(key).then((found) => { detail = found; concentration = found.concentration; }).catch((cause) => { gone = cause instanceof CatalogMissing; });
     return onSnapshot(
       doc(db, 'character_resources', untrack(() => character.id)),
       (snapshot) => {
@@ -44,14 +51,14 @@
         pools = data?.instanceId === (character.instanceId || '') ? resourcePools(data.poolsJson) : [];
         loading = false;
       },
-      () => { error = 'No se pudieron leer los espacios.'; loading = false; }
+      () => { error = m.builder.cast.slotsFailed; loading = false; }
     );
   });
   async function run(action: () => Promise<unknown>, close = false) {
     if (busy) return;
     busy = true; error = '';
     try { await action(); if (close) onClose(); }
-    catch (cause) { error = cause instanceof Error ? cause.message : 'No se pudo lanzar.'; }
+    catch (cause) { error = errorText(cause, m.builder.cast.failed); }
     finally { busy = false; }
   }
   const cast = () => run(() => api.castSpell(character.id, {
@@ -61,41 +68,43 @@
   const addSlots = () => run(() => api.changeResource(character.id, { kind: 'add', pools: missing.map((pool) => ({ ...pool, id: api.newResourceId() })) }));
 </script>
 
-<Dialog title={`Lanzar ${spell.name}`} subtitle={spell.level ? `Hechizo de nivel ${spell.level}` : 'Truco'} size="sm" layer={70} {busy} {onClose}>
+<Dialog title={m.builder.cast.title(name)} subtitle={spell.level ? m.builder.cast.spellLevel(spell.level) : m.builder.cast.cantrip} size="sm" layer={70} {busy} {onClose}>
   <div class="space-y-4">
     {#if error}<p class="notice" role="alert">{error}</p>{/if}
-    {#if detail}
-      <p class="text-ink-soft">{detail.castingTime}, {detail.range}, {detail.duration}.</p>
+    {#if shown}
+      <p class="text-ink-soft">{[shown.castingTime, shown.range, shown.duration].join(m.rules.items.separator)}.</p>
+    {:else if gone}
+      <p class="notice">{m.catalog.missingRules}</p>
     {/if}
     {#if spell.level > 0}
       <fieldset class="space-y-1" disabled={busy}>
-        <legend class="group-title">Con qué lo lanza</legend>
-        {#if loading}<p role="status">Buscando los espacios…</p>
+        <legend class="group-title">{m.builder.cast.with}</legend>
+        {#if loading}<p role="status">{m.builder.cast.loadingSlots}</p>
         {:else}
           {#each sources as option (option.id)}
             <label class={['option', !option.left && 'spent']}>
               <input type="radio" class="radio" name="cast-source" value={option.id} checked={choice === option.id} disabled={!option.left} onchange={() => (picked = option.id)} />
-              <span class="min-w-0 flex-1">{sourceLabel(option)}</span><span>{option.left ? `quedan ${option.left} de ${option.max}` : 'no quedan'}</span>
+              <span class="min-w-0 flex-1">{sourceLabel(option)}</span><span>{option.left ? m.builder.cast.left(option.left, option.max) : m.builder.cast.noneLeft}</span>
             </label>
           {/each}
           {#if missing.length}
-            <p>{sources.length ? 'Faltan contadores de espacios que le corresponden a la ficha.' : 'La ficha todavía no lleva la cuenta de los espacios.'} <button type="button" class="btn btn-xs mt-1" onclick={addSlots}>Agregar los contadores</button></p>
-          {:else if !sources.length}<p>No tiene espacios para un hechizo de nivel {spell.level}.</p>{/if}
+            <p>{sources.length ? m.builder.cast.missingSome : m.builder.cast.missingAll} <button type="button" class="btn btn-xs mt-1" onclick={addSlots}>{m.builder.cast.addCounters}</button></p>
+          {:else if !sources.length}<p>{m.builder.cast.noSlots(spell.level)}</p>{/if}
           {#if detail?.ritual}
-            <label class="option"><input type="radio" class="radio" name="cast-source" checked={choice === 'ritual'} onchange={() => (picked = 'ritual')} /><span>Como ritual: tarda 10 minutos más y no gasta espacio</span></label>
+            <label class="option"><input type="radio" class="radio" name="cast-source" checked={choice === 'ritual'} onchange={() => (picked = 'ritual')} /><span>{m.builder.cast.ritual}</span></label>
           {/if}
-          <label class="option"><input type="radio" class="radio" name="cast-source" checked={choice === 'other'} onchange={() => (picked = 'other')} /><span>Sin gastar un espacio, por un rasgo o un objeto</span></label>
+          <label class="option"><input type="radio" class="radio" name="cast-source" checked={choice === 'other'} onchange={() => (picked = 'other')} /><span>{m.builder.cast.free}</span></label>
         {/if}
       </fieldset>
     {/if}
-    {#if source && source.level > spell.level && detail?.higherLevel}<p class="whitespace-pre-wrap break-words"><RollText text={detail.higherLevel} label={spell.name} author={character.name} /></p>{/if}
-    <label class="flex min-h-11 items-center gap-2.5"><input type="checkbox" class="checkbox" bind:checked={concentration} />Necesita concentración</label>
-    {#if concentration && pending}<p class="notice">Primero hay que resolver la salvación de concentración en {current}.</p>
-    {:else if concentration && current}<p class="notice" role="status">Se está concentrando en {current}. Al lanzar este, {current} termina.</p>{/if}
+    {#if source && source.level > spell.level && shown?.higherLevel}<p class="whitespace-pre-wrap break-words"><RollText text={shown.higherLevel} label={spell.name} shown={name} author={character.name} /></p>{/if}
+    <label class="flex min-h-11 items-center gap-2.5"><input type="checkbox" class="checkbox" bind:checked={concentration} />{m.builder.cast.needsConcentration}</label>
+    {#if concentration && pending}<p class="notice">{m.builder.cast.pendingSave(current)}</p>
+    {:else if concentration && current}<p class="notice" role="status">{m.builder.cast.replaces(current)}</p>{/if}
   </div>
   {#snippet footer()}
-    <button type="button" class="btn" disabled={busy} onclick={onClose}>Cancelar</button>
-    <button type="button" class="btn btn-primary" disabled={!ready} onclick={cast}>{busy ? 'Lanzando…' : 'Lanzar'}</button>
+    <button type="button" class="btn" disabled={busy} onclick={onClose}>{m.common.cancel}</button>
+    <button type="button" class="btn btn-primary" disabled={!ready} onclick={cast}>{busy ? m.builder.cast.casting : m.builder.cast.cast}</button>
   {/snippet}
 </Dialog>
 

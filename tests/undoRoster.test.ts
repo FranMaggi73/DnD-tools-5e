@@ -31,7 +31,7 @@ async function table(...users: string[]) {
   }
   login('dm');
   const { id } = await api.createEncounter(c.id, 'Bosque');
-  const hero = (user: string, initiative: number, undo?: { id: string; label: string }) => api.addCombatant(id, { type: 'character', characterId: `${user}_${c.id}`, initiative, maxHp: 1, armorClass: 1, undo });
+  const hero = (user: string, initiative: number, undo?: { id: string; count: number }) => api.addCombatant(id, { type: 'character', characterId: `${user}_${c.id}`, initiative, maxHp: 1, armorClass: 1, undo });
   const goblins = (count: number, initiative: number, extra = {}) => api.addCreatureGroup(id, { name: 'Goblin', count, initiative, maxHp: 10, armorClass: 13, ...extra });
   const shown = async () => {
     const [fighters, turn] = await Promise.all([api.getCombatants(id), api.getEncounterTurn(id)]);
@@ -94,7 +94,7 @@ describe('Deshacer altas, bajas e iniciativa', () => {
     await goblins(20, 12);
     await goblins(3, 30, { hidden: true, name: 'Espía' });
     expect((await shown()).steps).toEqual(['sumar 20 × Goblin', 'sumar 3 × Espía']);
-    const step = { id: api.newUndoId(), label: 'sumar a 6 personajes' };
+    const step = { id: api.newUndoId(), count: 6 };
     for (const [index, user] of party.entries()) await hero(user, index, step);
     expect((await shown()).steps.at(-1)).toBe('sumar a 6 personajes');
     expect(await undo()).toEqual([]);

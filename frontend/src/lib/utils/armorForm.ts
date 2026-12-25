@@ -1,3 +1,4 @@
+import { m } from '$lib/i18n';
 import type { ArmorData } from '$lib/api/inventory';
 
 export interface ArmorForm {
@@ -15,10 +16,10 @@ export function armorFormFromData(data?: ArmorData, type = 'armor'): ArmorForm {
   };
 }
 export function validateArmorForm(form: ArmorForm): string {
-  if (!Number.isInteger(form.baseAC) || form.baseAC < 0 || form.baseAC > 99) return 'La CA base debe ser un entero entre 0 y 99.';
-  if (!Number.isInteger(form.magicBonus) || form.magicBonus < 0 || form.magicBonus > 3) return 'El bono de CA debe ser un entero entre +0 y +3.';
-  if (!form.isMagical && form.magicBonus !== 0) return 'Una armadura no mágica debe tener bono +0.';
-  if (!form.isMagical && form.requiresAttunement) return 'La sintonización requiere marcar el objeto como mágico.';
+  if (!Number.isInteger(form.baseAC) || form.baseAC < 0 || form.baseAC > 99) return m.rules.armor.baseRange;
+  if (!Number.isInteger(form.magicBonus) || form.magicBonus < 0 || form.magicBonus > 3) return m.rules.armor.bonusRange;
+  if (!form.isMagical && form.magicBonus !== 0) return m.rules.armor.nonmagicalBonus;
+  if (!form.isMagical && form.requiresAttunement) return m.rules.armor.attunementNeedsMagic;
   return '';
 }
 export function armorDataFromForm(form: ArmorForm, original?: ArmorData, type = 'armor'): ArmorData {

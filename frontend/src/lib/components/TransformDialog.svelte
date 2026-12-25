@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { m } from '$lib/i18n';
+  import { catalogName, translated } from '$lib/api/catalogText';
+  import { errorText } from '$lib/i18n/errors';
   import { onDestroy, untrack } from 'svelte';
   import { doc, onSnapshot } from 'firebase/firestore';
   import debounce from 'lodash/debounce';
@@ -26,6 +29,8 @@
   let query = $state('');
   let found = $state.raw<MonsterSummary[]>([]);
   let beast = $state.raw<Monster | null>(null);
+  /** La que se lee. La forma que se guarda sale de `beast`. */
+  let shown = $derived(beast && translated('monsters', beast));
   let temporaryHp = $state<number | null>(0);
   let spend = $state(true);
   let remember = $state(true);
@@ -44,7 +49,7 @@
       const results = await catalogApi.searchBeasts(text, max);
       if (text === query.trim() && max === ceiling) found = results;
     } catch {
-      error = 'No se pudo cargar el catálogo. Reintentá en un momento.';
+      error = m.characters.forms.catalogFailed;
     }
   }
   const search = debounce(() => look(query.trim(), ceiling), 150);
@@ -56,7 +61,7 @@
     try {
       beast = await getCreature(slug);
     } catch {
-      error = 'No se pudo cargar esa ficha. Volvé a elegirla.';
+      error = m.characters.forms.sheetFailed;
     }
   }
   let hp = $derived(beast && formHp(beast, kind, limits));
@@ -75,7 +80,7 @@
       await api.takeForm(character.id, beast, { kind, temporaryHp: temporaryHp!, spend: spending, remember: kind === 'wild' && !isKnown && remember });
       onClose();
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : 'No se pudo guardar.';
+      error = errorText(cause, m.characters.saveFailed);
     } finally {
       busy = false;
     }
@@ -85,63 +90,63 @@
     try {
       await api.forgetForm(character.id, key);
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : 'No se pudo guardar.';
+      error = errorText(cause, m.characters.saveFailed);
     }
   }
 </script>
 
-<Dialog title={beast ? beast.name : 'Transformarse'} size="md" tall layer={60} {busy} {onClose}>
+<Dialog title={shown ? shown.name : m.characters.forms.transform} size="md" tall layer={60} {busy} {onClose}>
   <div class="space-y-4">
     {#if error}<p class="notice" role="alert">{error}</p>{/if}
-    {#if beast && preview}
+    {#if beast && shown && preview}
       <div class="figures">
-        <div><small>CA</small><strong>{preview.armorClass}</strong></div>
-        <div><small>Desafío</small><strong>{beast.challenge_rating}</strong></div>
-        {#each [['Camina', beast.speed.walk], ['Vuela', beast.speed.fly], ['Nada', beast.speed.swim], ['Trepa', beast.speed.climb]] as [label, feet]}{#if feet}<div><small>{label}</small><strong>{feet}</strong></div>{/if}{/each}
+        <div><small>{m.characters.armorClass}</small><strong>{preview.armorClass}</strong></div>
+        <div><small>{m.characters.forms.challenge}</small><strong>{beast.challenge_rating}</strong></div>
+        {#each [[m.characters.forms.walks, beast.speed.walk], [m.characters.forms.flies, beast.speed.fly], [m.characters.forms.swims, beast.speed.swim], [m.characters.forms.climbs, beast.speed.climb]] as [label, feet]}{#if feet}<div><small>{label}</small><strong>{feet}</strong></div>{/if}{/each}
       </div>
-      {#if warnings.length}<p class="notice"><Icon name="warning" class="mt-0.5" /><span>Pasa lo que permite su nivel de druida: {warnings.join(', y ')}. Consultalo con el DM.</span></p>{/if}
-      <ul>{#each beast.actions || [] as { name, desc }}<li class="border-t border-ink/20 py-2"><strong>{name}.</strong> {desc}</li>{/each}</ul>
-      <label class="field">Vida temporal que gana
+      {#if warnings.length}<p class="notice"><Icon name="warning" class="mt-0.5" /><span>{m.characters.forms.beyond(warnings.join(m.characters.forms.reasonSeparator))}</span></p>{/if}
+      <ul>{#each shown.actions || [] as { name, desc }}<li class="border-t border-ink/20 py-2"><strong>{name}.</strong> {desc}</li>{/each}</ul>
+      <label class="field">{m.characters.forms.temporaryHp}
         <input type="number" inputmode="numeric" min="0" max="999" class="input" bind:value={temporaryHp} aria-invalid={!validHp} />
-        <small>{hp?.bound ? 'Es la vida de la bestia. Al llegar a 0, vuelve a su forma.' : `Con las reglas de 2024 conserva su propia vida y suma ${limits?.moon ? 'tres veces su nivel' : 'su nivel'} de druida como vida temporal.`} No se suma a la que ya tenga: queda la más alta.</small>
+        <small>{hp?.bound ? m.characters.forms.temporaryBound : limits?.moon ? m.characters.forms.temporaryMoon : m.characters.forms.temporaryLevel}</small>
       </label>
       {#if kind === 'wild'}
-        {#if pool}<label class="flex items-center gap-2.5"><input type="checkbox" class="checkbox" bind:checked={spend} />Gastar un uso de Forma salvaje ({pool.current === 1 ? 'queda 1' : `quedan ${pool.current}`})</label>
-        {:else}<p class="text-ink-soft">No lleva el contador de Forma salvaje. Se agrega en Recursos.</p>{/if}
-        {#if !isKnown}<label class="flex items-center gap-2.5"><input type="checkbox" class="checkbox" bind:checked={remember} />Guardarla entre las formas conocidas</label>{/if}
+        {#if pool}<label class="flex items-center gap-2.5"><input type="checkbox" class="checkbox" bind:checked={spend} />{m.characters.forms.spend(pool.current)}</label>
+        {:else}<p class="text-ink-soft">{m.characters.forms.noPool}</p>{/if}
+        {#if !isKnown}<label class="flex items-center gap-2.5"><input type="checkbox" class="checkbox" bind:checked={remember} />{m.characters.forms.remember}</label>{/if}
       {/if}
     {:else}
       {#if limits}
-        <div class="segmented" role="tablist" aria-label="Cómo se transforma">
-          <button type="button" role="tab" aria-selected={kind === 'wild'} onclick={() => (kind = 'wild')}>Forma salvaje</button>
-          <button type="button" role="tab" aria-selected={kind === 'spell'} onclick={() => (kind = 'spell')}>Por un conjuro</button>
+        <div class="segmented" role="tablist" aria-label={m.characters.forms.how}>
+          <button type="button" role="tab" aria-selected={kind === 'wild'} onclick={() => (kind = 'wild')}>{m.characters.forms.wildShape}</button>
+          <button type="button" role="tab" aria-selected={kind === 'spell'} onclick={() => (kind = 'spell')}>{m.characters.forms.bySpell}</button>
         </div>
       {/if}
-      <p>{#if kind === 'wild' && limits}Con nivel {limits.level} de druida, bestias de hasta desafío {challengeText(limits.challenge)}{limits.fly ? '' : ', que no vuelen'}{limits.swim ? '' : ' ni naden'}.{:else}Para Polymorph y conjuros parecidos: bestias de hasta desafío {ceiling}, que es su nivel.{/if}</p>
+      <p>{#if kind === 'wild' && limits}{(limits.fly ? m.characters.forms.limits : limits.swim ? m.characters.forms.limitsNoFly : m.characters.forms.limitsNoFlySwim)(limits.level, challengeText(limits.challenge))}{:else}{m.characters.forms.spellLimits(ceiling)}{/if}</p>
       {#if kind === 'wild' && (known.length || limits?.known)}
         <div>
-          <h3 class="group-title">Formas conocidas{limits?.known ? ` (${known.length} de ${limits.known})` : ''}</h3>
+          <h3 class="group-title">{limits?.known ? m.characters.forms.knownOf(known.length, limits.known) : m.characters.forms.known}</h3>
           <ul>
             {#each known as { key, name } (key)}
-              <li class="flex items-center gap-1 border-t border-ink/20"><button type="button" class="row-button min-w-0 flex-1" onclick={() => pick(key)}><strong>{name}</strong></button><button type="button" class="btn-icon shrink-0" aria-label={`Sacar ${name} de las formas conocidas`} onclick={() => forget(key)}><Icon name="trash" /></button></li>
-            {:else}<li class="text-ink-soft">Elegí una abajo y queda guardada para la próxima.</li>{/each}
+              <li class="flex items-center gap-1 border-t border-ink/20"><button type="button" class="row-button min-w-0 flex-1" onclick={() => pick(key)}><strong>{catalogName('monsters', name, key)}</strong></button><button type="button" class="btn-icon shrink-0" aria-label={m.characters.forms.forget(catalogName('monsters', name, key))} onclick={() => forget(key)}><Icon name="trash" /></button></li>
+            {:else}<li class="text-ink-soft">{m.characters.forms.noneKnown}</li>{/each}
           </ul>
         </div>
       {/if}
       <div>
-        <label class="field">Buscar una bestia<input type="search" class="input" placeholder="wolf, bear, spider…" bind:value={query} oninput={search} /><small>El catálogo está en inglés.</small></label>
+        <label class="field">{m.characters.forms.search}<input type="search" class="input" placeholder={m.catalog.examples.beasts} bind:value={query} oninput={search} /><small>{m.characters.forms.searchHint}</small></label>
         <ul class="mt-2">
           {#each found as { slug, name, challenge_rating, catalogSource } (slug)}
-            <li class="border-t border-ink/20"><button type="button" class="row-button flex items-center justify-between gap-3" onclick={() => pick(slug)}><span class="min-w-0"><strong class="block">{name}</strong><span class="text-ink-soft">{catalogSource?.name || 'Catálogo'}</span></span><span class="shrink-0 text-ink-soft">Desafío {challenge_rating}</span></button></li>
-          {:else}{#if query.trim()}<li>No hay bestias con ese nombre que pueda tomar.</li>{/if}{/each}
+            <li class="border-t border-ink/20"><button type="button" class="row-button flex items-center justify-between gap-3" onclick={() => pick(slug)}><span class="min-w-0"><strong class="block">{catalogName('monsters', name, slug)}</strong><span class="text-ink-soft">{catalogSource?.name || m.characters.forms.catalog}</span></span><span class="shrink-0 text-ink-soft">{m.characters.forms.challengeOf(challenge_rating)}</span></button></li>
+          {:else}{#if query.trim()}<li>{m.characters.forms.noMatches}</li>{/if}{/each}
         </ul>
       </div>
     {/if}
   </div>
   {#snippet footer()}
     {#if beast}
-      <button type="button" class="btn" disabled={busy} onclick={() => (beast = null)}>Elegir otra</button>
-      <button type="button" class="btn btn-primary" disabled={busy || !validHp || (spending && !pool?.current)} onclick={transform}>{busy ? 'Guardando…' : 'Transformarse'}</button>
-    {:else}<button type="button" class="btn" onclick={onClose}>Cancelar</button>{/if}
+      <button type="button" class="btn" disabled={busy} onclick={() => (beast = null)}>{m.characters.forms.chooseOther}</button>
+      <button type="button" class="btn btn-primary" disabled={busy || !validHp || (spending && !pool?.current)} onclick={transform}>{busy ? m.characters.forms.saving : m.characters.forms.transform}</button>
+    {:else}<button type="button" class="btn" onclick={onClose}>{m.common.cancel}</button>{/if}
   {/snippet}
 </Dialog>

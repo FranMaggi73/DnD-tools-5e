@@ -47,6 +47,7 @@
     warning: 'M12 4l9 16H3zM12 10v4.5M12 17.3h.01',
     download: 'M12 4v11M7 10.5l5 5 5-5M4.5 20h15',
     upload: 'M12 15.5v-11M7 9l5-5 5 5M4.5 20h15',
+    globe: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c2.5 2.5 3.7 5.5 3.7 9s-1.2 6.500-3.7 9c-2.5-2.5-3.700-5.500-3.700-9S9.500 5.500 12 3z',
     undo: 'M4 9.5h10a5.5 5.5 0 0 1 0 11H8M8.5 5L4 9.5 8.5 14'
   } as const;
   export type IconName = keyof typeof ICONS;

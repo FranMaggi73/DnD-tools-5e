@@ -2,10 +2,12 @@
   import { untrack } from 'svelte';
   import { doc, onSnapshot } from 'firebase/firestore';
   import { db } from '$lib/firebase';
+  import { m } from '$lib/i18n';
+  import { errorText } from '$lib/i18n/errors';
   import { api } from '$lib/api/api';
   import type { Character } from '$lib/types';
   import Icon from './Icon.svelte';
-  import { matchesPool, suggestedPools, toPool, type SuggestedPool } from '$lib/rules/classResources';
+  import { matchesPool, poolLabel, renamedPool, suggestedPools, toPool, type SuggestedPool } from '$lib/rules/classResources';
   import { resourcePools, type ResourcePool } from '$lib/rules/tablePlay';
   interface Props {
     character: Character;
@@ -17,6 +19,8 @@
   let error = $state('');
   let busy = $state(false);
   let editing = $state<ResourcePool | null>(null);
+  /** Lo que dice el campo del nombre. El guardado puede ser otro y no cambia mientras nadie lo edite. */
+  let typedName = $state('');
   let suggestions = $derived(suggestedPools(character).filter((entry) => !pools.some((pool) => matchesPool(pool, entry))));
   function listen() {
     pools = [];
@@ -30,7 +34,7 @@
       },
       (cause) => {
         loading = false;
-        error = cause.message;
+        error = errorText(cause, m.activity.counters.loadFailed);
       },
     );
   }
@@ -42,13 +46,21 @@
       await api.changeResource(character.id, change);
       editing = null;
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : 'No se pudo guardar.';
+      error = errorText(cause, m.activity.counters.saveFailed);
     } finally {
       busy = false;
     }
   }
+  function edit(pool: ResourcePool) {
+    editing = pool;
+    typedName = poolLabel(pool);
+  }
+  function save() {
+    if (!editing) return;
+    mutate({ kind: 'save', pool: { ...renamedPool(editing, typedName), current: Math.min(editing.current, editing.max) } });
+  }
   function fresh(pool?: SuggestedPool) {
-    editing = pool ? toPool(pool, api.newResourceId()) : { id: api.newResourceId(), name: '', max: 1, current: 1, recovery: 'manual' };
+    edit(pool ? toPool(pool, api.newResourceId()) : { id: api.newResourceId(), name: '', max: 1, current: 1, recovery: 'manual' });
   }
   function setRecovery(value: string) {
     if (!editing) return;
@@ -56,8 +68,8 @@
     editing = value === 'one' ? { ...pool, recovery: 'long', short: short || 1 } : { ...pool, recovery: value as ResourcePool['recovery'] };
   }
   function recoveryText(pool: ResourcePool) {
-    if (pool.recovery === 'long' && pool.short) return `Vuelve ${pool.short} en un descanso corto y todo en uno largo`;
-    return pool.recovery === 'short' ? 'Vuelve en un descanso corto o largo' : pool.recovery === 'long' ? 'Vuelve en un descanso largo' : 'Se recupera a mano';
+    const { back } = m.activity.counters;
+    return pool.recovery === 'long' && pool.short ? back.some(pool.short) : back[pool.recovery];
   }
   // La ficha llega como objeto nuevo en cada cambio: solo se vuelve a escuchar si es otro personaje.
   let characterKey = $derived(`${character.id}:${character.instanceId || character.createdAt}`);
@@ -69,50 +81,48 @@
 
 <section>
   <div class="flex items-center justify-between gap-2">
-    <h3 class="group-title mb-0">Recursos</h3>
-    <button type="button" class="btn btn-xs" disabled={loading} onclick={() => fresh()}><Icon name="plus" />Agregar</button>
+    <h3 class="group-title mb-0">{m.activity.counters.title}</h3>
+    <button type="button" class="btn btn-xs" disabled={loading} onclick={() => fresh()}><Icon name="plus" />{m.activity.counters.add}</button>
   </div>
   {#if error}<p role="alert" class="notice mt-2">{error}</p>{/if}
-  {#if loading}<p class="text-ink-soft" role="status">Cargando recursos…</p>{:else if !pools.length}<p class="mt-1 pb-2 text-ink-soft">Contadores para lo que se gasta y se recupera: espacios de conjuro, usos de un rasgo, flechas.</p>{/if}
+  {#if loading}<p class="text-ink-soft" role="status">{m.activity.counters.loading}</p>{:else if !pools.length}<p class="mt-1 pb-2 text-ink-soft">{m.activity.counters.empty}</p>{/if}
   <ul class="mt-1">
     {#each pools as pool}
       <li class="flex items-center gap-1 border-t border-ink/20 py-1.5">
-        <button type="button" class="row-button min-w-0 flex-1 px-0" title="Configurar" onclick={() => (editing = { ...pool })}>
-          <strong class="block break-words leading-tight">{pool.name}</strong>
+        <button type="button" class="row-button min-w-0 flex-1 px-0" title={m.activity.counters.setUp} onclick={() => edit({ ...pool })}>
+          <strong class="block break-words leading-tight">{poolLabel(pool)}</strong>
           <span class="text-ink-soft">{recoveryText(pool)}</span>
         </button>
-        <button type="button" class="btn-icon" aria-label={`Restar ${pool.name}`} disabled={busy || pool.current === 0} onclick={() => mutate({ kind: 'adjust', id: pool.id, delta: -1 })}><Icon name="minus" /></button>
-        <span class="min-w-12 text-center whitespace-nowrap"><strong class="text-xl">{pool.current}</strong> de {pool.max}</span>
-        <button type="button" class="btn-icon" aria-label={`Sumar ${pool.name}`} disabled={busy || pool.current >= pool.max} onclick={() => mutate({ kind: 'adjust', id: pool.id, delta: 1 })}><Icon name="plus" /></button>
+        <button type="button" class="btn-icon" aria-label={m.activity.counters.subtract(poolLabel(pool))} disabled={busy || pool.current === 0} onclick={() => mutate({ kind: 'adjust', id: pool.id, delta: -1 })}><Icon name="minus" /></button>
+        <span class="min-w-12 text-center whitespace-nowrap"><strong class="text-xl">{pool.current}</strong> {m.activity.counters.ofMax(pool.max)}</span>
+        <button type="button" class="btn-icon" aria-label={m.activity.counters.increase(poolLabel(pool))} disabled={busy || pool.current >= pool.max} onclick={() => mutate({ kind: 'adjust', id: pool.id, delta: 1 })}><Icon name="plus" /></button>
       </li>
     {/each}
   </ul>
   {#if editing}
     <div class="panel my-2 space-y-3 bg-parchment-light">
-      <label class="field">Nombre<input class="input" bind:value={editing.name} maxlength="100" /></label>
-      <div class="grid grid-cols-2 gap-3">
-        <label class="field">Máximo<input class="input" type="number" min="0" max="9999" bind:value={editing.max} /></label>
-        <label class="field">Se recupera<select class="select" value={editing.recovery === 'long' && editing.short ? 'one' : editing.recovery} onchange={(event) => setRecovery(event.currentTarget.value)}><option value="manual">A mano</option><option value="short">Descanso corto o largo</option><option value="one">Uno en el corto, todo en el largo</option><option value="long">Descanso largo</option></select></label>
+      <label class="field">{m.activity.counters.name}<input class="input" bind:value={typedName} maxlength="100" /></label>
+      <div class="grid min-[400px]:grid-cols-2 gap-3">
+        <label class="field">{m.activity.counters.max}<input class="input" type="number" min="0" max="9999" bind:value={editing.max} /></label>
+        <label class="field">{m.activity.counters.recovery}<select class="select" value={editing.recovery === 'long' && editing.short ? 'one' : editing.recovery} onchange={(event) => setRecovery(event.currentTarget.value)}>{#each ['manual', 'short', 'one', 'long'] as const as value}<option {value}>{m.activity.counters.recoveries[value]}</option>{/each}</select></label>
       </div>
       <div class="flex flex-wrap gap-2">
-        <button type="button" class="btn btn-primary" disabled={busy || !editing.name.trim()} onclick={() => {
-          if (editing) mutate({ kind: 'save', pool: { ...editing, current: Math.min(editing.current, editing.max) } });
-        }}>Guardar</button>
-        <button type="button" class="btn" disabled={busy} onclick={() => (editing = null)}>Cancelar</button>
+        <button type="button" class="btn btn-primary" disabled={busy || !typedName.trim()} onclick={save}>{m.activity.counters.save}</button>
+        <button type="button" class="btn" disabled={busy} onclick={() => (editing = null)}>{m.common.cancel}</button>
         {#if pools.some((p) => p.id === editing?.id)}<button type="button" class="btn-quiet text-hurt" disabled={busy} onclick={() => {
-          if (editing && confirm('¿Quitar este contador?')) mutate({ kind: 'remove', id: editing.id });
-        }}>Quitar</button>{/if}
+          if (editing && confirm(m.activity.counters.confirmRemove)) mutate({ kind: 'remove', id: editing.id });
+        }}>{m.activity.counters.remove}</button>{/if}
       </div>
     </div>
   {/if}
   <details class="fold">
-    <summary>Sugerencias según la ficha{suggestions.length ? ` (${suggestions.length})` : ''}</summary>
+    <summary>{suggestions.length ? m.activity.counters.suggestionsCount(suggestions.length) : m.activity.counters.suggestions}</summary>
     <div class="space-y-2">
       {#if suggestions.length}
-        <p class="text-ink-soft">Salen de tus clases, con su nivel y tus características. Los que agregues suben solos con el personaje.</p>
-        <button type="button" class="btn btn-primary btn-xs" disabled={busy} onclick={() => mutate({ kind: 'add', pools: suggestions.map((entry) => toPool(entry, api.newResourceId())) })}>Agregar todos</button>
-        <div class="flex flex-wrap gap-2">{#each suggestions as pool}<button type="button" class="btn btn-xs" onclick={() => fresh(pool)}><Icon name="plus" />{pool.name} ({pool.max})</button>{/each}</div>
-      {:else}<p class="text-ink-soft">No falta ninguno de los que salen de la ficha. Podés crear contadores propios.</p>{/if}
+        <p class="text-ink-soft">{m.activity.counters.suggestionsHint}</p>
+        <button type="button" class="btn btn-primary btn-xs" disabled={busy} onclick={() => mutate({ kind: 'add', pools: suggestions.map((entry) => toPool(entry, api.newResourceId())) })}>{m.activity.counters.addAll}</button>
+        <div class="flex flex-wrap gap-2">{#each suggestions as pool}<button type="button" class="btn btn-xs h-auto max-w-full whitespace-normal text-left" onclick={() => fresh(pool)}><Icon name="plus" />{m.activity.counters.suggestion(poolLabel(pool), pool.max)}</button>{/each}</div>
+      {:else}<p class="text-ink-soft">{m.activity.counters.allAdded}</p>{/if}
     </div>
   </details>
 </section>

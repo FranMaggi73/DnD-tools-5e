@@ -1,11 +1,9 @@
+import { m } from '$lib/i18n';
+import { live } from '$lib/i18n/live';
 import type { WeaponData } from '$lib/api/inventory';
 import { DAMAGE_TYPES, type DamageType } from '$lib/rules/2024';
 
-export const DAMAGE_LABELS: Record<DamageType, string> = {
-  acid: 'Ácido', bludgeoning: 'Contundente', cold: 'Frío', fire: 'Fuego', force: 'Fuerza',
-  lightning: 'Relámpago', necrotic: 'Necrótico', piercing: 'Perforante', poison: 'Veneno',
-  psychic: 'Psíquico', radiant: 'Radiante', slashing: 'Cortante', thunder: 'Trueno'
-};
+export const DAMAGE_LABELS: Record<DamageType, string> = live(() => m.rules.damage);
 export const WEAPON_DICE = [4, 6, 8, 10, 12, 20];
 export type WeaponHandling = 'one-handed' | 'two-handed' | 'versatile';
 export interface WeaponForm {
@@ -40,21 +38,21 @@ export function weaponFormFromData(data?: WeaponData): WeaponForm {
   };
 }
 export function validateWeaponForm(form: WeaponForm): string {
-  if (!['one-handed','two-handed','versatile'].includes(form.handling)) return 'Elegí cómo se usa el arma.';
+  if (!['one-handed','two-handed','versatile'].includes(form.handling)) return m.rules.weapon.handling;
   if (form.damageMode === 'fixed') {
-    if(!Number.isInteger(form.fixedDamage) || form.fixedDamage<0 || form.fixedDamage>999) return 'El daño fijo debe ser un entero entre 0 y 999.';
+    if(!Number.isInteger(form.fixedDamage) || form.fixedDamage<0 || form.fixedDamage>999) return m.rules.weapon.fixedDamage;
   } else if(form.damageMode === 'dice') {
-    if (!Number.isInteger(form.diceCount) || form.diceCount < 1 || form.diceCount > 100) return 'La cantidad de dados debe ser un entero entre 1 y 100.';
-    if (!WEAPON_DICE.includes(form.dieSize)) return 'Elegí un dado de daño válido.';
-  } else return 'Elegí el modo de daño.';
+    if (!Number.isInteger(form.diceCount) || form.diceCount < 1 || form.diceCount > 100) return m.rules.weapon.diceCount;
+    if (!WEAPON_DICE.includes(form.dieSize)) return m.rules.weapon.die;
+  } else return m.rules.weapon.damageMode;
   if (form.handling === 'versatile') {
-    if (!Number.isInteger(form.twoHandedDiceCount) || form.twoHandedDiceCount < 1 || form.twoHandedDiceCount > 100) return 'La cantidad de dados a dos manos debe ser un entero entre 1 y 100.';
-    if (!WEAPON_DICE.includes(form.twoHandedDieSize)) return 'Elegí un dado válido para el daño a dos manos.';
+    if (!Number.isInteger(form.twoHandedDiceCount) || form.twoHandedDiceCount < 1 || form.twoHandedDiceCount > 100) return m.rules.weapon.twoHandedCount;
+    if (!WEAPON_DICE.includes(form.twoHandedDieSize)) return m.rules.weapon.twoHandedDie;
   }
-  if (!DAMAGE_TYPES.includes(form.damageType)) return 'Elegí un tipo de daño válido.';
-  if (!Number.isInteger(form.magicBonus) || form.magicBonus < 0 || form.magicBonus > 5) return 'El bono del arma debe ser un entero entre +0 y +5.';
-  if (!form.isMagical && form.magicBonus !== 0) return 'Un arma no mágica debe tener bono +0.';
-  if (!form.isMagical && form.requiresAttunement) return 'La sintonización requiere marcar el arma como mágica.';
+  if (!DAMAGE_TYPES.includes(form.damageType)) return m.rules.weapon.damageType;
+  if (!Number.isInteger(form.magicBonus) || form.magicBonus < 0 || form.magicBonus > 5) return m.rules.weapon.bonusRange;
+  if (!form.isMagical && form.magicBonus !== 0) return m.rules.weapon.nonmagicalBonus;
+  if (!form.isMagical && form.requiresAttunement) return m.rules.weapon.attunementNeedsMagic;
   return '';
 }
 export function weaponDataFromForm(form: WeaponForm, original?: WeaponData): WeaponData {

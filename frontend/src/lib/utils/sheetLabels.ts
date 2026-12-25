@@ -1,3 +1,5 @@
+import { m } from '$lib/i18n';
+import { live } from '$lib/i18n/live';
 import type { AbilityKey, Character, Skill } from '$lib/types';
 import { getAbilityModifier, getProficiencyBonus } from '$lib/types';
 import { skillBonus } from '$lib/rules/2024';
@@ -5,30 +7,21 @@ import { casters, jackOfAllTrades } from '$lib/rules/classes';
 import { bestBonus, scoresOf } from '$lib/rules/forms';
 
 export const ABILITY_KEYS: AbilityKey[] = ['strength', 'dexterity', 'constitution', 'intelligence', 'wisdom', 'charisma'];
-export const ABILITY_SHORT: Record<AbilityKey, string> = {
-  strength: 'FUE', dexterity: 'DES', constitution: 'CON', intelligence: 'INT', wisdom: 'SAB', charisma: 'CAR'
-};
-export const ABILITY_NAMES: Record<AbilityKey, string> = {
-  strength: 'Fuerza', dexterity: 'Destreza', constitution: 'Constitución', intelligence: 'Inteligencia', wisdom: 'Sabiduría', charisma: 'Carisma'
-};
-export const SKILL_LABELS: Record<string, string> = {
-  Acrobatics: 'Acrobacias', 'Animal Handling': 'Trato con Animales', Arcana: 'Arcano', Athletics: 'Atletismo',
-  Deception: 'Engaño', History: 'Historia', Insight: 'Perspicacia', Intimidation: 'Intimidación',
-  Investigation: 'Investigación', Medicine: 'Medicina', Nature: 'Naturaleza', Perception: 'Percepción',
-  Performance: 'Interpretación', Persuasion: 'Persuasión', Religion: 'Religión', 'Sleight of Hand': 'Juego de Manos',
-  Stealth: 'Sigilo', Survival: 'Supervivencia'
-};
+export const ABILITY_SHORT: Record<AbilityKey, string> = live(() => m.rules.abilitiesShort);
+export const ABILITY_NAMES: Record<AbilityKey, string> = live(() => m.rules.abilities);
+export const SKILL_LABELS: Record<string, string> = live(() => m.rules.skills);
 export const skillLabel = (name: string) => SKILL_LABELS[name] || name;
 
 /** Traduce los nombres de habilidades dentro de un texto del catálogo, que viene en inglés. */
 export function translateSkills(text: string): string {
+  const words = m.rules.skillText;
   return Object.entries(SKILL_LABELS)
     .reduce((result, [name, label]) => result.replace(new RegExp(`\\b${name}\\b`, 'gi'), label), text)
     .replace(/\*\*/g, '')
-    .replace(/\bChoose any\b/gi, 'Elegí')
-    .replace(/\bChoose\b/gi, 'Elegí')
-    .replace(/, or /g, ' o ')
-    .replace(/ skills?\b/gi, ' habilidades')
+    .replace(/\bChoose any\b/gi, words.chooseAny)
+    .replace(/\bChoose\b(?! any\b)/gi, words.choose)
+    .replace(/, or /g, words.or)
+    .replace(/ skills?\b/gi, words.skills)
     .replace(/\(see .*?\)/gi, '')
     .trim();
 }

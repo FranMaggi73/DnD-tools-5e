@@ -3,6 +3,8 @@ import {readFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {checkCatalog} from '../scripts/catalog/check.mjs';
 import {normalizeMonster,normalizeItem} from '../scripts/catalog/normalize.mjs';
+import {actionText} from '../frontend/src/lib/rules/monsters';
+import {creatureSheet} from '../frontend/src/lib/rules/creatures';
 import {plainText} from '../frontend/src/lib/utils/plainText';
 
 const files=resolve('frontend/static');
@@ -64,14 +66,23 @@ test('monster normalization preserves limited-use and legendary-action informati
   const source={key:'sample',name:'Sample',licenses:[{key:'cc-by-40'}],gamesystem:{name:'5e'}};
   const raw={key:'sample_monster',name:'Sample Monster',size:{name:'Medium'},type:{name:'Beast'},hit_points:10,armor_class:12,
     ability_scores:{strength:10,dexterity:10,constitution:10,intelligence:10,wisdom:10,charisma:10},
-    actions:[{name:'Special action',desc:'Test effect.',action_type:'LEGENDARY_ACTION',legendary_action_cost:2,usage_limits:{type:'PER_DAY',param:1}}]};
+    actions:[{name:'Special action',desc:'Test effect.',action_type:'LEGENDARY_ACTION',legendary_action_cost:2,usage_limits:{type:'PER_DAY',param:1}},
+      {name:'Breath',desc:'It has Cover|XPHB|Total Cover in a 20-foot-radius Sphere [Area of Effect]|XPHB|Sphere until a Short Rest|XPHB|Short or Long Rest.',action_type:'ACTION',legendary_action_cost:1,usage_limits:{type:'RECHARGE_ON_ROLL',param:5},limited_to_form:'Dragon Form Only'}]};
   const result=normalizeMonster(raw,source);
-  expect(result.legendary_actions[0].desc).toContain('2 acciones legendarias');expect(result.legendary_actions[0].desc).toContain('1/día');
+  // La ficha queda en inglés; la interfaz arma la frase con los campos.
+  expect(result.legendary_actions).toEqual([{name:'Special action',desc:'Test effect.',legendary_action_cost:2,usage_limits:{type:'PER_DAY',param:1}}]);
+  expect(result.actions).toEqual([{name:'Breath',desc:'It has Total Cover in a 20-foot-radius Sphere until a Short or Long Rest.',usage_limits:{type:'RECHARGE_ON_ROLL',param:5},limited_to_form:'Dragon Form Only'}]);
+  expect(actionText(result.legendary_actions[0])).toBe('Coste: 2 acciones legendarias.\n1/día.\nTest effect.');
+  expect(actionText(result.actions[0])).toMatch(/^Recarga: 5\.\nForma: Dragon Form Only\.\nIt has Total Cover/);
+  expect(actionText({desc:'Test effect.'})).toBe('Test effect.');
+  // Al copiarla como criatura propia, el uso y el coste pasan al texto que edita el DM.
+  expect(creatureSheet(result).legendary_actions).toEqual([{name:'Special action',desc:'Coste: 2 acciones legendarias.\n1/día.\nTest effect.'}]);
 });
 test('generic catalog objects retain attunement restrictions without needing armor or weapon data',()=>{
   const source={key:'sample',name:'Sample',licenses:[{key:'cc-by-40'}],gamesystem:{name:'5e'}};
   const result=normalizeItem({key:'sample_ring',name:'Test ring',desc:'Test effect.',category:{key:'ring'},requires_attunement:true,attunement_detail:'by a wizard'},source,new Map(),new Map(),true);
-  expect(result.catalogData).toMatchObject({type:'other',isMagical:true,requiresAttunement:true});expect(result.desc).toContain('by a wizard');
+  expect(result.catalogData).toMatchObject({type:'other',isMagical:true,requiresAttunement:true});expect(result.desc).toBe('Test effect.\n\nRequires attunement by a wizard.');
+  expect(result.catalogData.description).toBe(result.desc);
 });
 test('catalog excerpts are converted to plain text without creating DOM elements or loading images',()=>{
   expect(plainText('<img src="https://example.test/image">A &amp; B &#65;')).toBe('A & B A');

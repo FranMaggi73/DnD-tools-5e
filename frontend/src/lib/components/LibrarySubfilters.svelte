@@ -1,5 +1,8 @@
 <script lang="ts">
+  import { m } from '$lib/i18n';
   import { catalogApi } from '$lib/api/catalog';
+  import { damageLabel, rarityLabel } from '$lib/utils/itemLabels';
+  import { DAMAGE_TYPES } from '$lib/rules/2024';
   import type { LibraryFilters, LibraryKind } from '$lib/rules/library';
   interface Props {
     kind: LibraryKind;
@@ -16,46 +19,14 @@
       const result = await catalogApi.libraryFacets(category);
       if (kind === category) facets = result;
     } catch {
-      if (kind === category) error = 'No se pudieron cargar las opciones de filtro.';
+      if (kind === category) error = m.library.filters.failed;
     }
   }
   function retry() {
     if (kind === 'items' || kind === 'spells') loadFacets(kind);
   }
-  const schools: Record<string, string> = {
-    abjuration: 'Abjuración',
-    conjuration: 'Conjuración',
-    divination: 'Adivinación',
-    enchantment: 'Encantamiento',
-    evocation: 'Evocación',
-    illusion: 'Ilusión',
-    necromancy: 'Nigromancia',
-    transmutation: 'Transmutación',
-  };
-  const classes: Record<string, string> = {
-    Artificer: 'Artificiero',
-    Barbarian: 'Bárbaro',
-    Bard: 'Bardo',
-    Cleric: 'Clérigo',
-    Druid: 'Druida',
-    Fighter: 'Guerrero',
-    Monk: 'Monje',
-    Paladin: 'Paladín',
-    Ranger: 'Explorador',
-    Rogue: 'Pícaro',
-    Sorcerer: 'Hechicero',
-    Warlock: 'Brujo',
-    Wizard: 'Mago',
-  };
-  const rarities: Record<string, string> = {
-    common: 'Común',
-    uncommon: 'Poco común',
-    rare: 'Raro',
-    'very rare': 'Muy raro',
-    legendary: 'Legendario',
-    artifact: 'Artefacto',
-    varies: 'Variable',
-  };
+  let schools: Record<string, string> = $derived(m.library.filters.schools);
+  let classes: Record<string, string> = $derived(m.library.filters.classes);
   $effect(() => {
     if (kind === 'items' || kind === 'spells') loadFacets(kind);
   });
@@ -63,129 +34,121 @@
 
 {#if kind === 'items' || kind === 'spells'}
   <details class="fold">
-    <summary>Filtros de {kind === 'spells'
-        ? 'hechizos'
-        : type === 'weapon'
-          ? 'armas'
-          : type === 'armor'
-            ? 'armaduras'
-            : 'objetos'}</summary
->
+    <summary>{kind === 'spells' ? m.library.filters.spells : type === 'weapon' ? m.library.filters.weapons : type === 'armor' ? m.library.filters.armor : m.library.filters.items}</summary>
     {#if error}<p class="notice" role="alert">
-        {error} <button type="button" class="link" onclick={retry}>Reintentar</button>
+        {error} <button type="button" class="link" onclick={retry}>{m.common.retry}</button>
       </p>{/if}
     <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
       {#if kind === 'items'}
         <label
->Magia<select bind:value={filters.magic}
-><option value={undefined}>Cualquiera</option><option value="yes">Mágicos</option><option value="no"
->No mágicos</option
+>{m.library.filters.magic}<select bind:value={filters.magic}
+><option value={undefined}>{m.library.filters.any}</option><option value="yes">{m.library.filters.magical}</option><option value="no"
+>{m.library.filters.nonmagical}</option
 ></select
 ></label
 >
         <label
->Sintonización<select bind:value={filters.attunement}
-><option value={undefined}>Cualquiera</option><option value="yes">Requiere</option><option value="no"
->No requiere</option
+>{m.library.filters.attunement}<select bind:value={filters.attunement}
+><option value={undefined}>{m.library.filters.any}</option><option value="yes">{m.library.filters.required}</option><option value="no"
+>{m.library.filters.notRequired}</option
 ></select
 ></label
 >
         <label
->Rareza<select bind:value={filters.rarity}
-><option value={undefined}>Cualquiera</option>{#each facets.rarities as rarity}<option value={rarity}
->{rarities[rarity.toLowerCase()] || rarity}</option
+>{m.library.filters.rarity}<select bind:value={filters.rarity}
+><option value={undefined}>{m.library.filters.any}</option>{#each facets.rarities as rarity}<option value={rarity}
+>{rarity.toLowerCase() === 'varies' ? m.library.filters.rarityVaries : rarityLabel(rarity)}</option
 >{/each}</select
 ></label
 >
         {#if type === 'weapon'}
           <label
->Tipo de arma<select bind:value={filters.weaponType}
-><option value={undefined}>Cualquiera</option><option value="simple">Simple</option><option value="martial"
->Marcial</option
+>{m.library.filters.weaponType}<select bind:value={filters.weaponType}
+><option value={undefined}>{m.library.filters.any}</option><option value="simple">{m.rules.items.categories.simple}</option><option value="martial"
+>{m.rules.items.categories.martial}</option
 ></select
 ></label
 >
           <label
->Manos<select bind:value={filters.hands}
-><option value={undefined}>Cualquiera</option><option value="one">Una mano</option><option value="two"
->Dos manos</option
-><option value="versatile">Versátil</option></select
+>{m.library.filters.hands}<select bind:value={filters.hands}
+><option value={undefined}>{m.library.filters.any}</option><option value="one">{m.library.filters.oneHand}</option><option value="two"
+>{m.library.filters.twoHands}</option
+><option value="versatile">{m.library.filters.versatile}</option></select
 ></label
 >
           <label
->Tipo de daño<select bind:value={filters.damageType}
-><option value={undefined}>Cualquiera</option
->{#each [['acid', 'Ácido'], ['bludgeoning', 'Contundente'], ['cold', 'Frío'], ['fire', 'Fuego'], ['force', 'Fuerza'], ['lightning', 'Relámpago'], ['necrotic', 'Necrótico'], ['piercing', 'Perforante'], ['poison', 'Veneno'], ['psychic', 'Psíquico'], ['radiant', 'Radiante'], ['slashing', 'Cortante'], ['thunder', 'Trueno']] as [value, label]}<option
-                  {value}>{label}</option
+>{m.library.filters.damageType}<select bind:value={filters.damageType}
+><option value={undefined}>{m.library.filters.any}</option
+>{#each DAMAGE_TYPES as value}<option {value}>{damageLabel(value)}</option
 >{/each}</select
 ></label
 >
           <label
->Propiedad<select bind:value={filters.property}
-><option value={undefined}>Cualquiera</option
->{#each [['finesse', 'Sutil'], ['light', 'Ligera'], ['heavy', 'Pesada'], ['reach', 'Alcance'], ['thrown', 'Arrojadiza'], ['ammunition', 'Munición'], ['loading', 'Recarga'], ['special', 'Especial']] as [value, label]}<option
+>{m.library.filters.property}<select bind:value={filters.property}
+><option value={undefined}>{m.library.filters.any}</option
+>{#each Object.entries(m.library.filters.properties) as [value, label]}<option
                   {value}>{label}</option
 >{/each}</select
 ></label
 >
         {:else if type === 'armor'}
           <label
->Categoría de armadura<select bind:value={filters.armorType}
-><option value={undefined}>Cualquiera</option><option value="light">Ligera</option><option value="medium"
->Media</option
-><option value="heavy">Pesada</option><option value="shield">Escudo</option></select
+>{m.library.filters.armorType}<select bind:value={filters.armorType}
+><option value={undefined}>{m.library.filters.any}</option><option value="light">{m.rules.items.categories.light}</option><option value="medium"
+>{m.rules.items.categories.medium}</option
+><option value="heavy">{m.rules.items.categories.heavy}</option><option value="shield">{m.rules.items.categories.shield}</option></select
 ></label
 >
           <label
->Sigilo<select bind:value={filters.stealth}
-><option value={undefined}>Cualquiera</option><option value="yes">Con desventaja</option><option value="no"
->Sin desventaja</option
+>{m.library.filters.stealth}<select bind:value={filters.stealth}
+><option value={undefined}>{m.library.filters.any}</option><option value="yes">{m.library.filters.withDisadvantage}</option><option value="no"
+>{m.library.filters.withoutDisadvantage}</option
 ></select
 ></label
 >
         {/if}
       {:else}
         <label
->Nivel de hechizo<select bind:value={filters.spellLevel}
-><option value={undefined}>Cualquiera</option><option value="0">Trucos</option
->{#each [1, 2, 3, 4, 5, 6, 7, 8, 9] as level}<option value={String(level)}>Nivel {level}</option>{/each}</select
+>{m.library.filters.spellLevel}<select bind:value={filters.spellLevel}
+><option value={undefined}>{m.library.filters.any}</option><option value="0">{m.library.filters.cantrips}</option
+>{#each [1, 2, 3, 4, 5, 6, 7, 8, 9] as level}<option value={String(level)}>{m.library.filters.level(level)}</option>{/each}</select
 ></label
 >
         <label
->Escuela<select bind:value={filters.school}
-><option value={undefined}>Cualquiera</option>{#each facets.schools as school}<option value={school}
+>{m.library.filters.school}<select bind:value={filters.school}
+><option value={undefined}>{m.library.filters.any}</option>{#each facets.schools as school}<option value={school}
 >{schools[school.toLowerCase()] || school}</option
 >{/each}</select
 ></label
 >
         <label
->Clase de hechizo<select bind:value={filters.spellClass}
-><option value={undefined}>Cualquiera</option>{#each facets.classes as name}<option value={name}
+>{m.library.filters.spellClass}<select bind:value={filters.spellClass}
+><option value={undefined}>{m.library.filters.any}</option>{#each facets.classes as name}<option value={name}
 >{classes[name] || name}</option
 >{/each}</select
 ></label
 >
         <label
->Concentración<select bind:value={filters.concentration}
-><option value={undefined}>Cualquiera</option><option value="yes">Requiere</option><option value="no"
->No requiere</option
+>{m.library.filters.concentration}<select bind:value={filters.concentration}
+><option value={undefined}>{m.library.filters.any}</option><option value="yes">{m.library.filters.required}</option><option value="no"
+>{m.library.filters.notRequired}</option
 ></select
 ></label
 >
         <label
->Ritual<select bind:value={filters.ritual}
-><option value={undefined}>Cualquiera</option><option value="yes">Sí</option><option value="no">No</option></select
+>{m.library.filters.ritual}<select bind:value={filters.ritual}
+><option value={undefined}>{m.library.filters.any}</option><option value="yes">{m.library.filters.yes}</option><option value="no">{m.library.filters.no}</option></select
 ></label
 >
         <label
->Tiempo de lanzamiento<select bind:value={filters.castingTime}
-><option value={undefined}>Cualquiera</option><option value="action">Acción</option><option value="bonus"
->Acción adicional</option
-><option value="reaction">Reacción</option><option value="long">Más tiempo / especial</option></select
+>{m.library.filters.castingTime}<select bind:value={filters.castingTime}
+><option value={undefined}>{m.library.filters.any}</option><option value="action">{m.library.filters.action}</option><option value="bonus"
+>{m.library.filters.bonusAction}</option
+><option value="reaction">{m.library.filters.reaction}</option><option value="long">{m.library.filters.longer}</option></select
 ></label
 >
       {/if}
-      <button class="btn self-end" type="button" onclick={() => (filters = {})}>Limpiar filtros</button>
+      <button class="btn self-end" type="button" onclick={() => (filters = {})}>{m.library.filters.clear}</button>
     </div>
   </details>
 {/if}

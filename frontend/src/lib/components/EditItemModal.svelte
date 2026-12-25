@@ -1,5 +1,7 @@
 <!-- frontend/src/lib/components/EditItemModal.svelte -->
 <script lang="ts">
+  import { m } from '$lib/i18n';
+  import { itemName } from '$lib/api/catalogText';
   import type { InventoryItem } from '$lib/api/inventory';
   import { formatGold } from '$lib/utils/itemLabels';
   import Dialog from './Dialog.svelte';
@@ -52,6 +54,8 @@
     value: 0,
   });
 
+  /** Se edita lo guardado, que está en inglés: si en la ficha se lee otro nombre, se avisa. */
+  let shownAs = $derived(itemName({ name: form.name, open5eSlug: item?.open5eSlug }));
   let touched = $state<{ name: boolean; quantity: boolean; value: boolean; description: boolean }>({
     name: false,
     quantity: false,
@@ -87,7 +91,7 @@
       return;
     }
 
-    if (form.quantity === 0 && !confirm(`¿Eliminar ${item?.name}? La cantidad quedó en 0.`)) return;
+    if (form.quantity === 0 && !confirm(m.inventory.edit.confirmZero(item?.name || ''))) return;
 
     const updates: any = {};
 
@@ -186,7 +190,7 @@
     return false;
   });
   let isValid = $derived(
-    validateItemName(form.name).valid && validateItemQuantity(form.quantity).valid && form.quantity <= 999 &&
+    validateItemName(form.name).valid && validateItemQuantity(form.quantity).valid &&
     validateItemValue(form.value).valid && validateItemDescription(form.description).valid &&
     (item?.type !== 'weapon' || !validateWeaponForm(weaponForm)) &&
     (!item || !['armor','shield'].includes(item.type) || !validateArmorForm(armorForm))
@@ -194,46 +198,46 @@
 </script>
 
 {#if isOpen && item && isOwner}
-  <Dialog title="Modificar objeto" {busy} onClose={handleClose}>
+  <Dialog title={m.inventory.edit.title} {busy} onClose={handleClose}>
     <div class="space-y-4">
       {#if error}<p class="notice" role="alert">{error}</p>{/if}
-      <label class="field">Nombre
+      <label class="field">{m.inventory.add.name}
         <input type="text" bind:value={form.name} oninput={() => (touched.name = true)} onblur={() => handleBlur('name')} class="input" aria-invalid={!!validationErrors.name} />
-        {#if validationErrors.name}<span class="field-error">{validationErrors.name}</span>{/if}
+        {#if validationErrors.name}<span class="field-error">{validationErrors.name}</span>{:else if shownAs !== form.name}<small>{m.catalog.shownAs(shownAs)}</small>{/if}
       </label>
       <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div class="field">
-          <span id="item-quantity">Cantidad</span>
+          <span id="item-quantity">{m.inventory.add.quantity}</span>
           <span class="flex gap-1">
-            <button type="button" class="btn-icon" aria-label="Restar uno" onclick={decrementQuantity} disabled={form.quantity <= 0}><Icon name="minus" /></button>
+            <button type="button" class="btn-icon" aria-label={m.inventory.edit.decrease} onclick={decrementQuantity} disabled={form.quantity <= 0}><Icon name="minus" /></button>
             <input type="number" inputmode="numeric" aria-labelledby="item-quantity" bind:value={form.quantity} oninput={() => (touched.quantity = true)} onblur={() => handleBlur('quantity')} min="0" max="999" step="1" class="input flex-1 min-w-0 text-center" aria-invalid={!!validationErrors.quantity} />
-            <button type="button" class="btn-icon" aria-label="Sumar uno" onclick={incrementQuantity} disabled={form.quantity >= 999}><Icon name="plus" /></button>
+            <button type="button" class="btn-icon" aria-label={m.inventory.edit.increase} onclick={incrementQuantity} disabled={form.quantity >= 999}><Icon name="plus" /></button>
           </span>
-          {#if validationErrors.quantity}<span class="field-error">{validationErrors.quantity}</span>{:else if form.quantity === 0}<span class="field-error">Si guardás con 0, el objeto se elimina.</span>{/if}
+          {#if validationErrors.quantity}<span class="field-error">{validationErrors.quantity}</span>{:else if form.quantity === 0}<span class="field-error">{m.inventory.edit.zero}</span>{/if}
         </div>
-        <label class="field">Valor de cada uno, en piezas de oro
+        <label class="field">{m.inventory.edit.value}
           <input type="number" inputmode="decimal" bind:value={form.value} oninput={() => (touched.value = true)} onblur={() => handleBlur('value')} min="0" step="0.01" class="input" aria-invalid={!!validationErrors.value} />
-          {#if validationErrors.value}<span class="field-error">{validationErrors.value}</span>{:else if form.quantity > 1}<small>{formatGold(form.value * form.quantity)} po en total</small>{/if}
+          {#if validationErrors.value}<span class="field-error">{validationErrors.value}</span>{:else if form.quantity > 1}<small>{m.inventory.edit.total(m.rules.items.gold(formatGold(form.value * form.quantity)))}</small>{/if}
         </label>
       </div>
       {#if item.type === 'weapon'}<WeaponFields bind:form={weaponForm} disabled={busy} />
         <details class="fold">
-          <summary>Cómo ataca con esta arma</summary>
+          <summary>{m.inventory.edit.attack}</summary>
           <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <label class="field">Característica<select class="select" bind:value={attackAbility}><option value="">Según las reglas</option>{#each ABILITY_KEYS as ability}<option value={ability}>{ABILITY_NAMES[ability]}</option>{/each}</select></label>
-            <label class="field">Competencia<select class="select" bind:value={attackTrained}><option value="">Según la ficha</option><option value="yes">La tiene</option><option value="no">No la tiene</option></select></label>
+            <label class="field">{m.inventory.edit.ability}<select class="select" bind:value={attackAbility}><option value="">{m.inventory.edit.byRules}</option>{#each ABILITY_KEYS as ability}<option value={ability}>{ABILITY_NAMES[ability]}</option>{/each}</select></label>
+            <label class="field">{m.inventory.edit.proficiency}<select class="select" bind:value={attackTrained}><option value="">{m.inventory.edit.bySheet}</option><option value="yes">{m.inventory.edit.proficient}</option><option value="no">{m.inventory.edit.notProficient}</option></select></label>
           </div>
-          <p class="text-ink-soft">Sirve para lo que cambia un conjuro o un rasgo, como atacar con la característica de lanzamiento.</p>
+          <p class="text-ink-soft">{m.inventory.edit.attackHint}</p>
         </details>{/if}
       {#if item.type === 'armor' || item.type === 'shield'}<ArmorFields bind:form={armorForm} disabled={busy} isShield={item.type === 'shield'} />{/if}
-      <label class="field">Descripción
+      <label class="field">{m.inventory.add.description}
         <textarea bind:value={form.description} onblur={() => handleBlur('description')} rows="5" class="textarea" aria-invalid={!!validationErrors.description}></textarea>
         {#if validationErrors.description}<span class="field-error">{validationErrors.description}</span>{/if}
       </label>
     </div>
     {#snippet footer()}
-      <button type="button" onclick={handleClose} class="btn" disabled={busy}>Cancelar</button>
-      <button type="button" onclick={handleUpdate} class="btn btn-primary" disabled={busy || !isValid || !hasChanges}>{busy ? 'Guardando…' : 'Guardar cambios'}</button>
+      <button type="button" onclick={handleClose} class="btn" disabled={busy}>{m.common.cancel}</button>
+      <button type="button" onclick={handleUpdate} class="btn btn-primary" disabled={busy || !isValid || !hasChanges}>{busy ? m.inventory.saving : m.inventory.edit.save}</button>
     {/snippet}
   </Dialog>
 {/if}

@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { m } from '$lib/i18n';
+  import { catalogName } from '$lib/api/catalogText';
+  import { statusLabel } from '$lib/utils/catalogLabels';
   import Icon from './Icon.svelte';
   import LibraryOverlay from './LibraryOverlay.svelte';
   let libraryOpen = $state(false);
@@ -25,13 +28,6 @@
     onChoose
   }: Props = $props();
   const fieldId = $props.id();
-  function statusLabel(value = '') {
-    return (
-      ({ official: 'Oficial', playtest: 'Pruebas', homebrew: 'Homebrew', 'third-party': 'Terceros' } as Record<string, string>)[
-        value
-      ] || 'Sin clasificar'
-    );
-  }
   let query = $state('');
   let rows: Array<{
     key: string;
@@ -59,7 +55,7 @@
         const results = await catalogApi.searchOptions(q, t, e, p, s);
         if (id === generation) rows = results;
       } catch {
-        if (id === generation) error = 'No se pudo cargar. Volvé a abrir el buscador para reintentar.';
+        if (id === generation) error = m.builder.choice.searchFailed;
       } finally {
         if (id === generation) loading = false;
       }
@@ -75,10 +71,15 @@
       query = '';
       onChoose?.(option);
     } catch {
-      error = 'No se pudo cargar la opción completa. Reintentá.';
+      error = m.builder.choice.loadFailed;
     } finally {
       loading = false;
     }
+  }
+  function sourceText(row: (typeof rows)[number]) {
+    const text = m.builder.choice;
+    const phrase = row.contentMode === 'open-text' ? text.source : row.contentMode === 'reference' ? text.sourceReference : text.sourceData;
+    return phrase(row.sourceLabel || row.sourceKey, row.edition || '', statusLabel(row.status));
   }
   onDestroy(() => {
     clearTimeout(timer);
@@ -93,29 +94,29 @@
   <p class="font-medium" id={fieldId}>{label}</p>
   <div class="flex gap-2">
     {#if value.key}
-      <p class="flex flex-1 min-w-0 items-center rounded-lg bg-ink/10 px-3 font-bold break-words">{value.name}</p>
-      <button type="button" class="btn-icon" aria-label={`Quitar ${label}`} title="Quitar" onclick={() => (value = { key: '', name: '' })}><Icon name="close" /></button>
+      <p class="flex flex-1 min-w-0 items-center rounded-lg bg-ink/10 px-3 font-bold break-words">{catalogName('options', value.name, value.key)}</p>
+      <button type="button" class="btn-icon" aria-label={m.builder.choice.removeOf(label)} title={m.builder.choice.remove} onclick={() => (value = { key: '', name: '' })}><Icon name="close" /></button>
     {:else}
-      <input aria-label={`${label} personalizada`} class="input flex-1 min-w-0" bind:value={value.name} maxlength={type === 'class' ? 50 : 100} placeholder={open ? 'O escribí un nombre propio' : 'Buscá o escribí el nombre'} />
+      <input aria-label={m.builder.choice.customOf(label)} class="input flex-1 min-w-0" bind:value={value.name} maxlength={type === 'class' ? 50 : 100} placeholder={open ? m.builder.choice.customOpen : m.builder.choice.customPlaceholder} />
     {/if}
-    <button type="button" class="btn" aria-expanded={open} aria-describedby={fieldId} onclick={() => (open = !open)}>{open ? 'Cerrar' : value.key ? 'Cambiar' : 'Buscar'}</button>
+    <button type="button" class="btn" aria-expanded={open} aria-describedby={fieldId} onclick={() => (open = !open)}>{open ? m.common.close : value.key ? m.builder.choice.change : m.builder.choice.search}</button>
   </div>
   {#if open}
     <div class="panel space-y-2">
-      <input type="search" aria-label={`Buscar ${label}`} class="input w-full" bind:value={query} placeholder="Buscar por nombre…" />
-      {#if loading}<p role="status">Cargando…</p>{/if}
-      {#if !loading && !rows.length && !error}<p>No hay opciones con esos filtros. Podés escribir el nombre arriba.</p>{/if}
+      <input type="search" aria-label={m.builder.choice.searchOf(label)} class="input w-full" bind:value={query} placeholder={m.builder.choice.searchPlaceholder} />
+      {#if loading}<p role="status">{m.builder.loading}</p>{/if}
+      {#if !loading && !rows.length && !error}<p>{m.builder.choice.none}</p>{/if}
       <ul class="max-h-64 overflow-y-auto">
         {#each rows as row}
           <li class="border-t border-ink/20 first:border-0">
             <button type="button" disabled={loading} class="row-button" onclick={() => choose(row.key)}>
-              <strong class="block">{row.name}</strong>
-              <span class="text-ink-soft">{row.sourceLabel || row.sourceKey}, {row.edition}. {statusLabel(row.status)}{row.contentMode === 'open-text' ? '' : row.contentMode === 'reference' ? ', solo referencia' : ', solo datos'}</span>
+              <strong class="block">{catalogName('options', row.name, row.key)}</strong>
+              <span class="text-ink-soft">{sourceText(row)}</span>
             </button>
           </li>
         {/each}
       </ul>
-      <button type="button" class="link" onclick={() => (libraryOpen = true)}>Consultar la biblioteca</button>
+      <button type="button" class="link" onclick={() => (libraryOpen = true)}>{m.builder.choice.library}</button>
     </div>
   {/if}
   {#if error}<p role="alert" class="field-error">{error}</p>{/if}
