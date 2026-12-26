@@ -8,7 +8,6 @@
   import { privateNotes } from '$lib/stores/privateNotes.svelte';
   import { goto } from '$app/navigation';
   import { page } from '$app/stores';
-  import Sidebar from '$lib/components/Sidebar.svelte';
   import InvitationsButton from '$lib/components/InvitationsButton.svelte';
   import CampaignNav from '$lib/components/CampaignNav.svelte';
   import DiceTray from '$lib/components/DiceTray.svelte';
@@ -26,7 +25,6 @@
 
   let { children }: Props = $props();
 
-  let sidebarOpen = $state(false);
   let authError = $state('');
   let lastCampaignId = $state('');
   let campaignId = $derived($page.params.id);
@@ -63,7 +61,6 @@
 
   function handleLogout() { signOut(auth).then(() => goto('/login')); }
   function handleInvitationResponded() { location.reload(); }
-  function toggleSidebar() { sidebarOpen = !sidebarOpen; }
 </script>
 
 <svelte:head><title>{documentTitle}</title></svelte:head>
@@ -79,15 +76,10 @@
       <p>{m.navigation.opening}</p>
     </div>
   {:else}
-    <!-- La consulta de fuentes conserva la navegación de la campaña. -->
-    {#if navigationCampaignId}
-      <Sidebar campaignId={navigationCampaignId} bind:isOpen={sidebarOpen} />
-    {/if}
-
     <header class="navbar-medieval sticky top-0 z-30 flex h-14 w-full items-center justify-between gap-2 px-2 text-[#ecdcb6] safe-left safe-right sm:h-16 sm:px-4 lg:px-6">
       <div class="flex min-w-0 flex-1 items-center gap-1">
         {#if navigationCampaignId}
-          <button type="button" class="btn-icon shrink-0" onclick={toggleSidebar} aria-label={m.navigation.openMenu} aria-expanded={sidebarOpen}><Icon name="menu" class="text-xl" /></button>
+          <a href="/dashboard" class="back"><Icon name="left" class="text-xl" /><span class="max-sm:sr-only">{m.navigation.myCampaigns}</span></a>
           <p class="truncate text-lg font-bold lg:hidden">{title || m.common.appName}</p>
         {:else}
           <a href={$userStore ? '/dashboard' : '/login'} class="brand" aria-label={m.common.appName}><Icon name="d20" class="text-2xl text-[#daa520]" /><span class={['truncate', !$userStore && 'max-sm:hidden']}>{m.common.appName}</span></a>
@@ -101,7 +93,8 @@
             {#snippet trigger()}<span class="block h-9 w-9 overflow-hidden rounded-full"><Avatar src={$userStore?.photoURL} name={$userStore?.displayName} /></span>{/snippet}
             <p class="px-3 pb-1 pt-1.5 leading-tight"><strong class="block">{$userStore.displayName}</strong><span class="break-all">{$userStore.email}</span></p>
             <a href="/dashboard"><Icon name="book" />{m.navigation.myCampaigns}</a>
-            <a href="/sources"><Icon name="sheet" />{m.navigation.sources}</a>
+            <!-- La consulta de fuentes conserva la navegación de la campaña. -->
+            <a href={navigationCampaignId ? `/sources?campaign=${encodeURIComponent(navigationCampaignId)}` : '/sources'}><Icon name="sheet" />{m.navigation.sources}</a>
             <LanguageSelect inMenu />
             <button type="button" onclick={handleLogout}><Icon name="exit" />{m.navigation.signOut}</button>
           </Menu>
@@ -125,7 +118,9 @@
 
 <style>
   .brand { display: flex; align-items: center; gap: 0.625rem; min-width: 0; min-height: 2.75rem; padding-inline: 0.5rem; border-radius: 0.5rem; font-family: Cinzel, serif; font-size: 1.125rem; font-weight: 600; }
-  .brand:focus-visible { outline: 2px solid currentColor; }
+  .back { display: flex; flex-shrink: 0; align-items: center; justify-content: center; gap: 0.375rem; min-width: 2.75rem; min-height: 2.75rem; padding-inline: 0.5rem; border-radius: 0.5rem; font-size: 1.125rem; font-weight: 500; white-space: nowrap; }
+  .back:hover { background: rgba(236, 220, 182, 0.12); }
+  :is(.brand, .back):focus-visible { outline: 2px solid currentColor; }
 
   /* Prevenir scroll horizontal. «clip» no crea un contenedor de scroll, así el encabezado fijo sigue funcionando. */
   :global(body) {
