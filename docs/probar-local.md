@@ -21,7 +21,8 @@ Qué conviene mirar:
 - **Combate**: el lobo y el lich se leen en el idioma elegido. Nihileth es de Kobold Press y avisa que su ficha está
   solo en inglés.
 - **Calendario**: la fecha también se ve en Inicio. Como DM, avanzá una semana: llegan un evento secreto y uno visible.
-  Como jugador, el secreto no aparece.
+  Como jugador, el secreto no aparece. Después de Noche Honda hay un festival de dos días, con un baile. Al elegir «Frío
+  extremo» u otro clima extremo, el DM ve la regla del SRD.
 - **Personajes**: conjuros, contadores de clase e inventario de Lyra y Bruna.
 - **Biblioteca**: buscá con y sin acentos, y también por el nombre en inglés.
 

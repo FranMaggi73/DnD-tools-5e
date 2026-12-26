@@ -520,20 +520,30 @@ también los subfiltros; el importador los regenera desde datos estructurados.
 ### Calendario del mundo
 
 Cada campaña puede llevar la fecha del mundo del juego. Lo crea y lo maneja el DM; los jugadores miran la fecha, la
-estación, el clima y los eventos visibles. Empieza con un calendario genérico de doce meses de 30 días y semana de siete,
-con nombres inventados para esta app: no copia el de ningún mundo publicado. Mientras no se les cambie el nombre, meses,
-días y estaciones se leen en el idioma de cada persona.
+estación, el clima y los eventos visibles. Empieza con un calendario genérico de doce meses de 30 días, dos festivales y
+semana de siete, con nombres inventados para esta app: no copia el de ningún mundo publicado. Mientras no se les cambie el
+nombre, meses, festivales, días y estaciones se leen en el idioma de cada persona.
 
 - El DM avanza un día, una semana (la de ese calendario) o los días que quiera, retrocede o elige una fecha. No hay fechas
   antes del año 1 ni años bisiestos.
+- Un festival es un tramo de uno o más días que va entre dos meses, al principio o al final del año, y no pertenece a
+  ninguno. Se agrega, ordena y borra en el editor. Por defecto no cuenta para la semana: el día siguiente la retoma donde
+  había quedado; se puede elegir que sí cuente. En la vista del mes es una franja arriba o abajo de la grilla. Si queda
+  entre dos estaciones, sigue en la que venía. «Avanzar una semana» llega al mismo día de la semana que viene, aunque haya un
+  festival en el medio.
 - El clima de cada fecha se sortea según el clima típico de su estación. Se puede sortear otro, elegirlo o escribirlo. Al
   volver a una fecha sale otra vez el sorteado, no el que se eligió a mano.
+- Con un clima extremo (calor, frío, lluvia o nevada intensa, viento fuerte, tormenta o ventisca) el DM ve un resumen de la
+  regla del SRD 5.2.1 para decidir si la usa. No se aplica nada solo, y los jugadores no lo ven. El SRD 5.1 no trae esas
+  reglas, y la pantalla lo aclara; ninguno tiene una para la tormenta ni la ventisca, así que se muestran las de lo que
+  traen. La nieve, la lluvia, la helada, el viento y el calor comunes no muestran nada. De dónde sale cada regla está en
+  `WEATHER_RULES`, en `lib/rules/calendar.ts`.
 - Un evento puede durar varios días y repetirse todos los años. Nace secreto. Al llegar su fecha, también si se avanzaron
   muchos días de golpe, el DM ve un aviso que queda hasta que lo marca como visto. Los jugadores no reciben avisos.
-- Al sacar un mes, sus eventos pasan al mes vecino. Al acortarlo, los que quedan afuera se ven en el último día y vuelven a
-  su lugar si el mes se alarga.
+- Al sacar un mes o un festival, sus eventos pasan a lo que tenía al lado. Al acortarlo, los que quedan afuera se ven en el
+  último día y vuelven a su lugar si se alarga.
 
-Son tres documentos por campaña, con su mismo id: `campaign_calendars` (meses, estaciones, fecha y clima),
+Son tres documentos por campaña, con su mismo id: `campaign_calendars` (meses, festivales, estaciones, fecha y clima),
 `calendar_events` (los eventos visibles) y `calendar_secrets` (los secretos y los avisos pendientes, que solo lee el
 DM). No hay un documento por día ni por evento, así que el costo no crece con el calendario. Contando las lecturas que
 hacen las reglas:
@@ -547,7 +557,7 @@ hacen las reglas:
 | Crear el calendario | 3 | 1 |
 | Crear, cambiar o borrar un evento | 5 | 1, o 2 si pasa de secreto a visible |
 | Cambiar el clima o cerrar los avisos | 1 | 1 |
-| Editar los meses o las estaciones | 3, o 7 si se sacó un mes | 1 a 3 |
+| Editar los meses, los festivales o las estaciones | 3, o 7 si se sacó un mes o un festival | 1 a 3 |
 
 A eso se suma una lectura por cada pestaña que tenga abierto el documento que cambió. Son estimaciones: la consola muestra
 el consumo real.

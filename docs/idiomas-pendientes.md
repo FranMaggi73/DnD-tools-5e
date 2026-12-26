@@ -93,9 +93,10 @@ Lo que los demás lotes toman de acá, en lugar de escribirlo de nuevo:
 - Los mensajes de `logActivity` que están en `lib/api/` de los otros lotes
 
 ### 13. `calendar`: calendario del mundo (hecho)
-- `routes/campaigns/[id]/calendar/+page.svelte`, `CalendarEditor`, `CalendarEventDialog`, `CalendarLine`, `CalendarMonth`, `DateFields`
+- `routes/campaigns/[id]/calendar/+page.svelte`, `CalendarEditor`, `CalendarEventDialog`, `CalendarLine`, `CalendarMonth`, `DateFields`,
+  `WeatherRules`
 - `lib/rules/calendar.ts`, `lib/api/calendar.ts`
-- Los nombres del calendario genérico no se guardan: `monthName`, `weekdayName` y `seasonName` los dan en el idioma de quien
+- Los nombres del calendario genérico no se guardan: `monthName` (también para los festivales), `weekdayName` y `seasonName` los dan en el idioma de quien
   mira. Si el DM cambia uno, se guarda el suyo y lo ven todos igual.
 
 Los demás archivos de `lib/` no tienen textos que se vean. Si dos lotes tocan `validation.ts` o `lib/api/combat.ts`, cada uno en su parte, git los une solo.
