@@ -24,6 +24,10 @@ export interface Token {
   darkvision: number;
   /** La luz que lleva encima. */
   light?: Glow;
+  /** Quien la juega puede moverla, salvo que esté trabada. */
+  userId?: string;
+  characterId?: string;
+  locked?: boolean;
 }
 export type Ambient = 'day' | 'dim' | 'dark';
 export interface Scene { width: number; height: number; grid: Grid; ambient: Ambient; walls: Wall[]; lights: Light[]; tokens: Token[] }
@@ -43,6 +47,7 @@ export function snap(cell: Point, size: Size): Point {
 
 /** `simple`: cada diagonal cuenta un casillero. `alternate`: una cuenta uno y la siguiente dos. `straight`: en línea recta. */
 export type Diagonals = 'simple' | 'alternate' | 'straight';
+export const DIAGONALS: Diagonals[] = ['simple', 'alternate', 'straight'];
 /** Pies entre dos puntos dados en casilleros. */
 export function distance(grid: Grid, from: Point, to: Point, diagonals: Diagonals = 'simple'): number {
   const dx = Math.abs(to.x - from.x), dy = Math.abs(to.y - from.y);
@@ -77,9 +82,12 @@ export function snapWall(scene: Scene, point: Point, reach: number, toGrid = tru
     }
     return best;
   };
-  const found = near(scene.walls.flatMap((wall) => [{ x: wall.x1, y: wall.y1 }, { x: wall.x2, y: wall.y2 }])) ?? near(scene.walls.map((wall) => nearestOn(wall, point)));
-  if (found) return { ...found };
-  if (!toGrid) return point;
   const cell = toCell(scene.grid, point);
-  return near([toMap(scene.grid, { x: Math.round(cell.x), y: Math.round(cell.y) })]) ?? point;
+  const corner = toGrid ? near([toMap(scene.grid, { x: Math.round(cell.x), y: Math.round(cell.y) })]) : null;
+  const end = near(scene.walls.flatMap((wall) => [{ x: wall.x1, y: wall.y1 }, { x: wall.x2, y: wall.y2 }]));
+  if (end) return { ...end };
+  const found = near(scene.walls.map((wall) => nearestOn(wall, point)));
+  // Una puerta a mitad de una pared queda justo de un casillero.
+  if (found && corner && scene.walls.some((wall) => { const at = nearestOn(wall, corner); return Math.hypot(at.x - corner.x, at.y - corner.y) < 1; })) return corner;
+  return found ? { ...found } : corner ?? point;
 }

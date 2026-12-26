@@ -51,6 +51,11 @@ export default {
   fileNames: { character: 'character', campaign: 'campaign' },
   theFund: 'The party fund',
   entryFailed: 'It could not be loaded.',
+  maps: (count: number) => plural(count, { one: `${formatNumber(count)} map`, other: `${formatNumber(count)} maps` }),
+  mapsAdded: (count: number) => plural(count, { one: `${formatNumber(count)} map was added. Players do not see it until you show it.`, other: `${formatNumber(count)} maps were added. Players do not see them until you show them.` }),
+  mapsSame: 'The maps were already there.',
+  mapsLeft: (count: number) => plural(count, { one: `${formatNumber(count)} map did not fit: the campaign is full.`, other: `${formatNumber(count)} maps did not fit: the campaign is full.` }),
+  theMaps: 'The maps',
   read: {
     weaponDamage: 'the weapon’s damage isn’t valid',
     damaged: 'it’s damaged',

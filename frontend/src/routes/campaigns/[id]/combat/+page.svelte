@@ -473,6 +473,9 @@
   });
 </script>
 
+<!-- Provisorio: hasta que el mapa y el combate sean una sola pantalla. No se descarga antes de tocarlo. -->
+{#snippet mapLink()}<a class="btn-quiet" href="/campaigns/{campaignId}/mesa" data-sveltekit-preload-data="tap"><Icon name="map" />{m.mesa.link}</a>{/snippet}
+
 <div class="ui-text min-h-screen flex flex-col">
   {#if error}
     <div class="fixed inset-x-3 top-16 lg:top-24 z-40 mx-auto max-w-xl" role="alert">
@@ -501,6 +504,7 @@
             <div class="flex flex-wrap justify-center gap-3">
               {#if isDM}<button onclick={() => (showCreateEncounterModal = true)} class="btn-ink">{m.combat.start}</button>{/if}
               {#if myCharacter}<button class="btn-quiet" onclick={() => (showOwnSheet = true)}><Icon name="sheet" />{m.combat.mySheet}</button>{/if}
+              {@render mapLink()}
             </div>
           </div>
         </div>
@@ -514,6 +518,7 @@
               {#if isDM}<EncounterDifficulty {creatures} levels={partyLevels} />{/if}
             </div>
             <div class="flex flex-wrap gap-2">
+              {@render mapLink()}
               {#if myCharacter}<button class="btn-quiet" onclick={() => (showOwnSheet = true)}><Icon name="sheet" />{m.combat.mySheet}</button>{/if}
               {#if isDM}
                 <button class="btn-quiet" onclick={() => (showAddCombatantModal = true)}><Icon name="plus" />{m.combat.add}</button>

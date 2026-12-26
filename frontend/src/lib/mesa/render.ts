@@ -7,8 +7,12 @@ export interface Frame {
   scene: Scene;
   camera: Camera;
   image: CanvasImageSource | null;
-  /** Las fichas con las que se mira, o null para quien dirige, que ve todo. */
+  /** La vista de quien dirige: con las paredes, las luces y lo oculto. */
+  master: boolean;
+  /** Las fichas con las que se mira, o null si se ve todo. */
   eyes: Token[] | null;
+  /** Las propias. */
+  own: string[];
   /** Las que se dibujan. */
   tokens: Token[];
   explored: Explored | null;
@@ -20,6 +24,8 @@ export interface Frame {
   ruler?: { from: Point; to: Point; text: string } | null;
   /** Dónde va a quedar la ficha que se arrastra. */
   landing?: Token | null;
+  /** El cuadrado que se marca para ajustar la grilla. */
+  box?: { from: Point; to: Point } | null;
 }
 
 // Grises con los que se multiplica el mapa. Lo tenue es la mitad justa: sumarle otra mitad da brillante,
@@ -65,7 +71,7 @@ export class MapRenderer {
 
   /** `view` es el tamaño en pantalla y `ratio`, los puntos reales por cada uno. */
   draw(frame: Frame, view: Box, ratio: number) {
-    const { scene, camera, eyes } = frame;
+    const { scene, camera } = frame;
     const ctx = this.#ctx;
     const width = Math.max(1, Math.round(view.width * ratio)), height = Math.max(1, Math.round(view.height * ratio));
     if (this.canvas.width !== width || this.canvas.height !== height) { this.canvas.width = width; this.canvas.height = height; }
@@ -91,20 +97,26 @@ export class MapRenderer {
 
     place(ctx, ratio);
     this.#walls(frame);
-    if (!eyes) this.#lamps(frame);
+    if (frame.master) this.#lamps(frame);
     if (frame.landing) this.#landing(scene.grid, frame.landing, camera.zoom);
     for (const token of frame.tokens) this.#token(scene.grid, token, frame, ratio);
     if (frame.ruler) this.#ruler(frame.ruler, camera.zoom);
+    if (frame.box) {
+      const { from, to } = frame.box;
+      ctx.strokeStyle = '#ffe08a'; ctx.fillStyle = 'rgba(255,224,138,.2)'; ctx.lineWidth = 2 / camera.zoom;
+      ctx.fillRect(from.x, from.y, to.x - from.x, to.y - from.y);
+      ctx.strokeRect(from.x, from.y, to.x - from.x, to.y - from.y);
+    }
   }
 
   #shade(frame: Frame, view: Box, place: (ctx: CanvasRenderingContext2D, scale: number) => void): HTMLCanvasElement {
-    const { scene, camera, eyes, explored } = frame;
+    const { scene, camera, eyes, explored, master } = frame;
     const width = Math.ceil(view.width / 2), height = Math.ceil(view.height / 2);
     for (const { canvas } of [this.#light, this.#one, this.#mask]) if (canvas.width !== width || canvas.height !== height) {
       canvas.width = width; canvas.height = height;
       this.#lightKey = '';
     }
-    const lights = sources(scene, !eyes);
+    const lights = sources(scene, master);
     const flood = (ctx: CanvasRenderingContext2D, color: string) => { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = color; ctx.fillRect(0, 0, width, height); };
 
     const key = JSON.stringify([this.sight.version, camera, scene.ambient, lights]);
@@ -198,7 +210,7 @@ export class MapRenderer {
     ctx.stroke();
   }
 
-  #walls({ scene, eyes, selected, draft, camera }: Frame) {
+  #walls({ scene, master, selected, draft, camera }: Frame) {
     const ctx = this.#ctx, thin = 1 / camera.zoom;
     ctx.lineCap = 'round';
     const line = ({ x1, y1, x2, y2 }: Pick<Wall, 'x1' | 'y1' | 'x2' | 'y2'>, color: string, width: number, dash: number[] = []) => {
@@ -215,7 +227,7 @@ export class MapRenderer {
       line(wall, 'rgba(10,8,20,.85)', 8);
       line(wall, color, wall.open ? 2.5 : 5, wall.open ? [5, 7] : []);
     };
-    if (!eyes) for (const wall of scene.walls) show(wall, wall.id === selected);
+    if (master) for (const wall of scene.walls) show(wall, wall.id === selected);
     else for (const wall of scene.walls) {
       // El jugador ve las puertas que ya conoce. La secreta cerrada es una pared más: no se marca.
       if (wall.kind === 'wall' || (wall.kind === 'secret' && !wall.open) || !this.knows?.(wall)) continue;
@@ -254,9 +266,9 @@ export class MapRenderer {
     ctx.strokeRect(at.x - side / 2, at.y - side / 2, side, side);
   }
 
-  #token(grid: Grid, token: Token, { eyes, selected, camera }: Frame, ratio: number) {
+  #token(grid: Grid, token: Token, { own: mine, selected, camera }: Frame, ratio: number) {
     const ctx = this.#ctx, at = toMap(grid, token), r = (SIZES[token.size] * grid.size) / 2 * 0.88;
-    const own = eyes?.some(({ id }) => id === token.id);
+    const own = mine.includes(token.id);
     ctx.globalAlpha = token.hidden ? 0.5 : 1;
     ctx.beginPath();
     ctx.arc(at.x, at.y, r, 0, Math.PI * 2);

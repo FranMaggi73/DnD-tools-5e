@@ -34,8 +34,6 @@ export class Explored {
     return col >= 0 && row >= 0 && col < this.cols && row < this.rows && this.cells[row * this.cols + col] === 1;
   }
   clear() { this.cells.fill(0); this.version++; }
-  copy() { return this.cells.slice(); }
-  restore(cells: Uint8Array) { this.cells = cells.slice(); this.version++; }
   /** Suma lo que ven estas fichas ahora. Devuelve si había algo nuevo. */
   add(scene: Scene, sight: Sight, eyes: Token[]): boolean {
     sight.update(scene.walls);

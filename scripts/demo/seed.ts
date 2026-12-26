@@ -9,6 +9,8 @@ import { fundId } from '$lib/api/holders';
 import { normalizeBuild } from '$lib/rules/characterBuilder';
 import { suggestedPools, toPool } from '$lib/rules/classResources';
 import { createEmptyCharacterForm } from '$lib/types';
+import { mapsApi, NO_TABLE } from '$lib/api/maps';
+import { exampleScene } from '../../frontend/demo/mapa/example';
 
 /** Datos de ejemplo, cargados con las mismas funciones y las mismas reglas que usa la aplicación. */
 async function as<T>(id: string, name: string, work: () => Promise<T>): Promise<T> {
@@ -23,6 +25,19 @@ async function item(holder: string, key: string, quantity = 1) {
 }
 async function spells(...keys: string[]) {
   return Promise.all(keys.map(async (key) => { const { name, level } = await catalogApi.getSpell(key); return { key, name, level, prepared: true }; }));
+}
+
+/** El mapa de la página de prueba, con sus paredes y sus luces. La imagen es la que dibuja `drawExample`. */
+async function maps(campaignId: string, heroes: { lyra: string; bruna: string }) {
+  // Fuera del navegador, `fetch` no abre archivos: start.mjs deja acá la imagen.
+  const data = (globalThis as any).exampleMap as Uint8Array;
+  const { width, height, grid, ambient, walls, lights, tokens } = exampleScene();
+  const picture = { data, type: 'image/webp' as const, width, height };
+  const id = await mapsApi.createMap(campaignId, [], { name: 'Ruinas de Valdehondo', picture, grid, ambient, walls, lights, notes: 'La sombra de la cripta ataca cuando alguien toca el sarcófago. La cámara secreta se abre desde el taller.',
+    tokens: tokens.map(({ id: who, ...token }) => ({ ...token, ...(who === 'lyra' || who === 'bruna' ? { userId: who === 'lyra' ? heroes.lyra.split('_')[0] : heroes.bruna.split('_')[0], characterId: heroes[who] } : {}),
+      ...(who === 'lobo' ? { creature: 'srd-2024_wolf' } : who === 'ogro' ? { creature: 'srd-2024_ogre' } : {}) })) });
+  await mapsApi.createMap(campaignId, [{ id, order: 0 }], { name: 'Ruinas, vistas de día', picture, grid, fog: false });
+  await mapsApi.setTable(campaignId, { ...NO_TABLE, mapId: id });
 }
 
 export async function seed() {
@@ -81,4 +96,6 @@ export async function seed() {
     await api.addCondition(wolf.id, 'Prone', 'Bruna', 1, 'start');
     await api.nextTurn(encounter.id);
   });
+
+  await as('dm', 'Marina', () => maps(campaign.id, { lyra, bruna }));
 }

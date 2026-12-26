@@ -1,5 +1,5 @@
 <script lang="ts" module>
-  export type MapTool = 'select' | 'wall' | 'door' | 'secret' | 'light' | 'erase' | 'ruler';
+  export type MapTool = 'select' | 'wall' | 'door' | 'secret' | 'light' | 'erase' | 'ruler' | 'grid';
   /** Los textos los pone la pantalla: el motor no sabe de idiomas. */
   export interface MapLabels { map: string; feet: (feet: number) => string }
 </script>
@@ -7,7 +7,8 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import { distance, nearestOn, SIZES, snap, snapWall, toCell, toMap, type Diagonals, type Light, type Point, type Scene, type Token, type Wall } from './scene';
-  import { crosses, Sight, slide, visibleTokens } from './vision';
+  import { blocked, bulk, Sight, slide, visibleTokens, type Known } from './vision';
+  import { cutWalls, makeWall, openScene } from './stored';
   import { fit, fromScreen, keep, pinch, toScreen, zoomAt, type Camera } from './camera';
   import { MapRenderer, type Frame } from './render';
   import type { Explored } from './explored';
@@ -18,6 +19,12 @@
     /** Las fichas de quien juega. Sin esto, es la vista de quien dirige. */
     own?: string[] | null;
     explored?: Explored | null;
+    /** Si quien juega ve solo lo que ven sus fichas. */
+    fog?: boolean;
+    /** Qué fichas se pueden mover. */
+    movable?: (token: Token) => boolean;
+    /** Cuántos casilleros abarca el cuadrado con el que se ajusta la grilla. */
+    gridCells?: number;
     tool?: MapTool;
     selected?: string;
     snapping?: boolean;
@@ -32,16 +39,19 @@
     /** Milisegundos de cálculo y dibujo de cada cuadro. */
     onFrame?: (ms: number) => void;
   }
-  let { scene, image = null, own = null, explored = null, tool = 'select', selected = $bindable(''), snapping = true, diagonals = 'simple', showGrid = true,
+  let { scene: given, image = null, own = null, explored = null, fog = true, movable = () => true, gridCells = 1, tool = 'select', selected = $bindable(''), snapping = true, diagonals = 'simple', showGrid = true,
     newLight = { bright: 20, dim: 20, color: '#ffd9a0' }, labels, onChange, onExplore, onFrame }: Props = $props();
 
+  let scene = $derived(own && !fog ? openScene(given) : given);
   const sight = new Sight();
   let canvas = $state<HTMLCanvasElement>();
   let renderer: MapRenderer | null = null;
   let view = $state({ width: 0, height: 0 });
   let camera = $state.raw<Camera>({ x: 0, y: 0, zoom: 1 });
-  /** El mapa con lo que se está arrastrando ya corrido. */
-  let live = $state.raw<Scene | null>(null);
+  /** Lo que se está arrastrando, ya corrido. El resto del mapa sigue recibiendo los cambios de los demás. */
+  let moving = $state.raw<Token | null>(null);
+  let shifting = $state.raw<Light | null>(null);
+  let box = $state.raw<{ from: Point; to: Point } | null>(null);
   let draft = $state.raw<Omit<Wall, 'id'> | null>(null);
   let ruler = $state.raw<{ from: Point; to: Point; text: string } | null>(null);
   let landing = $state.raw<Token | null>(null);
@@ -51,16 +61,18 @@
 
   type Gesture =
     | { kind: 'pan'; at: Point; moved: boolean }
-    | { kind: 'token'; id: string; grab: Point; start: Token; before: Uint8Array | null; moved: boolean }
+    | { kind: 'token'; id: string; grab: Point; start: Token; /** Hasta dónde llega de verdad, contando lo que no vio. */ real: Point; moved: boolean }
     | { kind: 'light'; id: string; grab: Point; moved: boolean }
-    | { kind: 'draw' | 'ruler'; from: Point }
+    | { kind: 'draw' | 'ruler' | 'grid'; from: Point }
     | { kind: 'tap'; at: Point };
   let gesture: Gesture | null = null;
   let space = false;
   const fingers = new Map<number, Point>();
 
-  let shown = $derived(live ?? scene);
-  let eyes = $derived(own ? shown.tokens.filter(({ id }) => own.includes(id)) : null);
+  const swap = <T extends { id: string }>(list: T[], item: T | null) => (item ? list.map((entry) => (entry.id === item.id ? item : entry)) : list);
+  // Quien juega ve lo nuevo recién al soltar: mientras arrastra, se mira desde donde la ficha está de verdad.
+  let shown = $derived(own || (!moving && !shifting) ? scene : { ...scene, tokens: swap(scene.tokens, moving), lights: swap(scene.lights, shifting) });
+  let eyes = $derived(own && fog ? scene.tokens.filter(({ id }) => own.includes(id)) : null);
   /** Lo que se tardó en calcular desde el último dibujo. */
   let work = 0;
   function timed<T>(task: () => T): T {
@@ -69,22 +81,23 @@
   }
   let tokens = $derived.by(() => timed(() => {
     sight.update(shown.walls);
-    return eyes ? visibleTokens(shown, sight, eyes) : shown.tokens;
+    if (!own) return shown.tokens;
+    return eyes ? visibleTokens(scene, sight, eyes) : scene.tokens.filter(({ hidden }) => !hidden);
   }));
+  let drawn = $derived(own ? swap(tokens, moving) : tokens);
+  const known: Known = (x, y) => !explored || explored.has(x, y);
 
   // Lo explorado se anota hasta diez veces por segundo: mientras se ve, da igual, y en un celular se nota.
-  let noted = 0, unsaved = false, waiting: ReturnType<typeof setTimeout> | undefined;
+  let noted = 0, waiting: ReturnType<typeof setTimeout> | undefined;
   function explore() {
     clearTimeout(waiting);
     waiting = undefined;
     noted = performance.now();
-    if (explored && eyes && timed(() => explored.add(shown, sight, eyes))) unsaved = true;
-    // Lo visto al pasar se avisa recién al soltar: si se cancela, no pasó.
-    if (unsaved && !live) { unsaved = false; onExplore?.(); }
+    if (explored && eyes && timed(() => explored.add(scene, sight, eyes))) onExplore?.();
     again++;
   }
   $effect.pre(() => {
-    void shown;
+    void scene;
     if (!explored || !eyes) return;
     untrack(() => { if (performance.now() - noted > 100) explore(); else waiting ??= setTimeout(explore, 100); });
   });
@@ -100,14 +113,15 @@
     if (!renderer) {
       renderer = new MapRenderer(canvas, sight);
       renderer.knows = (wall) => {
-        const { scene: { grid }, explored } = picture!;
+        const { scene: { grid }, explored, eyes } = picture!;
+        if (!eyes) return true;
         // Un poco a cada lado: justo sobre la puerta no hay nada que ver.
         const x = (wall.x1 + wall.x2) / 2, y = (wall.y1 + wall.y2) / 2, share = (grid.size * 0.2) / (Math.hypot(wall.x2 - wall.x1, wall.y2 - wall.y1) || 1);
         const dx = (wall.y1 - wall.y2) * share, dy = (wall.x2 - wall.x1) * share;
         return !!explored && (explored.has(x + dx, y + dy) || explored.has(x - dx, y - dy));
       };
     }
-    picture = { scene: shown, camera, image, eyes, tokens, explored, selected, showGrid, draft, ruler, landing };
+    picture = { scene: shown, camera, image, master: !own, eyes, own: own ?? [], tokens: drawn, explored, selected, showGrid, draft, ruler, landing, box };
     void view.height;
     // Si ya hay un dibujo pedido, ese mismo toma lo último: volver a pedirlo en cada cambio lo postergaría sin fin.
     frame ||= requestAnimationFrame(paint);
@@ -141,13 +155,15 @@
     const middle = (axis: 'x' | 'y', size: number) => (Math.min(...mine.map((at) => at[axis])) + Math.max(...mine.map((at) => at[axis]))) / 2 - size / zoom / 2;
     camera = keep({ zoom, x: middle('x', view.width), y: middle('y', view.height) }, scene, view);
   }
+  /** El punto del mapa que está en el medio de la pantalla. */
+  export const middle = () => fromScreen(camera, { x: view.width / 2, y: view.height / 2 });
   /** Dónde queda en la pantalla un punto del mapa. */
   export const locate = (point: Point) => toScreen(camera, point);
   export function focusMap() { canvas?.focus(); }
 
   const near = (pixels: number) => pixels / camera.zoom;
   const newId = () => Math.random().toString(36).slice(2, 10);
-  const mine = (token: Token) => !own || own.includes(token.id);
+  const mine = (token: Token) => (!own || own.includes(token.id)) && movable(token);
   const local = (event: PointerEvent | WheelEvent): Point => { const box = canvas!.getBoundingClientRect(); return { x: event.clientX - box.left, y: event.clientY - box.top }; };
 
   /** Lo que hay debajo del dedo, de lo más chico a lo más grande. */
@@ -168,15 +184,13 @@
     return best;
   }
   const measure = (from: Point, to: Point) => labels.feet(distance(scene.grid, toCell(scene.grid, from), toCell(scene.grid, to), diagonals));
-  const change = (patch: Partial<Scene>) => onChange({ ...scene, ...patch });
+  const change = (patch: Partial<Scene>) => onChange({ ...given, ...patch });
   export function toggleDoor(id: string) { change({ walls: scene.walls.map((wall) => (wall.id === id ? { ...wall, open: !wall.open } : wall)) }); }
 
-  function cancel() {
-    clearTimeout(waiting);
-    waiting = undefined;
-    if (gesture?.kind === 'token' && gesture.before) { explored?.restore(gesture.before); unsaved = false; }
+  const cancel = settle;
+  function settle() {
     gesture = null;
-    live = null; draft = null; ruler = null; landing = null;
+    moving = null; shifting = null; draft = null; ruler = null; landing = null; box = null;
   }
 
   function onpointerdown(event: PointerEvent) {
@@ -194,7 +208,7 @@
       if (token) {
         selected = token.id;
         const center = toMap(scene.grid, token);
-        if (mine(token)) gesture = { kind: 'token', id: token.id, grab: { x: center.x - at.x, y: center.y - at.y }, start: token, before: explored?.copy() ?? null, moved: false };
+        if (mine(token)) gesture = { kind: 'token', id: token.id, grab: { x: center.x - at.x, y: center.y - at.y }, start: token, real: center, moved: false };
         return;
       }
       const light = own ? undefined : lightAt(at);
@@ -203,6 +217,7 @@
       return;
     }
     if (own) return;
+    if (tool === 'grid') { gesture = { kind: 'grid', from: at }; return; }
     if (tool === 'light' || tool === 'erase') { gesture = { kind: 'tap', at: screen }; return; }
     const from = snapWall(scene, at, near(18), snapping);
     gesture = { kind: 'draw', from };
@@ -228,33 +243,41 @@
     } else if (gesture.kind === 'token') {
       const { id, grab, start } = gesture;
       const goal = { x: Math.min(scene.width, Math.max(0, at.x + grab.x)), y: Math.min(scene.height, Math.max(0, at.y + grab.y)) };
-      const now = toMap(scene.grid, shown.tokens.find((token) => token.id === id) ?? start);
+      const now = toMap(scene.grid, moving ?? start);
       if (!gesture.moved && Math.hypot(goal.x - now.x, goal.y - now.y) < near(4)) return;
       gesture.moved = true;
       // Quien dirige pone las fichas donde quiere; las de los jugadores no atraviesan paredes.
-      const token = { ...start, ...toCell(scene.grid, own ? slide(sight.walls, now, goal) : goal) };
-      live = { ...scene, tokens: scene.tokens.map((entry) => (entry.id === id ? token : entry)) };
-      landing = rest(token, start);
+      const half = bulk(start.size) * scene.grid.size;
+      const token = { ...start, ...toCell(scene.grid, own ? slide(sight.walls, now, goal, half, known, pull()) : goal) };
+      if (own) gesture.real = slide(sight.walls, gesture.real, goal, half);
+      moving = token;
+      landing = rest(token, start, known);
       ruler = { from: toMap(scene.grid, start), to: toMap(scene.grid, landing), text: measure(toMap(scene.grid, start), toMap(scene.grid, landing)) };
     } else if (gesture.kind === 'light') {
       const { id, grab } = gesture;
       gesture.moved = true;
-      live = { ...scene, lights: scene.lights.map((light) => (light.id === id ? { ...light, x: at.x + grab.x, y: at.y + grab.y } : light)) };
+      const light = scene.lights.find((entry) => entry.id === id);
+      if (light) shifting = { ...light, x: at.x + grab.x, y: at.y + grab.y };
     } else if (gesture.kind === 'draw') {
       const to = snapWall(scene, at, near(18), snapping);
       draft = { ...draft!, x2: to.x, y2: to.y };
+    } else if (gesture.kind === 'grid') {
+      const side = Math.max(Math.abs(at.x - gesture.from.x), Math.abs(at.y - gesture.from.y));
+      box = { from: gesture.from, to: { x: gesture.from.x + (at.x < gesture.from.x ? -side : side), y: gesture.from.y + (at.y < gesture.from.y ? -side : side) } };
     } else if (gesture.kind === 'ruler') ruler = { from: gesture.from, to: at, text: measure(gesture.from, at) };
   }
 
+  /** A qué distancia de una pared hay que haber visto para saber que está. */
+  const pull = () => Math.max(scene.grid.size * 0.2, (explored?.unit ?? 0) * 1.5);
   /** Dónde queda al soltarla: el casillero más cercano que no esté del otro lado de una pared. */
-  function rest(token: Token, start: Token): Token {
+  function rest(token: Token, start: Token, known?: Known): Token {
     if (!snapping) return token;
     const best = snap(token, token.size);
     if (!own) return { ...token, ...best };
     const from = toMap(scene.grid, token), step = Math.min(1, SIZES[token.size]);
     const options = [-1, 0, 1].flatMap((dx) => [-1, 0, 1].map((dy) => ({ x: best.x + dx * step, y: best.y + dy * step })))
       .sort((a, b) => Math.hypot(a.x - token.x, a.y - token.y) - Math.hypot(b.x - token.x, b.y - token.y));
-    const free = options.find((cell) => { const at = toMap(scene.grid, cell); return !crosses(sight.walls, from.x, from.y, at.x, at.y); });
+    const free = options.find((cell) => !blocked(sight.walls, from, toMap(scene.grid, cell), bulk(token.size) * scene.grid.size, known, pull()));
     return { ...token, ...(free ?? { x: start.x, y: start.y }) };
   }
 
@@ -268,10 +291,19 @@
       const door = own ? null : wallAt(at, true);
       if (door) { selected = door.id; toggleDoor(door.id); } else selected = '';
     } else if (done.kind === 'token' && done.moved && landing) {
-      const { x, y } = landing;
-      change({ tokens: scene.tokens.map((token) => (token.id === done.id ? { ...token, x, y } : token)) });
-    } else if (done.kind === 'light' && done.moved && live) change({ lights: live.lights });
-    else if (done.kind === 'draw' && draft && Math.hypot(draft.x2 - draft.x1, draft.y2 - draft.y1) > near(6)) change({ walls: [...scene.walls, { id: newId(), ...draft }] });
+      const { x, y } = own ? rest({ ...done.start, ...toCell(scene.grid, done.real) }, done.start) : landing;
+      change({ tokens: given.tokens.map((token) => (token.id === done.id ? { ...token, x, y } : token)) });
+    } else if (done.kind === 'light' && done.moved && shifting) change({ lights: swap(scene.lights, shifting) });
+    else if (done.kind === 'grid' && box) {
+      const size = Math.round((Math.abs(box.to.x - box.from.x) / gridCells) * 100) / 100;
+      const start = (value: number) => Math.round((((value % size) + size) % size) * 100) / 100;
+      if (size >= 4 && size * gridCells > near(24)) change({ grid: { ...scene.grid, size, x: start(box.from.x), y: start(box.from.y) } });
+    }
+    else if (done.kind === 'draw' && draft && Math.hypot(draft.x2 - draft.x1, draft.y2 - draft.y1) > near(6)) {
+      const wall = makeWall(draft, draft.kind);
+      change({ walls: [...(wall.kind === 'wall' ? scene.walls : cutWalls(scene.walls, wall)).filter(({ id }) => id !== wall.id), wall] });
+      if (wall.kind !== 'wall') selected = wall.id;
+    }
     else if (done.kind === 'tap') {
       if (tool === 'light') {
         const light = { id: newId(), ...at, ...newLight };
@@ -283,8 +315,7 @@
         else if (wall) change({ walls: scene.walls.filter((entry) => entry !== wall) });
       }
     }
-    gesture = null;
-    live = null; draft = null; ruler = null; landing = null;
+    settle();
   }
 
   function onkeydown(event: KeyboardEvent) {
@@ -298,7 +329,7 @@
         const next = { x: token.x + dx * step, y: token.y + dy * step };
         const from = toMap(scene.grid, token), to = toMap(scene.grid, next);
         const inside = to.x >= 0 && to.y >= 0 && to.x <= scene.width && to.y <= scene.height;
-        if (inside && !(own && crosses(sight.walls, from.x, from.y, to.x, to.y))) change({ tokens: scene.tokens.map((entry) => (entry === token ? { ...entry, ...next } : entry)) });
+        if (inside && !(own && blocked(sight.walls, from, to, bulk(token.size) * scene.grid.size))) change({ tokens: given.tokens.map((entry) => (entry.id === token.id ? { ...entry, ...next } : entry)) });
       } else camera = keep({ ...camera, x: camera.x + dx * near(60), y: camera.y + dy * near(60) }, scene, view);
     } else if (event.key === '+' || event.key === '=') zoom(1.25);
     else if (event.key === '-') zoom(0.8);

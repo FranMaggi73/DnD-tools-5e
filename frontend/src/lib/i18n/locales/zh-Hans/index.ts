@@ -19,5 +19,6 @@ import notes from './notes';
 import activity from './activity';
 import backup from './backup';
 import features from './features';
+import mesa from './mesa';
 
-export default { common, navigation, login, dashboard, sources, invitations, errors, catalog, rules, campaign, characters, builder, inventory, library, combat, encounter, rolls, notes, activity, backup, features };
+export default { common, navigation, login, dashboard, sources, invitations, errors, catalog, rules, campaign, characters, builder, inventory, library, combat, encounter, rolls, notes, activity, backup, features, mesa };

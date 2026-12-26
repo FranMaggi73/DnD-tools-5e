@@ -319,5 +319,41 @@
       ]
     }
   ],
-  "fieldOverrides": []
+  "fieldOverrides": [
+    {
+      "collectionGroup": "maps",
+      "fieldPath": "wallsJson",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "maps",
+      "fieldPath": "lightsJson",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "map_secrets",
+      "fieldPath": "wallsJson",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "map_secrets",
+      "fieldPath": "notes",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "map_secrets",
+      "fieldPath": "creaturesJson",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "map_images",
+      "fieldPath": "data",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "map_explored",
+      "fieldPath": "data",
+      "indexes": []
+    }
+  ]
 }

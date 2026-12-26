@@ -76,6 +76,8 @@ export const sparkApi = {
   getCampaign: (id: string) => read<Campaign>('events', id),
 
   async deleteCampaign(id: string) {
+    // Los mapas ocupan lugar aunque nadie los vea: se buscan mientras la campaña existe y se borran después.
+    const freeMaps = await import('./maps').then(({ mapsApi }) => mapsApi.collect(id)).catch(() => null);
     await runTransaction(db, async tx => {
       const campaign = fromDoc<any>(await tx.get(doc(db, 'events', id)));
       if (campaign.dmId !== currentUser().uid) throw new Error(m.campaign.onlyDmDeletes);
@@ -83,6 +85,7 @@ export const sparkApi = {
       tx.update(doc(db, 'events', id), { deleted: true, deletedAt: now() });
       tx.delete(doc(db, 'users', campaign.dmId, 'campaign_slots', campaign.slot));
     });
+    await freeMaps?.().catch(() => {});
     return message('Campaña eliminada');
   },
 

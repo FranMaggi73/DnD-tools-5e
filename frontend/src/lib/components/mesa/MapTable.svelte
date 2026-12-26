@@ -1,0 +1,142 @@
+<script lang="ts">
+  import { untrack } from 'svelte';
+  import { m } from '$lib/i18n';
+  import { errorText } from '$lib/i18n/errors';
+  import Icon, { type IconName } from '$lib/components/Icon.svelte';
+  import MapView, { type MapTool } from '$lib/mesa/MapView.svelte';
+  import type { Token } from '$lib/mesa/scene';
+  import { LiveMap } from './live.svelte';
+  import MapsDialog from './MapsDialog.svelte';
+  import MapSettings from './MapSettings.svelte';
+  import AddTokens from './AddTokens.svelte';
+  import TokenPanel from './TokenPanel.svelte';
+  interface Props { campaignId: string; uid: string; isMaster: boolean }
+
+  let { campaignId, uid, isMaster }: Props = $props();
+  const live = untrack(() => new LiveMap(campaignId, uid, isMaster));
+
+  let view = $state<MapView>();
+  let tool = $state<MapTool>('select');
+  let selected = $state('');
+  let gridCells = $state(1);
+  let showGrid = $state(true);
+  let mapsOpen = $state(false);
+  let adding = $state(false);
+
+  let scene = $derived(live.scene);
+  let shown = $derived(!!live.map && live.table.mapId === live.map.id);
+  let own = $derived(isMaster ? null : live.tokens.filter(({ userId }) => userId === uid).map(({ id }) => id));
+  let token = $derived(scene?.tokens.find(({ id }) => id === selected));
+  const movable = (entry: Token) => isMaster || (!live.table.locked && !entry.locked);
+  $effect(() => { void live.mapId; selected = ''; tool = 'select'; });
+
+  const labels = $derived({ map: m.mesa.mapLabel, feet: m.mesa.feet });
+  const TOOLS = $derived<{ id: MapTool; label: string; icon: IconName; help: string }[]>([
+    { id: 'select', label: m.mesa.tools.select, icon: 'focus', help: isMaster ? m.mesa.tools.selectHelp : m.mesa.tools.selectHelpPlayer },
+    { id: 'ruler', label: m.mesa.tools.ruler, icon: 'tool', help: m.mesa.tools.rulerHelp }
+  ]);
+  let help = $derived(tool === 'grid' ? m.mesa.grid.markHelp(gridCells) : TOOLS.find(({ id }) => id === tool)?.help ?? '');
+  function onkeydown(event: KeyboardEvent) {
+    if (!isMaster || !(event.ctrlKey || event.metaKey) || event.shiftKey || event.key.toLowerCase() !== 'z') return;
+    if ((event.target as Element).closest('input, textarea, select, [role="dialog"]')) return;
+    event.preventDefault();
+    live.undo();
+  }
+</script>
+
+<svelte:window {onkeydown} />
+
+{#if live.failure}
+  <div class="notice mb-2" role="alert">
+    <span>{live.failure.saving ? m.mesa.saveFailed : m.mesa.loadFailed} {errorText(live.failure.cause)}</span>
+    <span class="flex shrink-0 gap-1">
+      {#if !live.failure.saving}<button type="button" class="btn-quiet" onclick={() => live.retry()}>{m.common.retry}</button>{/if}
+      <button type="button" class="btn-icon" aria-label={m.common.close} onclick={() => (live.failure = null)}><Icon name="close" /></button>
+    </span>
+  </div>
+{/if}
+{#if live.offline && !live.loading}
+  <p class="offline" role="status"><Icon name="warning" />{live.pending ? m.mesa.offlinePending : m.mesa.offline}</p>
+{/if}
+
+{#if live.loading}
+  <p class="flex items-center justify-center gap-2 py-16 text-[#ecdcb6]" role="status"><span class="loading loading-spinner"></span>{m.mesa.opening}</p>
+{:else if !live.map || !scene}
+  <div class="parchment-sheet mx-auto mt-6 max-w-xl p-6 text-center">
+    <Icon name="map" class="mx-auto mb-3 text-5xl" />
+    <h1 class="mb-2 text-2xl">{isMaster ? m.mesa.noMaps : m.mesa.nothingShown}</h1>
+    <p>{isMaster ? m.mesa.noMapsHint : m.mesa.nothingShownHint}</p>
+    {#if isMaster}<button type="button" class="btn-ink mt-4" onclick={() => (mapsOpen = true)}><Icon name="plus" />{m.mesa.maps.add}</button>{/if}
+  </div>
+{:else}
+  <div class={['table', { master: isMaster }]}>
+    <div class="stage">
+      <div class="bar">
+        {#if isMaster}
+          <button type="button" class="name" onclick={() => (mapsOpen = true)}><Icon name="map" /><span class="truncate">{live.map.name}</span><Icon name="down" /></button>
+          <button type="button" class="share" aria-pressed={shown} title={shown ? m.mesa.maps.hide : m.mesa.maps.show} onclick={() => live.setTable({ mapId: shown ? '' : live.mapId })}>
+            <Icon name={shown ? 'eye' : 'hidden'} />{shown ? m.mesa.maps.shown : m.mesa.maps.notShown}
+          </button>
+        {:else}<h1 class="name plain"><span class="truncate">{live.map.name}</span></h1>{/if}
+      </div>
+      <div class="bar" role="toolbar" aria-label={m.mesa.tools.label}>
+        {#each TOOLS as { id, label, icon } (id)}
+          <button type="button" class="tool" aria-pressed={tool === id} aria-label={label} title={label} onclick={() => (tool = id)}><Icon name={icon} /></button>
+        {/each}
+        {#if isMaster}
+          <button type="button" class="tool" aria-label={m.mesa.undo} title={m.mesa.undo} disabled={!live.canUndo} onclick={() => live.undo()}><Icon name="undo" /></button>
+          <button type="button" class="tool" aria-label={m.mesa.tokens.add} title={m.mesa.tokens.add} onclick={() => (adding = true)}><Icon name="plus" /></button>
+        {/if}
+      </div>
+      <div class="map">
+        <MapView bind:this={view} {scene} image={live.image} {own} fog={false} {movable} {tool} {gridCells} bind:selected {showGrid} diagonals={live.table.diagonals} {labels}
+          onChange={(next) => { if (isMaster) { live.change(next); if (tool === 'grid') tool = 'select'; } else live.move(next); }} />
+        {#if !live.image}<p class="wait" role="status"><span class="loading loading-spinner"></span>{m.mesa.pictureLoading}</p>{/if}
+        <div class="zoomers">
+          {#if own?.length}<button type="button" class="tool" aria-label={m.mesa.zoom.own} title={m.mesa.zoom.own} onclick={() => view?.toOwn()}><Icon name="hero" /></button>{/if}
+          <button type="button" class="tool" aria-label={m.mesa.zoom.in} title={m.mesa.zoom.in} onclick={() => view?.zoom(1.3)}><Icon name="plus" /></button>
+          <button type="button" class="tool" aria-label={m.mesa.zoom.out} title={m.mesa.zoom.out} onclick={() => view?.zoom(1 / 1.3)}><Icon name="minus" /></button>
+          <button type="button" class="tool" aria-label={m.mesa.zoom.all} title={m.mesa.zoom.all} onclick={() => view?.fitAll()}><Icon name="map" /></button>
+        </div>
+      </div>
+      <p class="help">{help}</p>
+      {#if !isMaster && live.table.locked}<p class="help"><Icon name="lock" /> {m.mesa.tokens.allLockedPlayer}</p>{/if}
+    </div>
+    {#if isMaster}
+      <aside class="parchment-sheet panel-side">
+        {#if token}<TokenPanel {live} {token} onClose={() => (selected = '')} />{/if}
+        <MapSettings {live} bind:showGrid bind:gridCells marking={tool === 'grid'} onMark={() => { tool = tool === 'grid' ? 'select' : 'grid'; selected = ''; }} />
+      </aside>
+    {/if}
+  </div>
+{/if}
+
+{#if mapsOpen}<MapsDialog {live} onClose={() => (mapsOpen = false)} />{/if}
+{#if adding && scene}<AddTokens {live} center={view?.middle()} onAdded={(id) => { selected = id; tool = 'select'; }} onClose={() => (adding = false)} />{/if}
+
+<style>
+  .table { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
+  .stage { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.375rem; align-content: start; min-width: 0; color: var(--parchment); }
+  .bar { display: flex; align-items: center; gap: 0.25rem; min-width: 0; }
+  .name { display: flex; flex: 0 1 auto; align-items: center; gap: 0.5rem; min-width: 0; min-height: 2.75rem; padding: 0 0.5rem; border-radius: 0.5rem; font-family: inherit; font-size: 1.125rem; font-weight: 700; }
+  button.name:hover { background: rgba(236, 220, 182, 0.12); }
+  .share { display: inline-flex; flex-shrink: 0; align-items: center; gap: 0.375rem; min-height: 2.75rem; margin-left: auto; padding: 0 0.75rem; border: 1px solid rgba(236, 220, 182, 0.45); border-radius: 0.5rem; }
+  .tool { display: inline-grid; flex: 0 1 2.75rem; place-items: center; width: 2.75rem; min-width: 2.25rem; height: 2.75rem; border: 1px solid rgba(236, 220, 182, 0.45); border-radius: 0.5rem; background: #2c1810; color: var(--parchment); }
+  .tool:disabled { opacity: 0.45; }
+  [aria-pressed='true'] { background: var(--gold); color: var(--ink); font-weight: 700; }
+  :is(.tool, .share, .name):focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+  /* Que asome lo de abajo: ahí está el resto, y sobre el mapa la página no se desplaza. */
+  .map { position: relative; height: calc(100dvh - 19rem); min-height: 18rem; border: 1px solid rgba(236, 220, 182, 0.35); border-radius: 0.5rem; overflow: hidden; }
+  /* Arriba: abajo a la derecha flotan los dados. */
+  .zoomers { position: absolute; top: 0.5rem; right: 0.5rem; display: grid; gap: 0.25rem; }
+  .wait { position: absolute; inset: 0.5rem auto auto 0.5rem; display: flex; align-items: center; gap: 0.5rem; padding: 0.25rem 0.75rem; border-radius: 0.5rem; background: rgba(20, 12, 6, 0.85); }
+  .help { min-height: 1.5rem; }
+  .offline { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.375rem; padding: 0.375rem 0.75rem; border-radius: 0.5rem; background: #fff1c9; color: var(--ink); font-weight: 500; }
+  .panel-side { padding: 0.875rem; min-width: 0; }
+  @media (min-width: 1024px) {
+    .master { grid-template-columns: minmax(0, 1fr) 21rem; }
+    .map { height: calc(100dvh - 14.5rem); }
+    /* Los dados flotan abajo a la derecha. */
+    .panel-side { max-height: calc(100dvh - 5.5rem); overflow-y: auto; padding-bottom: 4.5rem; }
+  }
+</style>

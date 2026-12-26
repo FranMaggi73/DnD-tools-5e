@@ -51,6 +51,11 @@ export default {
   fileNames: { character: 'character', campaign: 'campaign' },
   theFund: '队伍资金',
   entryFailed: '无法载入。',
+  maps: (count) => `${formatNumber(count)} 张地图`,
+  mapsAdded: (count) => `已添加 ${formatNumber(count)} 张地图。在你展示之前，玩家看不到。`,
+  mapsSame: '地图都已存在。',
+  mapsLeft: (count) => `${formatNumber(count)} 张地图放不下：本战役已满。`,
+  theMaps: '地图',
   read: {
     weaponDamage: '武器伤害无效',
     damaged: '数据已损坏',

@@ -93,8 +93,8 @@ async function placeCreatures(copies: Monster[], create: boolean): Promise<{ slu
 const templateJson = (template: TemplateCopy) => JSON.stringify(templateCreatures(template.creatures.map((row) => ({ ...row, showStats: !row.hideStats }))).map((row) => ({ ...row, showStats: !row.hideStats })));
 const noteKey = (note: Pick<Note, 'title' | 'content' | 'category' | 'isShared' | 'recipientId'>) => JSON.stringify([note.title, note.content, note.category, note.isShared, note.recipientId || '']);
 
-export interface RestoreChoice { characters: string[]; fund?: boolean; creatures?: boolean; templates: boolean; notes: boolean }
-export interface RestoreReport { characters: string[]; fund: boolean; creatures: number; templates: number; notes: number; failed: { name: string; reason: string }[] }
+export interface RestoreChoice { characters: string[]; fund?: boolean; creatures?: boolean; templates: boolean; notes: boolean; maps?: boolean }
+export interface RestoreReport { characters: string[]; fund: boolean; creatures: number; templates: number; notes: number; maps?: { added: number; left: number }; failed: { name: string; reason: string }[] }
 
 export const backupApi = {
   async exportCharacter(id: string): Promise<Backup> {
@@ -117,6 +117,7 @@ export const backupApi = {
     ]);
     const secrets = new Map(hidden.flatMap(({ id: item, itemJson }) => { const secret = readSecret(itemJson); return secret ? [[item, secret] as const] : []; }));
     const notes = [...new Map([...own, ...shared].map((note) => [note.id, note])).values()];
+    const maps = await (await import('./maps')).mapsApi.exportMaps(id);
     return {
       kind: 'campaign', createdAt: new Date().toISOString(),
       campaign: {
@@ -125,7 +126,8 @@ export const backupApi = {
         fund: await copyInventory(fundId(id), secrets),
         creatures: creatures.map((entry) => readCreature(entry.id, entry.creatureJson)),
         templates: templates.map(({ name, creaturesJson }) => ({ name, creatures: templateCreatures(creaturesJson) })),
-        notes: notes.map(({ title, content, isShared, recipientId, recipientName, category, tags, createdAt, updatedAt }): NoteCopy => ({ title, content, isShared, ...(recipientId ? { recipientId, recipientName } : {}), category, tags, createdAt, updatedAt }))
+        notes: notes.map(({ title, content, isShared, recipientId, recipientName, category, tags, createdAt, updatedAt }): NoteCopy => ({ title, content, isShared, ...(recipientId ? { recipientId, recipientName } : {}), category, tags, createdAt, updatedAt })),
+        maps
       }
     };
   },
@@ -218,6 +220,14 @@ export const backupApi = {
           createdAt: Timestamp.fromDate(new Date(note.createdAt)), updatedAt: Timestamp.fromDate(new Date(note.updatedAt)) });
       }));
       report.notes = fresh.length;
+    }
+    if (choice.maps && copy.maps?.length) {
+      try {
+        const { playerIds } = await read<Campaign>('events', campaignId);
+        report.maps = await (await import('./maps')).mapsApi.restoreMaps(campaignId, copy.maps, playerIds, slugs);
+      } catch (cause) {
+        report.failed.push({ name: m.backup.theMaps, reason: errorText(cause, m.backup.entryFailed) });
+      }
     }
     return report;
   }

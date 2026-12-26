@@ -546,6 +546,83 @@ service cloud.firestore {
     had.copper - has.copper >= after.copper - before.copper && had.silver - has.silver >= after.silver - before.silver &&
     had.gold - has.gold >= after.gold - before.gold && had.platinum - has.platinum >= after.platinum - before.platinum;
   }
+  // ----- Mapas de la mesa -----
+  // Una regla deja leer un documento entero o nada: lo que el jugador no debe recibir va siempre en otro documento.
+  // Cada campaña tiene 20 lugares para mapas, y el lugar va en el identificador: así el límite no cuesta lecturas.
+  function mapOf(campaign, map) { return map.matches(campaign + '_([0-9]|1[0-9])'); }
+  // Quien dirige, aunque la campaña ya esté borrada: permite liberar el espacio.
+  function master(id) { return signed() && get(eventPath(id)).data.dmId == request.auth.uid; }
+  function shownMap(campaign, map) { return member(campaign) && get(/databases/$(database)/documents/map_tables/$(campaign)).data.mapId == map; }
+  function validGlow(l) {
+   return l == null || (l is map && l.keys().hasOnly(['bright', 'dim', 'color']) && integer(l.bright, 0, 1000) && integer(l.dim, 0, 1000) && l.color.matches('#[0-9a-f]{6}'));
+  }
+  // Qué mapa ven los jugadores y cómo se juega con él.
+  match /map_tables/{id} {
+   allow get: if member(id);
+   allow create, update: if dm(id) && request.resource.data.keys().hasOnly(['campaignId', 'mapId', 'diagonals', 'locked']) && request.resource.data.campaignId == id &&
+    (request.resource.data.mapId == '' || mapOf(id, request.resource.data.mapId)) && request.resource.data.diagonals in ['simple', 'alternate', 'straight'] && request.resource.data.locked is bool;
+   allow delete: if master(id);
+  }
+  function validMap(d) {
+   return d.keys().hasOnly(['id', 'campaignId', 'name', 'order', 'width', 'height', 'grid', 'ambient', 'fog', 'wallsJson', 'lightsJson', 'epoch', 'createdAt']) &&
+    text(d.name, 1, 80) && integer(d.order, 0, 100000) && integer(d.width, 1, 8192) && integer(d.height, 1, 8192) &&
+    d.grid is map && d.grid.keys().hasOnly(['size', 'x', 'y', 'feet']) && d.grid.size is number && d.grid.size >= 4 && d.grid.size <= 8192 &&
+    d.grid.x is number && d.grid.y is number && integer(d.grid.feet, 1, 100000) && d.ambient in ['day', 'dim', 'dark'] && d.fog is bool &&
+    text(d.wallsJson, 2, 60000) && text(d.lightsJson, 2, 20000) && integer(d.epoch, 0, 1000000000) && d.createdAt is timestamp;
+  }
+  match /maps/{id} {
+   allow get: if dm(resource.data.campaignId) || shownMap(resource.data.campaignId, id);
+   allow list: if dm(resource.data.campaignId);
+   allow create: if dm(request.resource.data.campaignId) && request.resource.data.id == id && mapOf(request.resource.data.campaignId, id) && validMap(request.resource.data);
+   allow update: if dm(resource.data.campaignId) && validMap(request.resource.data) &&
+    !request.resource.data.diff(resource.data).affectedKeys().hasAny(['id', 'campaignId', 'width', 'height', 'createdAt']);
+   allow delete: if master(resource.data.campaignId);
+  }
+  // La imagen no cambia nunca: abrir una puerta no la manda de nuevo.
+  match /map_images/{id} {
+   allow get: if dm(resource.data.campaignId) || shownMap(resource.data.campaignId, id);
+   allow create: if dm(request.resource.data.campaignId) && mapOf(request.resource.data.campaignId, id) &&
+    request.resource.data.keys().hasOnly(['campaignId', 'type', 'data']) && request.resource.data.type in ['image/webp', 'image/jpeg'] &&
+    request.resource.data.data is bytes && request.resource.data.data.size() <= 716800;
+   allow delete: if master(resource.data.campaignId);
+  }
+  // Notas, dónde están de verdad las puertas secretas y qué criatura es cada ficha. Solo quien dirige.
+  match /map_secrets/{id} {
+   allow get: if dm(resource.data.campaignId);
+   allow create, update: if dm(request.resource.data.campaignId) && mapOf(request.resource.data.campaignId, id) &&
+    request.resource.data.keys().hasOnly(['campaignId', 'notes', 'wallsJson', 'creaturesJson']) && text(request.resource.data.notes, 0, 10000) &&
+    text(request.resource.data.wallsJson, 0, 60000) && text(request.resource.data.creaturesJson, 2, 40000);
+   allow delete: if master(resource.data.campaignId);
+  }
+  function validToken(d) {
+   return d.keys().hasOnly(['id', 'campaignId', 'mapId', 'name', 'x', 'y', 'size', 'color', 'hidden', 'locked', 'darkvision', 'light', 'userId', 'characterId']) &&
+    mapOf(d.campaignId, d.mapId) && text(d.name, 1, 40) && tokenPlace(d) && d.size in ['tiny', 'small', 'medium', 'large', 'huge', 'gargantuan'] &&
+    d.color.matches('#[0-9a-f]{6}') && d.hidden is bool && d.locked is bool && integer(d.darkvision, 0, 1000) && validGlow(d.light) &&
+    text(d.userId, 0, 128) && text(d.characterId, 0, 200);
+  }
+  function tokenPlace(d) { return d.x is number && d.y is number && d.x >= -100 && d.x <= 3000 && d.y >= -100 && d.y <= 3000; }
+  match /map_tokens/{id} {
+   // Las ocultas no se piden ni se mandan: el jugador ni se entera de que existen.
+   allow read: if dm(resource.data.campaignId) || (resource.data.hidden == false && shownMap(resource.data.campaignId, resource.data.mapId));
+   allow create: if dm(request.resource.data.campaignId) && request.resource.data.id == id && validToken(request.resource.data);
+   // Cada quien mueve la suya, y nada más que moverla. Quien dirige puede trabar una, o todas.
+   allow update: if (dm(resource.data.campaignId) && validToken(request.resource.data) &&
+     !request.resource.data.diff(resource.data).affectedKeys().hasAny(['id', 'campaignId', 'mapId'])) ||
+    (resource.data.userId == request.auth.uid && resource.data.hidden == false && resource.data.locked == false &&
+     request.resource.data.diff(resource.data).affectedKeys().hasOnly(['x', 'y']) && tokenPlace(request.resource.data) &&
+     shownMap(resource.data.campaignId, resource.data.mapId) && get(/databases/$(database)/documents/map_tables/$(resource.data.campaignId)).data.locked == false);
+   allow delete: if master(resource.data.campaignId);
+  }
+  // Lo que ya vio cada quien, un bit por marca. `epoch` es la cuenta de veces que se borró: lo guardado con otra no vale.
+  match /map_explored/{id} {
+   allow get: if signed() && (resource == null || resource.data.userId == request.auth.uid || dm(resource.data.campaignId));
+   allow list: if master(resource.data.campaignId);
+   allow create, update: if member(request.resource.data.campaignId) && request.resource.data.userId == request.auth.uid &&
+    mapOf(request.resource.data.campaignId, request.resource.data.mapId) && id == request.resource.data.mapId + '_' + request.auth.uid &&
+    request.resource.data.keys().hasOnly(['campaignId', 'mapId', 'userId', 'epoch', 'data']) && integer(request.resource.data.epoch, 0, 1000000000) &&
+    request.resource.data.data is bytes && request.resource.data.data.size() <= 8192;
+   allow delete: if master(resource.data.campaignId);
+  }
   match /{document=**} { allow read, write: if false; }
  }
 }

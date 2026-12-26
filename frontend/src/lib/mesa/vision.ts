@@ -28,8 +28,13 @@ export function blockers(walls: Wall[]): Blockers {
   return Float64Array.from(out);
 }
 
-/** ¿La línea de `a` a `b` toca alguna pared? Tocar una punta cuenta: sirve para no dejar pasar fichas por las esquinas. */
-export function crosses(walls: Blockers, ax: number, ay: number, bx: number, by: number): boolean {
+/** Si quien mueve conoce lo que hay en un punto. Lo que no vio no lo frena mientras arrastra: chocar se lo contaría. */
+export type Known = (x: number, y: number) => boolean;
+/**
+ * ¿La línea de `a` a `b` toca alguna pared? Tocar una punta cuenta: sirve para no dejar pasar fichas por las esquinas.
+ * Con `counts`, solo las que se tocan en un punto que cuenta.
+ */
+export function crosses(walls: Blockers, ax: number, ay: number, bx: number, by: number, counts?: Known): boolean {
   const dx = bx - ax, dy = by - ay;
   for (let i = 0; i < walls.length; i += 4) {
     const x1 = walls[i], y1 = walls[i + 1], x2 = walls[i + 2], y2 = walls[i + 3];
@@ -38,7 +43,10 @@ export function crosses(walls: Blockers, ax: number, ay: number, bx: number, by:
     const p = dx * (y1 - ay) - dy * (x1 - ax), q = dx * (y2 - ay) - dy * (x2 - ax);
     if (p * q > 0) continue;
     const ex = x2 - x1, ey = y2 - y1;
-    if ((ex * (ay - y1) - ey * (ax - x1)) * (ex * (by - y1) - ey * (bx - x1)) <= 0) return true;
+    if ((ex * (ay - y1) - ey * (ax - x1)) * (ex * (by - y1) - ey * (bx - x1)) > 0) continue;
+    if (!counts) return true;
+    const turn = dx * ey - dy * ex, t = Math.abs(turn) < 1e-9 ? 0 : Math.min(1, Math.max(0, ((x1 - ax) * ey - (y1 - ay) * ex) / turn));
+    if (counts(ax + dx * t, ay + dy * t)) return true;
   }
   return false;
 }
@@ -196,9 +204,26 @@ export function visibleTokens(scene: Scene, sight: Sight, eyes: Token[]): Token[
   });
 }
 
+/** Cuánto ocupa una ficha al pasar, desde el centro, en casilleros. Las de hasta un casillero pasan por donde pase su centro. */
+export const bulk = (size: Token['size']) => (SIZES[size] > 1 ? SIZES[size] / 2 - 0.35 : 0);
+/** Si una ficha no puede ir derecho de un punto al otro. `half` es lo que ocupa: una grande no entra por una puerta de un casillero. */
+export function blocked(walls: Blockers, from: Point, to: Point, half = 0, known?: Known, pull = 0): boolean {
+  // Una pared se conoce si se conoce el lado desde el que se llega.
+  const counts = known && ((x: number, y: number) => {
+    const far = Math.hypot(from.x - x, from.y - y), share = far ? Math.min(1, pull / far) : 0;
+    return known(x + (from.x - x) * share, y + (from.y - y) * share);
+  });
+  if (crosses(walls, from.x, from.y, to.x, to.y, counts)) return true;
+  if (!half) return false;
+  const corners = [[-half, -half], [half, -half], [half, half], [-half, half]];
+  const squeezed = (at: Point) => corners.some(([x, y], i) => { const [u, v] = corners[(i + 1) % 4]; return crosses(walls, at.x + x, at.y + y, at.x + u, at.y + v, counts); });
+  // Si ya está donde no entra, porque ahí la pusieron, que pueda salir.
+  if (squeezed(from)) return false;
+  return squeezed(to) || corners.some(([x, y]) => crosses(walls, from.x + x, from.y + y, to.x + x, to.y + y, counts));
+}
 /** Hasta dónde llega una ficha que no atraviesa paredes: si choca, sigue por el costado que esté libre. */
-export function slide(walls: Blockers, from: Point, to: Point): Point {
-  for (const next of [to, { x: to.x, y: from.y }, { x: from.x, y: to.y }]) if (!crosses(walls, from.x, from.y, next.x, next.y)) return next;
+export function slide(walls: Blockers, from: Point, to: Point, half = 0, known?: Known, pull = 0): Point {
+  for (const next of [to, { x: to.x, y: from.y }, { x: from.x, y: to.y }]) if (!blocked(walls, from, next, half, known, pull)) return next;
   return from;
 }
 

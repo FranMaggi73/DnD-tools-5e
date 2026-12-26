@@ -52,6 +52,11 @@ export default {
   fileNames: { character: 'personagem', campaign: 'campanha' },
   theFund: 'O fundo do grupo',
   entryFailed: 'Não foi possível carregar.',
+  maps: (count) => plural(count, { one: `${formatNumber(count)} mapa`, other: `${formatNumber(count)} mapas` }),
+  mapsAdded: (count) => plural(count, { one: `${formatNumber(count)} mapa adicionado. Os jogadores não o veem até você mostrar.`, other: `${formatNumber(count)} mapas adicionados. Os jogadores não os veem até você mostrar.` }),
+  mapsSame: 'Todos os mapas já estavam lá.',
+  mapsLeft: (count) => plural(count, { one: `${formatNumber(count)} mapa não coube: a campanha está cheia.`, other: `${formatNumber(count)} mapas não couberam: a campanha está cheia.` }),
+  theMaps: 'Os mapas',
   read: {
     weaponDamage: 'o dano da arma não é válido',
     damaged: 'está danificado',

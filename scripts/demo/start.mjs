@@ -123,6 +123,7 @@ async function start() {
   const online = globalThis.fetch;
   globalThis.fetch = async (path, options) => (typeof path === 'string' && path.startsWith('/catalog/') ? new Response(readFileSync(join(frontend, 'static', path))) : online(path, options));
   const { seed } = await server.ssrLoadModule(join(root, 'scripts/demo/seed.ts'));
+  globalThis.exampleMap = new Uint8Array(readFileSync(join(root, 'scripts/demo/mapa-ejemplo.webp')));
   await seed();
   globalThis.fetch = online;
 

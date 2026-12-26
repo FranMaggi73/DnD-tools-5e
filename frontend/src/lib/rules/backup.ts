@@ -6,6 +6,7 @@ import { abilities, normalizeBuild } from './characterBuilder';
 import { CONDITION_NAMES, DAMAGE_TYPES, normalizeHealth, normalizeRules, type CharacterRules } from './2024';
 import { creatureSheet, isOwn } from './creatures';
 import { resourcePools, templateCreatures, type CreatureSpec, type ResourcePool } from './tablePlay';
+import type { MapCopy } from '$lib/api/maps';
 
 // Las copias son archivos que la persona guarda por su cuenta. Al volver a cargarlas pasan por acá: un archivo puede
 // estar cortado, editado a mano o ser de otra cosa, y nada de lo que trae se guarda sin revisar.
@@ -45,6 +46,8 @@ export interface CampaignCopy {
   creatures: Monster[];
   templates: TemplateCopy[];
   notes: NoteCopy[];
+  /** Con su imagen. Las copias de antes de la Mesa no los traen. */
+  maps?: MapCopy[];
 }
 export type Backup = { createdAt: string } & ({ kind: 'character'; character: CharacterCopy } | { kind: 'campaign'; campaign: CampaignCopy });
 
@@ -202,7 +205,9 @@ export function parseBackup(source: string): Backup {
         const creatures = isMap(entry) ? list(entry.creatures, 50).map((row) => (isMap(row) ? { ...row, showStats: row.hideStats !== true } : row)) : [];
         return { name, creatures: templateCreatures(creatures) };
       }),
-      notes: list(campaign.notes, 2000).flatMap(readNote)
+      notes: list(campaign.notes, 2000).flatMap(readNote),
+      // Lo de adentro lo revisa `readMapCopy` al guardarlos, que se descarga solo si hay mapas.
+      maps: list(campaign.maps, 20).filter((entry): entry is MapCopy => isMap(entry) && isMap(entry.image) && typeof entry.image.data === 'string')
     }
   };
 }
