@@ -1,6 +1,8 @@
 <script lang="ts">
   import { m } from '$lib/i18n';
   import { fighterName } from '$lib/api/catalogText';
+  import { untrack } from 'svelte';
+  import { takes } from '$lib/rules/mapActions';
   import { applyHealthAction, creatureFalls, DAMAGE_TYPES, type DamageType } from '$lib/rules/2024';
   import type { Combatant } from '$lib/types';
   import { DAMAGE_LABELS } from '$lib/utils/weaponForm';
@@ -10,21 +12,25 @@
     combatants: Combatant[];
     /** Quién superó la salvación que pidió el DM: se marca solo lo que le toca. */
     saves?: Record<string, boolean> | null;
+    /** Lo que ya se tiró en el mapa. Con `onSave` en null, hay que elegir qué recibe quien se salvó. */
+    preset?: { amount: number | null; type: DamageType | ''; onSave: 'half' | 'none' | null } | null;
     busy?: boolean;
     error?: string;
     onApply: (action: { type: 'damage' | 'heal'; amount: number; damageType?: DamageType }, targets: { id: string; half: boolean }[]) => void;
     onClose: () => void;
   }
 
-  let { combatants, saves = null, busy = false, error = '', onApply, onClose }: Props = $props();
+  let { combatants, saves = null, preset = null, busy = false, error = '', onApply, onClose }: Props = $props();
   let type = $state<'damage' | 'heal'>('damage');
-  let amount = $state<number | null>(null);
-  let damageType = $state<DamageType | ''>('');
+  let amount = $state<number | null>(untrack(() => preset?.amount ?? null));
+  let damageType = $state<DamageType | ''>(untrack(() => preset?.type ?? ''));
   /** Lo que recibe quien superó la salvación: depende del conjuro. */
-  let onSave = $state<'half' | 'none'>('half');
-  const fromSaves = (): Record<string, Share> => Object.fromEntries(Object.entries(saves || {}).map(([id, ok]) => [id, ok ? onSave : 'full']));
+  let onSave = $state<'half' | 'none' | null>(untrack(() => (preset ? preset.onSave : 'half')));
+  /** Falta decidirlo, y a alguien le cambia el resultado. */
+  let undecided = $derived(type === 'damage' && onSave === null && Object.values(saves || {}).some(Boolean));
+  const fromSaves = (): Record<string, Share> => Object.fromEntries(Object.entries(saves || {}).map(([id, ok]) => [id, ok ? onSave ?? 'none' : 'full']));
   let shares = $state<Record<string, Share>>(fromSaves());
-  function changeOnSave(value: typeof onSave) {
+  function changeOnSave(value: 'half' | 'none') {
     onSave = value;
     for (const [id, ok] of Object.entries(saves || {})) if (ok) shares[id] = value;
   }
@@ -47,10 +53,13 @@
     const next = fighter.type === 'creature' ? creatureFalls(fighter, changed) : changed;
     const { change, changeDies, changeFalls } = m.combat.group;
     const text = next.rules.lifeState === 'dead' ? changeDies : next.currentHp === 0 && fighter.currentHp > 0 ? changeFalls : change;
-    return text(fighter.currentHp, next.currentHp);
+    // Si le entra más o menos de lo tirado, se dice por qué.
+    const [{ why }] = takes(fighter, [[total, type === 'damage' ? damageType : '']]);
+    const note = type === 'damage' && why ? { immune: m.table.immune, resists: m.table.resists, vulnerable: m.table.vulnerable, both: m.table.both }[why] : '';
+    return `${text(fighter.currentHp, next.currentHp)}${note ? ` ${note}` : ''}`;
   }
   function apply() {
-    if (!valid || !chosen.length || busy) return;
+    if (!valid || !chosen.length || busy || undecided) return;
     onApply({ type, amount: amount!, ...(type === 'damage' && damageType ? { damageType } : {}) },
       chosen.map((fighter) => ({ id: fighter.id, half: type === 'damage' && shares[fighter.id] === 'half' })));
   }
@@ -73,7 +82,7 @@
     </div>
     {#if saves && type === 'damage'}
       <div>
-        <p id="on-save" class="mb-1 font-bold">{m.combat.group.onSave}</p>
+        <p id="on-save" class="mb-1 font-bold">{m.combat.group.onSave}</p>{#if undecided}<p class="notice mb-1">{m.table.saveChoose}</p>{/if}
         <div class="segmented" role="group" aria-labelledby="on-save">
           <button type="button" aria-pressed={onSave === 'half'} onclick={() => changeOnSave('half')}>{m.combat.group.half}</button>
           <button type="button" aria-pressed={onSave === 'none'} onclick={() => changeOnSave('none')}>{m.combat.group.nothing}</button>
@@ -101,7 +110,7 @@
   </div>
   {#snippet footer()}
     <button type="button" class="btn" disabled={busy} onclick={onClose}>{m.common.cancel}</button>
-    <button type="button" class="btn btn-primary" disabled={busy || !valid || !chosen.length} onclick={apply}>{busy ? m.combat.group.applying : chosen.length ? m.combat.group.applyTo(chosen.length) : m.combat.group.apply}</button>
+    <button type="button" class="btn btn-primary" disabled={busy || !valid || !chosen.length || undecided} onclick={apply}>{busy ? m.combat.group.applying : chosen.length ? m.combat.group.applyTo(chosen.length) : m.combat.group.apply}</button>
   {/snippet}
 </Dialog>
 

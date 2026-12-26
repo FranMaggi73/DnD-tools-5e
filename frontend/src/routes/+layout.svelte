@@ -12,6 +12,7 @@
   import CampaignNav from '$lib/components/CampaignNav.svelte';
   import DiceTray from '$lib/components/DiceTray.svelte';
   import RollRequests from '$lib/components/RollRequests.svelte';
+  import CombatActions from '$lib/components/CombatActions.svelte';
   import Avatar from '$lib/components/Avatar.svelte';
   import Icon from '$lib/components/Icon.svelte';
   import Menu from '$lib/components/Menu.svelte';
@@ -112,6 +113,7 @@
     {#if isCampaign && campaignId && $userStore}
       <DiceTray {campaignId} />
       <RollRequests {campaignId} />
+      <CombatActions {campaignId} />
     {/if}
   {/if}
 </div>

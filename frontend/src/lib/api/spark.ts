@@ -15,6 +15,7 @@ import { combatApi } from './combat';
 import { spellcastingApi } from './spellcasting';
 import { backupApi } from './backup';
 import { rollRequestApi } from './rollRequests';
+import { combatActionsApi } from './combatActions';
 import { characterFields } from './characterFields';
 import { characterStateApi, requireOutOfCombat } from './characterState';
 import { encodeSheetRules, normalizeRules, defaultHitDie } from '$lib/rules/2024';
@@ -87,6 +88,7 @@ export const sparkApi = {
       tx.delete(doc(db, 'users', campaign.dmId, 'campaign_slots', campaign.slot));
     });
     await freeMaps?.().catch(() => {});
+    await combatActionsApi.clearActions(id).catch(() => {});
     return message('Campaña eliminada');
   },
 
@@ -220,6 +222,7 @@ export const sparkApi = {
   ...spellcastingApi,
   ...characterStateApi,
   ...rollRequestApi,
+  ...combatActionsApi,
   ...sharingApi,
   ...creaturesApi,
   ...formsApi,

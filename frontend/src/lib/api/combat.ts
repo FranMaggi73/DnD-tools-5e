@@ -4,6 +4,7 @@ import { creaturesApi, getCreature } from './creatures';
 import { isOwn } from '$lib/rules/creatures';
 import { CatalogMissing, missingSheetNote } from '$lib/rules/catalogMissing';
 import {logActivity} from './activity';
+import { combatActionsApi } from './combatActions';
 import { collection, deleteField, doc, getDocs, query, runTransaction, Timestamp, serverTimestamp, setDoc, where, type Transaction } from 'firebase/firestore';
 import { db } from '$lib/firebase';
 import { encodeSkills, fromDoc, list, read, writePublicCharacter } from './firestore';
@@ -232,12 +233,14 @@ export const combatApi = {
     return encounters[0];
   },
   async endEncounter(id: string) {
+    let campaignId = '';
     await runTransaction(db, async tx => {
       const encounter = fromDoc<Encounter>(await tx.get(doc(db, 'encounters', id)));
       // Idempotent: a delayed retry must never clear a newer encounter.
       if (!encounter.isActive) return;
       const campaign = fromDoc<Campaign & { activeEncounterId?: string }>(await tx.get(doc(db, 'events', encounter.campaignId)));
       if (campaign.activeEncounterId !== id) throw new Error(m.combat.errors.notActive);
+      campaignId = encounter.campaignId;
       const requestRef = doc(db, 'roll_requests', encounter.campaignId);
       const request = await tx.get(requestRef);
       // Lo que se pidió para este combate termina con él.
@@ -246,6 +249,8 @@ export const combatApi = {
       tx.update(doc(db, 'events', encounter.campaignId), { activeEncounterId: '' });
       logActivity(tx,encounter.campaignId,{kind:'encounterEnded',params:{}});
     });
+    // Lo que quedó sin resolver termina con el combate. Si no se puede borrar, no molesta: nadie lo aplica.
+    if (campaignId) await combatActionsApi.clearActions(campaignId).catch(() => {});
     return { message: 'Encuentro finalizado' };
   },
   async resetEncounter(id: string) {

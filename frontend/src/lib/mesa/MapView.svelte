@@ -45,6 +45,8 @@
     targets?: readonly string[];
     /** Mientras se elige un objetivo, tocar una ficha la señala en vez de moverla. */
     onPick?: ((token: Token) => void) | null;
+    /** Se tocó una ficha sin moverla, o el mapa vacío. */
+    onTap?: (token: Token | null) => void;
     labels: MapLabels;
     /** Recién al soltar: es lo que se guardaría. `step` es quién se movió y cuántos pies. */
     onChange: (scene: Scene, step?: { id: string; feet: number }) => void;
@@ -53,7 +55,7 @@
     onFrame?: (ms: number) => void;
   }
   let { scene: given, image = null, own = null, explored = null, fog = true, movable = () => true, gridCells = 1, tool = 'select', selected = $bindable(''), snapping = true, diagonals = 'simple', showGrid = true,
-    newLight = { bright: 20, dim: 20, color: '#ffd9a0' }, measure = new Measuring(), areas = [], badges, targets, onPick = null, labels, onChange, onExplore, onFrame }: Props = $props();
+    newLight = { bright: 20, dim: 20, color: '#ffd9a0' }, measure = new Measuring(), areas = [], badges, targets, onPick = null, onTap, labels, onChange, onExplore, onFrame }: Props = $props();
 
   let scene = $derived(own && !fog ? openScene(given) : given);
   const sight = new Sight();
@@ -82,6 +84,8 @@
     | { kind: 'hard'; on: boolean; before: ReadonlySet<string> }
     | { kind: 'area'; turning: boolean; grab: Point; before: Measuring['area'] }
     | { kind: 'tap'; at: Point }
+    // Una ficha que no se puede mover: arrastrar desde ahí mueve el mapa.
+    | { kind: 'look'; token: Token; at: Point }
     | { kind: 'pick'; token: Token; at: Point };
   let gesture: Gesture | null = null;
   let space = false;
@@ -168,6 +172,8 @@
   });
   /** Lo que da la medida en curso, para mostrarlo con palabras. */
   export const reading = () => measured;
+  /** Las fichas que ve quien mira: las demás no se nombran. */
+  export const visible = () => tokens;
   let overlay = $derived.by((): Overlay | null => {
     if (!placed.length && tool !== 'ruler' && tool !== 'route') return null;
     return {
@@ -358,6 +364,7 @@
         selected = token.id;
         const center = toMap(scene.grid, token);
         if (mine(token)) gesture = { kind: 'token', id: token.id, grab: { x: center.x - at.x, y: center.y - at.y }, start: token, real: center, moved: false };
+        else gesture = { kind: 'look', token, at: screen };
         return;
       }
       const light = own ? undefined : lightAt(at);
@@ -384,6 +391,7 @@
     fingers.set(event.pointerId, screen);
     if (!gesture || fingers.size > 1) return;
     const at = fromScreen(camera, screen);
+    if ((gesture.kind === 'look' || gesture.kind === 'pick') && Math.hypot(screen.x - gesture.at.x, screen.y - gesture.at.y) >= 12) gesture = { kind: 'pan', at: gesture.at, moved: true };
     if (gesture.kind === 'pan') {
       if (!gesture.moved && Math.hypot(screen.x - gesture.at.x, screen.y - gesture.at.y) < 4) return;
       camera = keep({ ...camera, x: camera.x - (screen.x - gesture.at.x) / camera.zoom, y: camera.y - (screen.y - gesture.at.y) / camera.zoom }, scene, view);
@@ -451,11 +459,12 @@
     if (!done || fingers.size) return;
     if (event.type === 'pointercancel') { cancel(); return; }
     const at = fromScreen(camera, local(event));
-    // Arrastrar sobre una ficha mientras se apunta no elige a nadie.
-    if (done.kind === 'pick') { const { x, y } = local(event); if (Math.hypot(x - done.at.x, y - done.at.y) < 12) onPick?.(done.token); }
+    if (done.kind === 'pick') onPick?.(done.token);
+    else if (done.kind === 'look') onTap?.(done.token);
+    else if (done.kind === 'token' && !done.moved) onTap?.(done.start);
     else if (done.kind === 'pan' && !done.moved && !onPick) {
       const door = own ? null : wallAt(at, true);
-      if (door) { selected = door.id; toggleDoor(door.id); } else selected = '';
+      if (door) { selected = door.id; toggleDoor(door.id); } else { selected = ''; onTap?.(null); }
     } else if (done.kind === 'token' && done.moved && landing) {
       const { x, y } = own ? rest({ ...done.start, ...toCell(scene.grid, done.real) }, done.start) : landing;
       change({ tokens: given.tokens.map((token) => (token.id === done.id ? { ...token, x, y } : token)) }, { id: done.id, feet: distance(scene.grid, done.start, { x, y }, diagonals) });
@@ -533,6 +542,7 @@
     } else if (event.key === '+' || event.key === '=') zoom(1.25);
     else if (event.key === '-') zoom(0.8);
     else if (event.key === '0') fitAll();
+    else if (event.key === 'Enter' && token && !gesture && tool === 'select') { if (onPick) onPick(token); else onTap?.(token); }
     else if (event.key === 'Escape') { if (gesture) cancel(); else selected = ''; }
     else if (event.key === ' ') space = true;
     else return;

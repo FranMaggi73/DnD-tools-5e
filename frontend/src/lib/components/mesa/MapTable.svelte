@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { untrack, type Snippet } from 'svelte';
+  import { tick, untrack, type Snippet } from 'svelte';
   import { m } from '$lib/i18n';
   import { errorText } from '$lib/i18n/errors';
   import { formatList } from '$lib/i18n/format';
@@ -7,7 +7,7 @@
   import Tabs from '$lib/components/Tabs.svelte';
   import MapView, { type MapTool } from '$lib/mesa/MapView.svelte';
   import { playerScene } from '$lib/mesa/stored';
-  import { toCell, type Scene, type Token } from '$lib/mesa/scene';
+  import { toCell, tokenDistance, type Scene, type Token } from '$lib/mesa/scene';
   import type { Combatant } from '$lib/types';
   import { getCreature } from '$lib/api/creatures';
   import { fighterName } from '$lib/api/catalogText';
@@ -18,6 +18,13 @@
   import TurnSteps from './TurnSteps.svelte';
   import { asPlayer, badgeOf, characterSpeed, creatureSpeed, fighterOf, isOf, seenCharacter, seenFighter, type Fighter } from './onMap';
   import { placeFighters, reshape } from './placing';
+  import { Aim, type Doer } from './aim.svelte';
+  import AimPanel from './AimPanel.svelte';
+  import FighterPanel from './FighterPanel.svelte';
+  import { areaCells, behindWalls, besideToken, tokensIn, type Area } from '$lib/mesa/measure';
+  import { Sight } from '$lib/mesa/vision';
+  import type { MapAction } from '$lib/rules/mapActions';
+  import { combatActions } from '$lib/stores/combatActions.svelte';
   import MeasurePanel from './MeasurePanel.svelte';
   import MapsDialog from './MapsDialog.svelte';
   import MapSettings from './MapSettings.svelte';
@@ -142,6 +149,91 @@
     const { characters } = fight;
     untrack(() => { reshape(live, characters).catch((cause) => { live.failure = { cause, saving: true }; }); });
   });
+  // ----- Lo que hace cada quien desde su ficha -----
+
+  const aim = new Aim();
+  /** El combatiente que se tocó. */
+  let actsId = $state('');
+  let acts = $derived(fighters.find(({ id }) => id === actsId));
+  /** Se eligió marcar un área, que se acomoda con la herramienta de siempre. */
+  let aimArea = $derived(aim.action?.save && tool === 'area' ? measure.area : null);
+  let shaping = $state(false);
+  let panelOpen = $derived(!!turns && !live.viewer && !!(aim.action || acts));
+  /** Las que se pueden señalar: solo las que ve quien mira. */
+  let options = $derived(aim.action ? (view?.visible() ?? []).flatMap((entry) => { const fighter = fighterOf(entry, fighters); return fighter ? [{ token: entry, fighter }] : []; }) : []);
+  let doer = $derived(aim.by && options.find(({ fighter }) => fighter.id === aim.by!.fighterId)?.token);
+  let reached = $derived(aimArea ? (view?.reading().area?.tokens ?? []).flatMap(({ token: { id }, behind }) => { const found = options.find((entry) => entry.token.id === id); return found ? [{ id: found.fighter.id, behind }] : []; }) : []);
+  let marked = $derived(aimArea ? [] : options.filter(({ fighter }) => aim.targets.includes(fighter.id)).map((entry) => entry.token.id));
+  /** El personaje propio, o su invocación si le toca a ella. Para quien dirige, quien tiene el turno. */
+  let myself = $derived(isMaster ? fight.current : fight.summonTurn ? fight.current : fight.myFighter && fighters.find(({ id }) => id === fight.myFighter!.id));
+  let paneBox = $state<HTMLElement>();
+  let mapBox = $state<HTMLElement>();
+  /** En el celular el panel queda abajo del mapa: se acerca para que se vean los dos. */
+  function reveal() { tab = 'map'; if (isMaster) side = 'turns'; tick().then(() => { if (!paneBox || !mapBox || matchMedia('(min-width: 1024px)').matches) return;
+    const top = scrollY + paneBox.getBoundingClientRect().top - parseFloat(getComputedStyle(mapBox).top) - mapBox.offsetHeight - 8;
+    scrollTo({ top, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }); }
+  function openActs(id: string) { if (aim.action) stopAim(); actsId = id; tool = 'select'; reveal(); }
+  function tapped(entry: Token | null) {
+    if (!turns || live.viewer) return;
+    const fighter = entry && fighterOf(entry, fighters);
+    if (!fighter) actsId = ''; else if (fighter.id !== actsId) { actsId = fighter.id; if (side === 'turns') reveal(); }
+  }
+  function placeArea(action: MapAction) {
+    if (!scene || !view) return;
+    // Arranca donde seguramente va: sobre el enemigo a la vista más cercano, o apuntándole.
+    const entry = doer ?? live.tokens.find(({ id, characterId }) => own?.includes(id) && characterId), foe = entry && options.filter(({ token: { id }, fighter }) => id !== entry.id && fighter.type === 'creature' && !fighter.allyId && !('state' in fighter && fighter.state === 'dead') && !('rules' in fighter && fighter.rules.lifeState === 'dead'))
+      .sort((a, b) => tokenDistance(scene!.grid, entry, a.token) - tokenDistance(scene!.grid, entry, b.token))[0]?.token;
+    const angle = entry && foe ? ((Math.round((Math.atan2(foe.y - entry.y, foe.x - entry.x) * 180) / Math.PI / 5) * 5) + 360) % 360 : 0;
+    const from = action.area?.self && entry ? (action.area.shape === 'circle' ? entry : besideToken(entry, angle)) : foe ?? toCell(scene.grid, view.middle());
+    measure.place(from, { ...(action.area ? { shape: action.area.shape, size: action.area.size, width: action.area.width } : {}), angle, label: action.shown.slice(0, 40) });
+    shaping = !action.area;
+    tool = 'area';
+  }
+  /** Lo que sale de quien lo lanza gira alrededor de su ficha. */
+  function turnArea(degrees: number) {
+    measure.turn(degrees);
+    if (aim.action?.area?.self && doer && measure.area) { const { x, y } = besideToken(doer, measure.area.angle); measure.shape({ x: Math.round(x * 2) / 2, y: Math.round(y * 2) / 2 }); }
+  }
+  function startAim(by: Doer, action: MapAction) {
+    aim.start(by, action);
+    actsId = by.fighterId;
+    measure.dropArea();
+    tool = 'select';
+    if (action.save && action.area) placeArea(action);
+    reveal();
+  }
+  function stopAim() {
+    aim.stop();
+    if (tool === 'area') { measure.dropArea(); tool = 'select'; }
+  }
+  $effect(() => { if (!fight.encounter) untrack(() => { stopAim(); actsId = ''; }); });
+  // Un conjuro lanzado desde la ficha sigue acá.
+  $effect(() => {
+    combatActions.ready = !scene || live.viewer ? '' : fight.encounter ? 'fight' : 'map';
+    return () => { combatActions.ready = ''; };
+  });
+  $effect(() => {
+    const { cast } = combatActions;
+    if (!cast) return;
+    untrack(() => {
+      combatActions.cast = null;
+      const { characterId, action } = cast, fighter = fighters.find((entry) => entry.characterId === characterId);
+      if (fighter && (action.bonus !== null || action.save)) startAim({ fighterId: fighter.id, name: fighter.name, characterId, secret: 'hidden' in fighter && !!fighter.hidden }, action);
+      // Sin nada que tirar, queda la forma lista para mostrarla a la mesa.
+      else if (action.area) { stopAim(); placeArea(action); tab = 'map'; }
+    });
+  });
+  /** A quiénes alcanza de verdad un área, con todas las fichas y todas las paredes. Solo para quien dirige. */
+  function reach(area: Area): string[] {
+    if (!scene) return [];
+    const sight = new Sight(), cells = areaCells(area, scene.grid);
+    sight.update(scene.walls);
+    return tokensIn(live.tokens, cells, behindWalls(area, cells, scene.grid, sight.walls)).filter(({ behind }) => !behind).flatMap(({ token: entry }) => fighterOf(entry, fight.combatants)?.id ?? []);
+  }
+  $effect(() => { if (!isMaster) return; combatActions.reach = reach; return () => { combatActions.reach = null; }; });
+  /** El área que espera a quien dirige también se ve en su mapa, si es del mapa que está a la vista. */
+  let asked = $derived(isMaster && shown && combatActions.waiting[0]?.area ? [{ ...combatActions.waiting[0].area, id: 'pedida', userId: '' }] : []);
   /** Las que se eligen al abrir la ventana del combate; sin nada, las que vienen marcadas. */
   let joining = $state('');
 
@@ -201,7 +293,7 @@
 <svelte:window {onkeydown} />
 
 {#snippet steps()}
-  {#if actor}<TurnSteps name={fighterName(fight.current!)} used={spentBy(actor)} speed={measure.typed[actor.id] ?? speedOfToken(actor)} mine={!isMaster} onCenter={() => view?.center(actor!.id)} onRoute={() => { selected = actor!.id; measure.pick(actor); tool = 'route'; }} onBack={backToStart} onForget={forget} />{/if}
+  {#if actor}<TurnSteps name={fighterName(fight.current!)} used={spentBy(actor)} speed={measure.typed[actor.id] ?? speedOfToken(actor)} mine={!isMaster} onAct={() => openActs(fight.turnId)} onCenter={() => view?.center(actor!.id)} onRoute={() => { selected = actor!.id; measure.pick(actor); tool = 'route'; }} onBack={backToStart} onForget={forget} />{/if}
 {/snippet}
 {#snippet choices()}
   {#if turns && isMaster}
@@ -236,7 +328,7 @@
   </div>
   {#if turns}<div class="mt-4">{@render turns()}</div>{/if}
 {:else}
-  <div class={['table', turns ? `fighting on-${tab} side-${isMaster ? side : 'turns'}` : isMaster && 'master', { folded: turns && folded }]}>
+  <div class={['table', turns ? `fighting on-${tab} side-${isMaster ? side : 'turns'}` : isMaster && 'master', { folded: turns && folded, acting: panelOpen }]}>
     {#if turns}<Tabs tabs={[{ id: 'map', label: m.mesa.link, icon: 'map' }, { id: 'turns', label: m.table.turns, icon: 'swords' }]} selected={tab} label={m.table.parts} panel={`${panel}-${tab}`} onSelect={(id) => (tab = id)} class="switch" />{/if}
     <div class="stage" id={`${panel}-map`}>
       <div class={['bar', turns && !isMaster && 'heading']}>
@@ -253,6 +345,7 @@
         {#each atHand as { id, label, icon } (id)}
           <button type="button" class="tool" aria-pressed={tool === id} aria-label={label} title={label} onclick={() => choose(id)}><Icon name={icon} /></button>
         {/each}
+        {#if turns && myself && !live.viewer && !(acting && !isMaster)}<button type="button" class="tool" aria-label={m.table.actionsOf(fighterName(myself))} title={m.table.actionsOf(fighterName(myself))} onclick={() => openActs(myself!.id)}><Icon name="swords" /></button>{/if}
         {#if isMaster && !live.viewer}
           {#if turns}<button type="button" class="tool" aria-pressed={building} aria-label={m.table.build} title={m.table.build} onclick={() => { building = !building; if (!building && !PLAY.includes(tool)) tool = 'select'; }}><Icon name="wall" /></button>{/if}
           <button type="button" class="tool" aria-label={m.mesa.undo} title={m.mesa.undo} disabled={!live.canUndo} onclick={() => live.undo()}><Icon name="undo" /></button>
@@ -260,10 +353,10 @@
         {/if}
       </div>
       <!-- Quien juega lo tiene arriba del mapa: en el celular, abajo no se vería. -->
-      {#if acting && !isMaster && tool !== 'route'}{@render steps()}{/if}
-      <div class={['map', { measuring }]}>
-        <MapView bind:this={view} scene={drawn!} image={live.image} {own} fog={live.map.fog} explored={live.explored} onExplore={() => live.noteExplored()} {movable} {tool} {gridCells} bind:selected {showGrid} {measure} areas={live.areas} diagonals={live.table.diagonals} {labels}
-          {badges}
+      {#if acting && !isMaster && tool !== 'route' && !aim.action}{@render steps()}{/if}
+      <div class={['map', { measuring }]} bind:this={mapBox}>
+        <MapView bind:this={view} scene={drawn!} image={live.image} {own} fog={live.map.fog} explored={live.explored} onExplore={() => live.noteExplored()} {movable} {tool} {gridCells} bind:selected {showGrid} {measure} areas={[...live.areas, ...asked]} diagonals={live.table.diagonals} {labels}
+          {badges} targets={marked} onPick={panelOpen && aim.action && !aim.locked ? (entry) => { const fighter = fighterOf(entry, fighters); if (fighter && (fighter.id !== aim.by?.fighterId || aim.action?.save)) aim.pick(fighter.id); } : null} onTap={tapped}
           onChange={(next, step) => { change(next, step); if (tool === 'grid') tool = 'select'; }} />
         {#if live.eyes && live.map.fog && !own?.length}<p class="alone parchment-sheet">{m.mesa.sight.noToken}</p>{/if}
         {#if !live.image}<p class="wait" role="status"><span class="loading loading-spinner"></span>{m.mesa.pictureLoading}</p>{/if}
@@ -274,17 +367,25 @@
           <button type="button" class="tool" aria-label={m.mesa.zoom.all} title={m.mesa.zoom.all} onclick={() => view?.fitAll()}><Icon name="map" /></button>
         </div>
       </div>
-      <p class="help">{live.viewer ? m.mesa.sight.viewing(players.find(([id]) => id === live.viewer)?.[1] ?? '') : help}</p>
-      {#if acting && isMaster}{@render steps()}{/if}
+      <p class="help hint">{live.viewer ? m.mesa.sight.viewing(players.find(([id]) => id === live.viewer)?.[1] ?? '') : help}</p>
+      {#if acting && isMaster && !aim.action}{@render steps()}{/if}
       {#if offered.length}
         <div class="parchment-sheet unplaced" role="status">
           <p>{m.table.unplaced(formatList(offered.map(fighterName)))}</p>
           <span><button type="button" class="btn-ink" disabled={placing} onclick={() => put(offered)}><Icon name="plus" />{m.table.place}</button><button type="button" class="btn-quiet" onclick={() => (ignored = [...ignored, ...offered.map(({ id }) => id)])}>{m.table.notNow}</button></span>
         </div>
       {/if}
-      {#if measuring || live.areas.length}<MeasurePanel {live} {measure} {tool} reading={view?.reading()} onFollow={() => view?.follow()} onDrop={() => view?.dropStop()} onEdit={() => (tool = 'area')} />{/if}
+      {#if (measuring && !aimArea) || (aimArea && shaping && !aim.locked) || (live.areas.length && !aimArea)}<MeasurePanel {live} {measure} {tool} reading={view?.reading()} onFollow={() => view?.follow()} onDrop={() => view?.dropStop()} onEdit={() => (tool = 'area')} />{/if}
       {#if !isMaster && live.table.locked}<p class="help"><Icon name="lock" /> {m.mesa.tokens.allLockedPlayer}</p>{/if}
     </div>
+    {#if turns && panelOpen}
+      <div class="act" bind:this={paneBox}>
+        {#if aim.action}
+          {#key aim.turn}<AimPanel {fight} {aim} scene={scene} diagonals={live.table.diagonals} from={doer ?? undefined} {options} walled={(from, to) => !!view?.between(from, to)} area={aimArea} reached={reached.map(({ id }) => id)} behind={reached.filter(({ behind }) => behind).map(({ id }) => id)} bind:shaping
+            self={!!aim.action.area?.self} onTurn={turnArea} onArea={(on) => { if (on) placeArea(aim.action!); else { measure.dropArea(); tool = 'select'; } }} onClose={stopAim} />{/key}
+        {:else if acts}{#key acts.id}<FighterPanel {fight} fighter={acts} onAim={startAim} onClose={() => (actsId = '')} />{/key}{/if}
+      </div>
+    {/if}
     {#if turns}
       <div class="column turns" id={`${panel}-turns`} data-turns>
         {@render choices()}
@@ -347,12 +448,32 @@
   .fighting .map { height: calc(100dvh - 25.5rem); }
   .fighting .map.measuring { height: 42dvh; }
   .heading { display: none; }
+  /* Con las acciones abiertas, el mapa queda arriba y se desplazan ellas. */
+  .act { min-width: 0; padding-bottom: 1rem; }
+  .acting .hint { display: none; }
+  .acting { display: flex; flex-direction: column; }
+  .acting.on-map .stage { display: contents; }
+  .fighting.acting .map { position: sticky; top: 7rem; z-index: 5; flex: none; height: 34dvh; min-height: 13rem; }
+  .on-turns .act { display: none; }
   .fighting :global(.switch) { color: var(--parchment); }
   .on-map .turns, .on-turns :is(.stage, .edit) { display: none; }
+  /* El panel ya tiene sus dados: el botón flotante taparía los suyos. */
+  @media (max-width: 1023.98px) { :global(body:has(.acting.on-map) .dice-fab) { display: none; } }
   @media (min-width: 1024px) {
     .master { grid-template-columns: minmax(0, 1fr) 21rem; }
     .fighting { grid-template-columns: minmax(0, 1fr) 25rem; align-items: start; }
     .fighting.folded { grid-template-columns: minmax(0, 1fr); }
+    /* Las acciones ocupan el lugar de los turnos mientras se usan, aunque el panel esté plegado. */
+    .fighting.acting { display: grid; grid-template-columns: minmax(0, 1fr) 25rem; }
+    .fighting.acting .stage { display: flex; }
+    .fighting.acting .map { position: relative; top: auto; height: calc(100dvh - 19.5rem); }
+    .fighting.acting .map.measuring { height: calc(100dvh - 19.5rem); }
+    .act { position: sticky; top: 5rem; max-height: calc(100dvh - 5.5rem); overflow-y: auto; padding-bottom: 4.5rem; scrollbar-width: thin; }
+    .fighting .act { display: block; }
+    .acting .hint { display: block; }
+    .side-edit .act { display: none !important; }
+    /* Lo que queda fijo arma su propia pila: una ventana abierta desde ahí quedaría debajo de la barra. */
+    :is(.column, .act):has(:global([role='dialog'])) { z-index: 60; }
     .fighting :global(.switch) { display: none; }
     .fold { display: inline-flex; }
     .heading { display: flex; }
@@ -361,7 +482,7 @@
     .choices { display: flex; margin-bottom: 0.5rem; }
     .fighting .stage { display: flex; }
     .fighting .column, .side-turns .edit, .side-edit .turns, .folded .column { display: none; }
-    .side-turns:not(.folded) .turns, .side-edit:not(.folded) .edit { display: block; }
+    .side-turns:not(.folded, .acting) .turns, .side-edit:not(.folded) .edit { display: block; }
     .fighting .column { position: sticky; top: 5rem; max-height: calc(100dvh - 5.5rem); overflow-y: auto; padding-bottom: 4.5rem; scrollbar-width: thin; }
     .map { height: calc(100dvh - 14.5rem); }
     .map.measuring { height: calc(100dvh - 24rem); }

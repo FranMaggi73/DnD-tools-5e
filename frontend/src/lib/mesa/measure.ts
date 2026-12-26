@@ -159,6 +159,11 @@ export interface Area extends Point { shape: Shape; size: number; /** Solo la l�
 /** Las medidas más comunes de los conjuros del SRD 5.2.1, en pies. */
 export const COMMON: Record<Shape, readonly number[]> = { circle: [5, 10, 15, 20, 30, 40, 60], cone: [15, 30, 60], square: [5, 10, 15, 20, 30, 40], line: [30, 60, 100] };
 export const newArea = (at: Point, more: Partial<Area> = {}): Area => ({ shape: 'circle', size: 20, width: 5, angle: 0, label: '', ...more, x: Math.round(at.x * 2) / 2, y: Math.round(at.y * 2) / 2 });
+/** De dónde nace un área que sale de una ficha y apunta hacia un lado: del borde de su espacio, para que no la alcance a ella. */
+export function besideToken({ x, y, size }: Pick<Token, 'x' | 'y' | 'size'>, angle: number): Point {
+  const turn = (angle * Math.PI) / 180, cos = Math.cos(turn), sin = Math.sin(turn), half = Math.max(1, SIZES[size]) / 2 / Math.max(Math.abs(cos), Math.abs(sin));
+  return { x: x + cos * half, y: y + sin * half };
+}
 /** De qué lado del origen cae un punto: cuánto hacia adelante y cuánto al costado, en casilleros. */
 function facing(area: Area, x: number, y: number) {
   const turn = (area.angle * Math.PI) / 180, cos = Math.cos(turn), sin = Math.sin(turn), dx = x - area.x, dy = y - area.y;

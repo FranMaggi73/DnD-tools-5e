@@ -13,6 +13,7 @@
   import { isIncapacitated } from '$lib/rules/2024';
   import { attacksOf } from '$lib/rules/attacks';
   import { cantripRules } from '$lib/rules/cantrips';
+  import { spellAction, weaponAction, type MapAction } from '$lib/rules/mapActions';
   import { CatalogMissing } from '$lib/rules/catalogMissing';
   import type { CatalogSpell, LearnedSpell } from '$lib/rules/characterBuilder';
   import { poolLabel } from '$lib/rules/classResources';
@@ -35,7 +36,8 @@
   import SpellDetail from './SpellDetail.svelte';
   import StrikeFields from './StrikeFields.svelte';
 
-  let { character }: { character: Character } = $props();
+  /** `onAim`: sobre un mapa, en vez de tirar suelto se elige a quién. */
+  let { character, onAim }: { character: Character; onAim?: (action: MapAction) => void } = $props();
   let items = $state<InventoryItem[]>([]);
   let pools = $state<ResourcePool[]>([]);
   let waiting = $state({ items: true, pools: true });
@@ -107,6 +109,13 @@
     const power = rules && spellAttack(character, spell.from);
     return rules && power ? { ...rules, ...power } : null;
   }
+  /** Un truco que se puede apuntar: con ataque, con salvación o con área. */
+  function aimed(spell: LearnedSpell, name: string): MapAction | null {
+    const detail = detailOf(spell);
+    if (!onAim || spell.level || !detail || detail.concentration) return null;
+    const action = spellAction(detail, name, spellAttack(character, spell.from), character.level);
+    return action.bonus !== null || action.save ? action : null;
+  }
   function toggle(target: QuickTarget & { kind: 'spell' }) {
     const key = keyOf(target);
     open = open === key ? '' : key;
@@ -134,7 +143,7 @@
     catch (cause) { error = errorText(cause, m.activity.counters.saveFailed); }
     finally { busy = false; }
   }
-  let strikes = $derived(dice.campaignId && shown.some((target) => target.kind === 'attack' || (target.kind === 'spell' && rollsOf(target.spell))));
+  let strikes = $derived(!onAim && dice.campaignId && shown.some((target) => target.kind === 'attack' || (target.kind === 'spell' && rollsOf(target.spell))));
 </script>
 
 <section aria-label={m.characters.quick.title}>
@@ -154,9 +163,14 @@
             {const attack = $derived(target.attack)}
             <div class="who"><strong>{name}</strong><span>{damageLabel(attack.type).toLowerCase()}</span></div>
             <div class="do">
+              {#if onAim}
+                <button type="button" class="btn use" aria-label={m.table.useOf(name)} onclick={() => onAim(weaponAction(attack, name))}>{m.table.use}</button>
+                {#if attack.twoHanded}<button type="button" class="btn" aria-label={m.table.useTwoOf(name)} onclick={() => onAim(weaponAction(attack, name, true))}>{m.characters.attacks.twoHanded}</button>{/if}
+              {:else}
               <Check what={{ kind: 'attack', key: attack.name }} bonus={attack.toHit} author={dice.campaignId ? character.name : null} onRoll={(result) => (strike.critical = result.natural === 20)} />
               <DamageButton damage={attack.damage} type={attack.type} name={attack.name} shown={name} author={character.name} bind:strike />
               {#if attack.twoHanded}<DamageButton damage={attack.twoHanded} type={attack.type} name={attack.name} shown={name} author={character.name} twoHanded bind:strike />{/if}
+              {/if}
             </div>
           {:else if target.kind === 'pool'}
             {const pool = $derived(target.pool)}
@@ -170,15 +184,17 @@
             {const detail = $derived(detailOf(spell))}
             {const rolls = $derived(spell.level ? null : rollsOf(spell))}
             {const expanded = $derived(open === keyOf(target))}
+            {const aim = $derived(aimed(spell, name))}
             <button type="button" class="who" aria-expanded={expanded} onclick={() => toggle(target)}><strong>{name}</strong><span>{spellNote(spell)}</span></button>
             <div class="do">
-              {#if rolls}
+              {#if aim}<button type="button" class="btn use" aria-label={m.table.useOf(name)} onclick={() => onAim?.(aim)}>{m.table.use}</button>
+              {:else if rolls}
                 {#if rolls.save}<span class="save">{m.characters.quick.save(String(rolls.dc), ABILITY_NAMES[rolls.save])}</span>
                 {:else}<Check what={{ kind: 'attack', key: spell.name }} bonus={rolls.bonus} author={dice.campaignId ? character.name : null} onRoll={(result) => (strike.critical = result.natural === 20)} />{/if}
                 <DamageButton damage={{ dice: rolls.dice, bonus: 0 }} type={rolls.type} name={spell.name} shown={name} author={character.name} canCrit={!rolls.save} bind:strike />
               {/if}
               {#if spell.level || detail?.concentration}<button type="button" class="btn use" aria-label={m.builder.spells.castOf(name)} onclick={() => (toCast = spell)}>{m.builder.spells.cast}</button>
-              {:else if !rolls}<button type="button" class="btn use" aria-label={m.characters.quick.seeOf(name)} aria-expanded={expanded} onclick={() => toggle(target)}>{m.characters.quick.see}</button>{/if}
+              {:else if !rolls && !aim}<button type="button" class="btn use" aria-label={m.characters.quick.seeOf(name)} aria-expanded={expanded} onclick={() => toggle(target)}>{m.characters.quick.see}</button>{/if}
             </div>
             {#if expanded}
               <div class="panel w-full space-y-2 bg-parchment-light">

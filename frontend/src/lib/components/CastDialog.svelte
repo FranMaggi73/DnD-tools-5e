@@ -11,7 +11,10 @@
   import type { CatalogSpell, CharacterBuild } from '$lib/rules/characterBuilder';
   import { castSources, missingSlots, sourceLabel } from '$lib/rules/spellcasting';
   import { resourcePools, type ResourcePool } from '$lib/rules/tablePlay';
+  import { spellAction } from '$lib/rules/mapActions';
+  import { combatActions } from '$lib/stores/combatActions.svelte';
   import type { Character } from '$lib/types';
+  import { spellAttack } from '$lib/utils/sheetLabels';
   import Dialog from './Dialog.svelte';
   import RollText from './RollText.svelte';
   interface Props {
@@ -62,10 +65,13 @@
   }
   // El segundo toque de un doble toque puede caer sobre «Lanzar» apenas se abre: gastaría un espacio sin confirmarlo.
   const opened = performance.now();
-  const cast = () => performance.now() - opened > 400 && run(() => api.castSpell(character.id, {
+  const cast = () => performance.now() - opened > 400 && run(async () => { await api.castSpell(character.id, {
     name: spell.name, level: spell.level, concentration, poolId: source?.id || '',
     ...(choice === 'ritual' || choice === 'other' ? { free: choice } : {})
-  }), true);
+  });
+    // Con un mapa abierto, sigue ahí: se elige a quién o se acomoda el área.
+    if (detail) combatActions.launch(character.id, spellAction(detail, name, spellAttack(character, spell.from), character.level, Math.max(spell.level, source?.level ?? spell.level)));
+  }, true);
   const addSlots = () => run(() => api.changeResource(character.id, { kind: 'add', pools: missing.map((pool) => ({ ...pool, id: api.newResourceId() })) }));
 </script>
 

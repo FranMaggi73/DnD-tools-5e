@@ -58,7 +58,8 @@ function decodeEffects(value: unknown): TimedEffect[] {
   });
 }
 export type HealthAction =
-  | { type: 'damage'; amount: number; damageType?: DamageType; critical?: boolean }
+  /** `final`: ya se le descontaron las resistencias, y va tal cual. */
+  | { type: 'damage'; amount: number; damageType?: DamageType; critical?: boolean; final?: boolean }
   | { type: 'heal'; amount: number }
   | { type: 'temporary'; amount: number }
   | { type: 'deathSave'; roll: number; modifier?: number }
@@ -126,7 +127,8 @@ export function applyHealthAction(state: HealthState, action: HealthAction): Hea
   const r = next.rules;
   if (action.type === 'damage') {
     let damage = amount(action.amount);
-    if (action.damageType) {
+    if (action.final) { /* sin más cuentas */ }
+    else if (action.damageType) {
       if (r.immunities.includes(action.damageType)) damage = 0;
       else {
         if (r.resistances.includes(action.damageType) || next.conditions.includes('Petrified')) damage = Math.floor(damage / 2);

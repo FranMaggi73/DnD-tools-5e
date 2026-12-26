@@ -7,6 +7,7 @@
   import type { ConditionName, HealthAction } from '$lib/rules/2024';
   import { stepText } from '$lib/rules/activity';
   import { savesOf } from '$lib/rules/rollRequest';
+  import { combatActions } from '$lib/stores/combatActions.svelte';
   import { rollRequests } from '$lib/stores/rollRequests.svelte';
   import type { Character, Combatant } from '$lib/types';
   import { characterInCombat, isLinkedCharacter } from '$lib/utils/combatSheet';
@@ -89,10 +90,13 @@
   function closeGroup() {
     showGroupHealth = false;
     rollRequests.sharing = false;
+    combatActions.spread = null;
     fight.error = '';
   }
-  let saves = $derived(rollRequests.sharing && rollRequests.request && rollRequests.secret
-    ? savesOf(combatants, rollRequests.request, rollRequests.secret, rollRequests.answers, rollRequests.asked.map(({ id }) => id)) : null);
+  /** El daño que ya se tiró, si es el de este pedido. */
+  let preset = $derived(combatActions.spread && (combatActions.spread.saves || combatActions.spread.requestId === rollRequests.request?.requestId) ? combatActions.spread : null);
+  let saves = $derived(combatActions.spread?.saves ?? (rollRequests.sharing && rollRequests.request && rollRequests.secret
+    ? savesOf(combatants, rollRequests.request, rollRequests.secret, rollRequests.answers, rollRequests.asked.map(({ id }) => id)) : null));
   $effect(() => { if (saves && isDM && combatants.length) showGroupHealth = true; });
 
   // La dificultad se mide con el grupo que está peleando; mientras no haya nadie, con todos los de la campaña.
@@ -174,7 +178,7 @@
   onRemove={(condition) => change(() => api.removeCondition(opened!.id, condition))} onClose={close} />
 
 {#if showParty}<Dialog title={m.combat.party} size="xl" closeOnBackdrop onClose={() => (showParty = false)}><PartySummary characters={party} onAsk={() => (showParty = false)} /></Dialog>{/if}
-{#if showGroupHealth && isDM}{#key !!saves}<GroupHealthModal {combatants} {saves} busy={fight.busy} error={fight.error} onApply={applyGroup} onClose={closeGroup} />{/key}{/if}
+{#if showGroupHealth && isDM}{#key !!saves}<GroupHealthModal {combatants} {saves} preset={saves ? preset : null} busy={fight.busy} error={fight.error} onApply={applyGroup} onClose={closeGroup} />{/key}{/if}
 <AddCombatantModal isOpen={adding} players={characters.filter(({ id }) => !combatants.some(({ characterId }) => characterId === id))} inCombat={combatants.filter(({ characterId }) => characterId).length}
   {creatures} levels={partyLevels} {summoners} onAddCreatures={addCreatures} onAddCharacters={addCharacters} onAskInitiative={(chosen) => fight.askInitiative(encounter.id, chosen)} onClose={() => (adding = false)} />
 {#if summon?.monsterSlug}<SummonModal fighter={summon} onClose={() => (summonId = '')} />{/if}

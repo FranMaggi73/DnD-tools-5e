@@ -10,6 +10,7 @@
   import EncounterTemplates from '$lib/components/EncounterTemplates.svelte';
   import Icon from '$lib/components/Icon.svelte';
   import OwnCreatures from '$lib/components/OwnCreatures.svelte';
+  import { combatActions } from '$lib/stores/combatActions.svelte';
   import { ownCreatures } from '$lib/stores/creatures.svelte';
   import { headerTitle } from '$lib/stores/uiStore';
   import { Fight } from './fight.svelte';
@@ -39,6 +40,8 @@
   let creating = $state(false);
   let sheet = $state(false);
   let logOpen = $state(false);
+  // Al lanzar algo que sigue en el mapa, la ficha deja verlo.
+  $effect(() => { if (combatActions.casts) sheet = false; });
   $effect(() => { if (isMaster) return ownCreatures.watch(uid); });
   $effect(() => {
     const mine = fight.myTurn;

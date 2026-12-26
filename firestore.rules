@@ -660,6 +660,36 @@ service cloud.firestore {
     (dm(request.resource.data.campaignId) || shownMap(request.resource.data.campaignId, request.resource.data.mapId));
    allow delete: if signed() && ((resource.data.userId == request.auth.uid && member(resource.data.campaignId)) || master(resource.data.campaignId));
   }
+  // Un ataque o un conjuro que un jugador manda desde el mapa. Lo leen su autor y quien dirige. El jugador lo escribe y suma
+  // el daño que tiró; si acierta, y cuánto daño entra, lo decide quien dirige: su dispositivo compara con la CA, que nunca viaja.
+  // Acá no se toca la vida de nadie: eso sigue en `combatants`, que solo escribe quien dirige. Seis lugares por persona, que se reusan.
+  function actsAs(d) {
+   let hero = request.auth.uid + '_' + d.campaignId;
+   let e = get(/databases/$(database)/documents/encounters/$(d.encounterId)).data;
+   return e.campaignId == d.campaignId && activeEncounter(d.encounterId) && hero in e.get('characterIds', []) &&
+    (d.fighterId == d.encounterId + '_' + hero ||
+     (get(/databases/$(database)/documents/combat_public/$(d.fighterId)).data.encounterId == d.encounterId && get(/databases/$(database)/documents/combat_public/$(d.fighterId)).data.get('allyId', '') == hero));
+  }
+  function newAction(d) {
+   return d.keys().hasOnly(['campaignId', 'encounterId', 'userId', 'fighterId', 'name', 'kind', 'action', 'spell', 'targets', 'total', 'natural', 'outcome', 'save', 'dc', 'onSave', 'areaJson', 'damageJson', 'critical', 'createdAt']) &&
+    d.userId == request.auth.uid && text(d.encounterId, 1, 200) && text(d.fighterId, 1, 400) && text(d.name, 1, 200) && d.kind in ['attack', 'save'] && text(d.action, 1, 200) && text(d.spell, 0, 200) &&
+    d.targets is list && d.targets.size() <= 60 && d.outcome == '' && (d.total == null || integer(d.total, -100, 300)) && (d.natural == null || integer(d.natural, 1, 20)) &&
+    d.save in ['', 'strength', 'dexterity', 'constitution', 'intelligence', 'wisdom', 'charisma'] && (d.dc == null || integer(d.dc, 1, 40)) && d.onSave in ['', 'half', 'none'] &&
+    text(d.areaJson, 0, 300) && text(d.damageJson, 0, 500) && d.critical is bool && d.createdAt == request.time;
+  }
+  match /combat_actions/{id} {
+   allow get: if signed() && (resource == null || resource.data.userId == request.auth.uid || dm(resource.data.campaignId));
+   allow list: if dm(resource.data.campaignId);
+   allow create: if id.matches(request.resource.data.campaignId + '_' + request.auth.uid + '_[0-5]') && newAction(request.resource.data) && member(request.resource.data.campaignId) && actsAs(request.resource.data);
+   allow update: if
+    // Un lugar que se reusa.
+    (resource.data.userId == request.auth.uid && request.resource.data.campaignId == resource.data.campaignId && newAction(request.resource.data) && member(resource.data.campaignId) && actsAs(request.resource.data)) ||
+    // El daño de un ataque que no falló, una sola vez.
+    (resource.data.userId == request.auth.uid && resource.data.damageJson == '' && resource.data.outcome != 'miss' && member(resource.data.campaignId) &&
+     request.resource.data.diff(resource.data).affectedKeys().hasOnly(['damageJson', 'critical']) && text(request.resource.data.damageJson, 2, 500) && request.resource.data.critical is bool) ||
+    (dm(resource.data.campaignId) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['outcome']) && request.resource.data.outcome in ['hit', 'miss']);
+   allow delete: if signed() && (resource == null || (resource.data.userId == request.auth.uid && member(resource.data.campaignId)) || master(resource.data.campaignId));
+  }
   match /{document=**} { allow read, write: if false; }
  }
 }
