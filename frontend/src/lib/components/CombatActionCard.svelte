@@ -24,7 +24,7 @@
   let open = $state(true);
   let busy = $state(false);
   let error = $state('');
-  let name = $derived(action.spell ? catalogName('spells', action.action, action.spell) : catalogName('items', action.action));
+  let name = $derived(action.shown || (action.spell ? catalogName('spells', action.action, action.spell) : catalogName('items', action.action)));
   let who = $derived(fighterName(fighters.find(({ id }) => id === action.fighterId) ?? { name: action.name }));
   let target = $derived(fighters.find(({ id }) => id === action.targets[0]));
   let taken = $derived(target && action.damage ? takes(target, action.damage) : []);

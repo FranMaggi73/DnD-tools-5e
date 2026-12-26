@@ -380,6 +380,7 @@
     </div>
     {#if turns && panelOpen}
       <div class="act" bind:this={paneBox}>
+        {@render choices()}
         {#if aim.action}
           {#key aim.turn}<AimPanel {fight} {aim} scene={scene} diagonals={live.table.diagonals} from={doer ?? undefined} {options} walled={(from, to) => !!view?.between(from, to)} area={aimArea} reached={reached.map(({ id }) => id)} behind={reached.filter(({ behind }) => behind).map(({ id }) => id)} bind:shaping
             self={!!aim.action.area?.self} onTurn={turnArea} onArea={(on) => { if (on) placeArea(aim.action!); else { measure.dropArea(); tool = 'select'; } }} onClose={stopAim} />{/key}
@@ -479,7 +480,7 @@
     .heading { display: flex; }
     .fighting .map { height: calc(100dvh - 19.5rem); }
     .fighting .map.measuring { height: calc(100dvh - 26rem); }
-    .choices { display: flex; margin-bottom: 0.5rem; }
+    .choices { display: flex; color: var(--parchment); margin-bottom: 0.5rem; }
     .fighting .stage { display: flex; }
     .fighting .column, .side-turns .edit, .side-edit .turns, .folded .column { display: none; }
     .side-turns:not(.folded, .acting) .turns, .side-edit:not(.folded) .edit { display: block; }

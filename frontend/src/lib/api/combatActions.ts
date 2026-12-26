@@ -16,6 +16,8 @@ export interface CombatAction {
   kind: 'attack' | 'save';
   /** El arma, el conjuro o la acción, como está guardado. */
   action: string; spell: string;
+  /** Cómo se lee, en lo que hace quien dirige: no sale de su dispositivo. */
+  shown?: string;
   targets: string[];
   total: number | null; natural: number | null;
   /** Lo escribe el dispositivo de quien dirige. */
@@ -27,7 +29,7 @@ export interface CombatAction {
   critical: boolean;
   createdAt: number;
 }
-export type NewAction = Omit<CombatAction, 'id' | 'userId' | 'outcome' | 'createdAt'>;
+export type NewAction = Omit<CombatAction, 'id' | 'userId' | 'outcome' | 'createdAt' | 'shown'>;
 
 const SLOTS = 6;
 /** Los lugares se usan de a uno, en ronda: nunca se acumulan. */

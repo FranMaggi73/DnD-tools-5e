@@ -136,7 +136,7 @@
     if (!damage) return;
     error = '';
     damaged = true;
-    if (fight.isDM) combatActions.add({ ...base(), userId: fight.uid, kind: 'attack', targets: [target.fighter.id], total: attacked!.total, natural: attacked!.natural, outcome: 'hit', save: '', dc: null, onSave: '', area: null, damage, critical });
+    if (fight.isDM) combatActions.add({ ...base(), shown: action.shown, userId: fight.uid, kind: 'attack', targets: [target.fighter.id], total: attacked!.total, natural: attacked!.natural, outcome: 'hit', save: '', dc: null, onSave: '', area: null, damage, critical });
     else api.sendDamage(sentId, damage, critical).catch((cause) => { damaged = false; error = errorText(cause); });
   }
   function cast() {
@@ -147,7 +147,7 @@
     damaged = true;
     aim.locked = true;
     const entry = { kind: 'save' as const, targets: chosen.slice(0, 60), total: null, natural: null, save: action.save.ability, dc: action.save.dc, onSave: action.onSave ?? '' as const, area, damage, critical: false };
-    if (fight.isDM) combatActions.add({ ...base(), userId: fight.uid, outcome: '', ...entry }); else send(entry);
+    if (fight.isDM) combatActions.add({ ...base(), shown: action.shown, userId: fight.uid, outcome: '', ...entry }); else send(entry);
   }
   let known = $derived(action.damage.map((part) => { try { const { formula, flat } = damageRoll(part); return `${formula || flat}${part.type ? ` ${damageLabel(part.type).toLowerCase()}` : ''}`; } catch { return ''; } }).filter(Boolean).join(' + '));
 </script>
@@ -242,6 +242,7 @@
   .tick { display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; }
   .result { display: flex; align-items: center; gap: 0.75rem; font-size: 1.125rem; font-weight: 700; }
   .result strong { font-size: 2.25rem; line-height: 1; }
+  .notice :global(svg) { display: inline-block; vertical-align: -0.15em; }
   section :global(.mirror) { transform: scaleX(-1); }
   .hit { color: #285a22; }
   .miss { color: #8c1c13; }

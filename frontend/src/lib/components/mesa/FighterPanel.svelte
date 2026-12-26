@@ -40,6 +40,8 @@
   </header>
   {#if own && out}<p class="text-ink-soft">{m.table.cannotAct(STATE_LABELS[shape])}</p>
   {:else if own}
+    <!-- Transformado, ataca como la bestia. -->
+    {#if character?.build?.form}<CreatureActions slug={character.build.form.slug} author={fighter.name} secret={hidden} onAim={(action) => onAim(by, action)} />{/if}
     {#if character}<QuickActions {character} onAim={(action) => onAim(by, action)} />
     {:else if fighter.monsterSlug}<CreatureActions slug={fighter.monsterSlug} author={fighter.name} secret={hidden} onAim={(action) => onAim(by, action)} />{/if}
     <button type="button" class="btn-quiet" onclick={() => onAim(by, other())}><Icon name="swords" />{m.table.other}</button>

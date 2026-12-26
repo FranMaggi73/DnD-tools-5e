@@ -131,5 +131,6 @@
   small { color: var(--ink-soft); font-size: 0.9375rem; }
   li { display: flex; align-items: center; gap: 0.375rem; min-height: 2.75rem; }
   li > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .notice :global(svg) { display: inline-block; vertical-align: -0.15em; }
   section :global(.mirror) { transform: scaleX(-1); }
 </style>
