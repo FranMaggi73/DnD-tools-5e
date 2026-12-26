@@ -28,3 +28,22 @@ ejemplo.
 
 Hace falta Node, las dependencias instaladas (`pnpm install` en la raíz y en `frontend`) y Java 21. Si Java o el
 emulador están en `.tools`, los encuentra solo. Si avisa que un puerto está ocupado, cerrá la otra prueba abierta.
+
+## Probar el mapa
+
+El mapa con luces todavía no está en la aplicación: tiene su propia página de prueba, que no se publica. No usa
+emuladores ni Java, y no guarda nada.
+
+```sh
+node scripts/demo/mapa.mjs
+```
+
+Abre <http://127.0.0.1:5195>. Si ese puerto está ocupado, agregá `--port=5196`. En una pantalla ancha muestra la vista
+de quien dirige y la de jugador a la vez; en una angosta se cambia con un botón.
+
+- **Como jugador**: arrastrá a Bruna hasta la puerta de la derecha. No pasa hasta que quien dirige la abre, tocándola.
+- **Como quien dirige**: dibujá paredes, puertas y luces, o cambiá la luz ambiente. El ícono de una flecha hacia atrás
+  deshace.
+- **Lyra** ve en la oscuridad y **Bruna** no: cambiá quién juega y compará.
+- «Usar una imagen tuya» abre un mapa de tu computadora para probar la grilla. La imagen no sale de ahí.
+- «Medir rendimiento» usa 300 paredes, 12 luces y 20 fichas, y dice cuántos cuadros por segundo salen.

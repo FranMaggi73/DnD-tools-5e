@@ -1,6 +1,7 @@
 /** @type {import('tailwindcss').Config} */
 export default {
-  content: ['./src/**/*.{html,js,svelte,ts}'],
+  // El mapa trae sus propios estilos. Sin esto, Tailwind tomaría palabras sueltas de su código por clases y todos bajarían de más.
+  content: ['./src/**/*.{html,js,svelte,ts}', '!./src/lib/mesa/**'],
   theme: {
     extend: {
       fontFamily: {
