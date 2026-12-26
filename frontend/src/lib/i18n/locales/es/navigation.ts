@@ -13,7 +13,7 @@ export default {
   signOut: 'Cerrar sesión',
   campaignSections: 'Secciones de la campaña',
   home: 'Inicio',
-  combat: 'Combate',
+  table: 'Mesa',
   characters: 'Personajes',
   calendar: 'Calendario',
   library: 'Biblioteca',

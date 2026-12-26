@@ -3,7 +3,6 @@ import { formatNumber } from '../../format';
 import type en from '../en/mesa';
 
 export default {
-  title: '桌面',
   link: '地图',
   opening: '正在打开地图……',
   loadFailed: '无法加载地图。',

@@ -12,7 +12,7 @@ export default {
   signOut: '退出登录',
   campaignSections: '战役栏目',
   home: '主页',
-  combat: '战斗',
+  table: '桌面',
   characters: '角色',
   calendar: '日历',
   library: '资料库',

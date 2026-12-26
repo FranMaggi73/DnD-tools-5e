@@ -13,7 +13,7 @@
   let { campaignId, placement }: Props = $props();
   const SECTIONS: Section[] = $derived([
     { path: '', label: m.navigation.home, icon: 'home' },
-    { path: '/combat', label: m.navigation.combat, icon: 'swords' },
+    { path: '/mesa', label: m.navigation.table, icon: 'map' },
     { path: '/characters', label: m.navigation.characters, icon: 'hero' },
     { path: '/calendar', label: m.navigation.calendar, icon: 'calendar' },
     { path: '/library', label: m.navigation.library, icon: 'book' },

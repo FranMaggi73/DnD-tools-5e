@@ -225,8 +225,8 @@ export default {
   },
 
   errors: {
-    openCombatFirst: 'The DM must open Combat once to update this encounter.',
-    inCombat: 'The character is in combat. Manage their state from Combat; to edit the sheet or rest, remove them from the encounter or end it.',
+    openCombatFirst: 'The DM must open the Table once to update this encounter.',
+    inCombat: 'The character is in combat. Manage their state from the Table; to edit the sheet or rest, remove them from the encounter or end it.',
     attunementRange: 'The adjustment goes from -10 to 20.',
     armorExtraRange: 'The bonus goes from -10 to 20.',
     armorRange: 'AC goes from 1 to 99.',

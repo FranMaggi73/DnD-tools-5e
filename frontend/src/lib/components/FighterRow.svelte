@@ -32,9 +32,11 @@
     actions?: Snippet;
     menu?: Snippet;
     extra?: Snippet;
+    /** En una columna angosta se ve como en el celular, aunque la pantalla sea ancha. */
+    narrow?: boolean;
   }
 
-  let { id, name, hero, current = false, mine = false, ally = '', initiative, armorClass = null, currentHp = null, maxHp = null, temporaryHp = 0, status = '', down = false, dead = false, hidden = false, onOpen, onLife, lifeOpen = false, meta, chips, actions, menu, extra }: Props = $props();
+  let { id, name, hero, current = false, mine = false, ally = '', initiative, armorClass = null, currentHp = null, maxHp = null, temporaryHp = 0, status = '', down = false, dead = false, hidden = false, onOpen, onLife, lifeOpen = false, meta, chips, actions, menu, extra, narrow = false }: Props = $props();
 
   // «Goblin 3» muestra su número: es lo que distingue a las criaturas iguales.
   let seal = $derived(name.match(/\s(\d{1,3})$/)?.[1] || [...name.trim()][0]?.toUpperCase() || '?');
@@ -42,7 +44,7 @@
   let lifeText = $derived(temporaryHp ? m.combat.hpOfTemporary(currentHp ?? 0, maxHp ?? 0, temporaryHp) : m.combat.hpOf(currentHp ?? 0, maxHp ?? 0));
 </script>
 
-<li id={`combatant-${id}`} class="fighter" class:current class:down aria-current={current ? 'true' : undefined}>
+<li id={`combatant-${id}`} class="fighter" class:wide={!narrow} class:current class:down aria-current={current ? 'true' : undefined}>
   <span class="seal" class:hero class:hidden aria-hidden="true">{#if dead}<Icon name="skull" />{:else}{seal}{/if}</span>
 
   <div class="who">
@@ -149,38 +151,38 @@
 
   /* En escritorio la vida y las acciones quedan alineadas en columnas, para recorrerlas de un vistazo. */
   @media (min-width: 768px) {
-    .fighter, .fighter:not(:has(.menu-slot)) {
+    .wide, .wide:not(:has(.menu-slot)) {
       grid-template-columns: auto minmax(0, 1fr) 6.5rem minmax(7rem, 11rem);
       grid-template-areas: 'seal who hp bar' 'seal chips chips chips' '. extra extra extra';
       column-gap: 1rem;
       padding: 0.75rem 1rem;
     }
     /* En tablet la barra va debajo de la vida, para no apretar los nombres. */
-    .fighter:has(.menu-slot) {
+    .wide:has(.menu-slot) {
       grid-template-columns: auto minmax(0, 1fr) 7rem 15.5rem 2.75rem;
       grid-template-areas: 'seal who hp actions menu' 'seal chips bar actions menu' '. extra extra extra extra';
     }
-    .fighter:has(.menu-slot) .bar { align-self: start; margin-top: 0.25rem; }
-    .bar, .actions { margin-top: 0; }
-    .actions { display: block; }
-    .current .name { font-size: 1.5rem; }
-    .temp { display: inline; margin-left: 0.25rem; font-size: inherit; }
-    button.hp { padding: 0; border: 0; background: none; }
-    .chips { margin-top: 0.375rem; }
-    .hp.reserved { grid-column: hp-start / bar-end; }
+    .wide:has(.menu-slot) .bar { align-self: start; margin-top: 0.25rem; }
+    .wide .bar, .wide .actions { margin-top: 0; }
+    .wide .actions { display: block; }
+    .wide.current .name { font-size: 1.5rem; }
+    .wide .temp { display: inline; margin-left: 0.25rem; font-size: inherit; }
+    .wide button.hp { padding: 0; border: 0; background: none; }
+    .wide .chips { margin-top: 0.375rem; }
+    .wide .hp.reserved { grid-column: hp-start / bar-end; }
   }
   @media (min-width: 1024px) {
-    .fighter:has(.menu-slot) {
+    .wide:has(.menu-slot) {
       grid-template-columns: auto minmax(0, 1fr) 6.5rem minmax(6rem, 9rem) 15.5rem 2.75rem;
       grid-template-areas: 'seal who hp bar actions menu' 'seal chips chips chips chips chips' '. extra extra extra extra extra';
     }
-    .fighter:has(.menu-slot) .bar { align-self: center; margin-top: 0; }
+    .wide:has(.menu-slot) .bar { align-self: center; margin-top: 0; }
   }
   /* Con más ancho, los estados pasan al medio y cada combatiente ocupa un solo renglón. */
   @media (min-width: 1152px) {
-    .fighter:not(:has(.menu-slot)) { grid-template-columns: auto minmax(0, 15rem) minmax(0, 1fr) 6.5rem 11rem; grid-template-areas: 'seal who chips hp bar' '. extra extra extra extra'; }
-    .fighter:has(.menu-slot) { grid-template-columns: auto minmax(0, 15rem) minmax(0, 1fr) 6.5rem 7rem 14.5rem 2.75rem; grid-template-areas: 'seal who chips hp bar actions menu' '. extra extra extra extra extra extra'; }
-    .chips { margin-top: 0; }
+    .wide:not(:has(.menu-slot)) { grid-template-columns: auto minmax(0, 15rem) minmax(0, 1fr) 6.5rem 11rem; grid-template-areas: 'seal who chips hp bar' '. extra extra extra extra'; }
+    .wide:has(.menu-slot) { grid-template-columns: auto minmax(0, 15rem) minmax(0, 1fr) 6.5rem 7rem 14.5rem 2.75rem; grid-template-areas: 'seal who chips hp bar actions menu' '. extra extra extra extra extra extra'; }
+    .wide .chips { margin-top: 0; }
   }
   /* En los celulares más angostos, la iniciativa y la CA entran al lado de una vida de tres cifras. */
   @media (max-width: 359px) {

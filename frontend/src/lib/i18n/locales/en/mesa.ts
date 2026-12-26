@@ -1,7 +1,6 @@
 import { formatNumber } from '../../format';
 
 export default {
-  title: 'Table',
   link: 'Map',
   opening: 'Opening the map…',
   loadFailed: 'The map could not be loaded.',

@@ -11,7 +11,7 @@ export default {
   signOut: 'Sign out',
   campaignSections: 'Campaign sections',
   home: 'Home',
-  combat: 'Combat',
+  table: 'Table',
   characters: 'Characters',
   calendar: 'Calendar',
   library: 'Library',

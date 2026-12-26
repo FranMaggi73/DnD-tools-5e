@@ -47,7 +47,7 @@
   function share() {
     rollRequests.sharing = true;
     open = false;
-    goto(`/campaigns/${request.campaignId}/combat`);
+    goto(`/campaigns/${request.campaignId}/mesa`);
   }
 
   // La iniciativa que va llegando se pasa sola al combate, de a una. Cuando están todas, el pedido se cierra.

@@ -14,6 +14,8 @@
     /** La bestia en la que está transformado. */
     form?: string;
     isCurrentTurn?: boolean;
+    /** Al costado del mapa. */
+    narrow?: boolean;
     busy?: boolean;
     onHealth?: (combatant: Combatant, action: HealthAction) => Promise<boolean>;
     onInitiative?: (combatant: Combatant, initiative: number) => void;
@@ -26,7 +28,7 @@
     onSpend?: (combatant: Combatant, change: { reactionUsed?: boolean; legendaryUsed?: number }) => void;
   }
 
-  let { combatant, form = '', isCurrentTurn = false, busy = false, onHealth, onInitiative, onUpdateHP, onAddCondition, onViewSheet, onVisibility, onRemove, onSpend }: Props = $props();
+  let { combatant, form = '', isCurrentTurn = false, narrow = false, busy = false, onHealth, onInitiative, onUpdateHP, onAddCondition, onViewSheet, onVisibility, onRemove, onSpend }: Props = $props();
 
   let amount = $state<number | null>(null);
   let name = $derived(fighterName(combatant));
@@ -182,6 +184,7 @@
   hero={!combatant.isNpc || !!combatant.allyId}
   ally={combatant.allyName}
   current={isCurrentTurn}
+  {narrow}
   initiative={combatant.initiative}
   armorClass={combatant.armorClass}
   currentHp={combatant.currentHp}

@@ -277,12 +277,12 @@ function getInviteURL(code: string | null | undefined): string {
 
     {#if saving}<p class="mb-4 flex items-center gap-3 text-[#ecdcb6]" role="status"><span class="loading loading-spinner loading-sm"></span>{m.campaign.preparingCopy}</p>{/if}
     {#if campaign.activeEncounterId}
-      <a href={`/campaigns/${campaignId}/combat`} class="fight"><Icon name="swords" class="text-2xl" /><span class="flex-1">{m.campaign.fighting}</span>{m.campaign.enter}<Icon name="right" /></a>
+      <a href={`/campaigns/${campaignId}/mesa`} class="fight"><Icon name="swords" class="text-2xl" /><span class="flex-1">{m.campaign.fighting}</span>{m.campaign.enter}<Icon name="right" /></a>
     {/if}
     <CalendarLine {campaignId} isDM={!!isDM} />
     <div class="mb-5 flex flex-wrap gap-2 text-[#ecdcb6]">
       {#if isDM}
-        {#if !campaign.activeEncounterId}<a href={`/campaigns/${campaignId}/combat`} class="btn-gold"><Icon name="swords" />{m.campaign.prepareCombat}</a>{/if}
+        {#if !campaign.activeEncounterId}<a href={`/campaigns/${campaignId}/mesa`} class="btn-gold"><Icon name="swords" />{m.campaign.prepareCombat}</a>{/if}
         <button type="button" onclick={() => (showInviteModal = true)} class="btn-quiet"><Icon name="mail" />{m.campaign.invite}</button>
       {:else}
         <a href={`/campaigns/${campaignId}/characters`} class={campaign.activeEncounterId ? 'btn-quiet' : 'btn-gold'}><Icon name="hero" />{m.campaign.myCharacter}</a>

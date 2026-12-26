@@ -1,8 +1,9 @@
 <script lang="ts">
-  import { untrack } from 'svelte';
+  import { untrack, type Snippet } from 'svelte';
   import { m } from '$lib/i18n';
   import { errorText } from '$lib/i18n/errors';
   import Icon, { type IconName } from '$lib/components/Icon.svelte';
+  import Tabs from '$lib/components/Tabs.svelte';
   import MapView, { type MapTool } from '$lib/mesa/MapView.svelte';
   import { playerScene } from '$lib/mesa/stored';
   import { toCell, type Token } from '$lib/mesa/scene';
@@ -17,9 +18,17 @@
   import TokenPanel from './TokenPanel.svelte';
   import LightPanel from './LightPanel.svelte';
   import DoorPanel from './DoorPanel.svelte';
-  interface Props { campaignId: string; uid: string; isMaster: boolean }
+  interface Props {
+    campaignId: string;
+    uid: string;
+    isMaster: boolean;
+    /** La lista de turnos, si hay un combate. Va al costado; en el celular, en otra pestaña. */
+    turns?: Snippet;
+    /** Para quien dirige: seguir sin el mapa. */
+    onLeave?: () => void;
+  }
 
-  let { campaignId, uid, isMaster }: Props = $props();
+  let { campaignId, uid, isMaster, turns, onLeave }: Props = $props();
   const live = untrack(() => new LiveMap(campaignId, uid, isMaster));
 
   const measure = new Measuring();
@@ -31,6 +40,19 @@
   let showGrid = $state(true);
   let mapsOpen = $state(false);
   let adding = $state(false);
+
+  /** En el celular, qué se ve. En la compu el mapa está siempre. */
+  let tab = $state<'map' | 'turns'>('map');
+  /** Qué hay al costado: los turnos o, para quien dirige, lo del mapa. */
+  let side = $state<'turns' | 'edit'>('turns');
+  const FOLDED = 'dnd-mesa-turnos';
+  let folded = $state(false);
+  try { folded = localStorage.getItem(FOLDED) === 'no'; } catch { /* a la vista */ }
+  function fold() {
+    folded = !folded;
+    try { localStorage.setItem(FOLDED, folded ? 'no' : 'si'); } catch { /* solo por esta vez */ }
+  }
+  const panel = $props.id();
 
   /** Lo que dijo la ficha del personaje al agregarla. */
   let checked = $state.raw<{ id: string; darkvision: number | null } | null>(null);
@@ -62,6 +84,10 @@
     ] as const : [])
   ]);
   let help = $derived(tool === 'grid' ? m.mesa.grid.markHelp(gridCells) : TOOLS.find(({ id }) => id === tool)?.help ?? '');
+  // Durante un combate quedan a mano las de jugar; las de armar el mapa, a un toque.
+  const PLAY = ['select', 'ruler', 'route', 'area'];
+  let building = $state(false);
+  let atHand = $derived(turns && !building ? TOOLS.filter(({ id }) => PLAY.includes(id)) : TOOLS);
   let measuring = $derived(tool === 'ruler' || tool === 'route' || tool === 'area');
   /** Cada medida arranca lista: con la ficha que estaba elegida, o con un área a la vista. */
   function choose(next: MapTool) {
@@ -92,6 +118,15 @@
 
 <svelte:window {onkeydown} />
 
+{#snippet choices()}
+  {#if turns && isMaster}
+    <div class="segmented choices" role="group" aria-label={m.table.side}>
+      <button type="button" aria-pressed={side === 'turns'} onclick={() => (side = 'turns')}>{m.table.turns}</button>
+      <button type="button" aria-pressed={side === 'edit'} onclick={() => (side = 'edit')}>{m.table.mapSide}</button>
+    </div>
+  {/if}
+{/snippet}
+
 {#if live.failure}
   <div class="notice mb-2" role="alert">
     <span>{live.failure.saving ? m.mesa.saveFailed : m.mesa.loadFailed} {errorText(live.failure.cause)}</span>
@@ -112,24 +147,29 @@
     <Icon name="map" class="mx-auto mb-3 text-5xl" />
     <h1 class="mb-2 text-2xl">{isMaster ? m.mesa.noMaps : m.mesa.nothingShown}</h1>
     <p>{isMaster ? m.mesa.noMapsHint : m.mesa.nothingShownHint}</p>
-    {#if isMaster}<button type="button" class="btn-ink mt-4" onclick={() => (mapsOpen = true)}><Icon name="plus" />{m.mesa.maps.add}</button>{/if}
+    {#if isMaster}<div class="mt-4 flex flex-wrap justify-center gap-3"><button type="button" class="btn-ink" onclick={() => (mapsOpen = true)}><Icon name="plus" />{m.mesa.maps.add}</button>{#if onLeave}<button type="button" class="btn-quiet" onclick={onLeave}>{m.table.withoutMap}</button>{/if}</div>{/if}
   </div>
+  {#if turns}<div class="mt-4">{@render turns()}</div>{/if}
 {:else}
-  <div class={['table', { master: isMaster }]}>
-    <div class="stage">
-      <div class="bar">
+  <div class={['table', turns ? `fighting on-${tab} side-${isMaster ? side : 'turns'}` : isMaster && 'master', { folded: turns && folded }]}>
+    {#if turns}<Tabs tabs={[{ id: 'map', label: m.mesa.link, icon: 'map' }, { id: 'turns', label: m.table.turns, icon: 'swords' }]} selected={tab} label={m.table.parts} panel={`${panel}-${tab}`} onSelect={(id) => (tab = id)} class="switch" />{/if}
+    <div class="stage" id={`${panel}-map`}>
+      <div class={['bar', turns && !isMaster && 'heading']}>
         {#if isMaster}
           <button type="button" class="name" onclick={() => (mapsOpen = true)}><Icon name="map" /><span class="truncate">{live.map.name}</span><Icon name="down" /></button>
           <button type="button" class="share" aria-pressed={shown} title={shown ? m.mesa.maps.hide : m.mesa.maps.show} onclick={() => live.setTable({ mapId: shown ? '' : live.mapId })}>
             <Icon name={shown ? 'eye' : 'hidden'} />{shown ? m.mesa.maps.shown : m.mesa.maps.notShown}
           </button>
         {:else}<h1 class="name plain"><span class="truncate">{live.map.name}</span></h1>{/if}
+        {#if turns}<button type="button" class="share fold" aria-expanded={!folded} onclick={fold}><Icon name={folded ? 'left' : 'right'} />{folded ? m.table.showTurns : m.table.hideTurns}</button>{/if}
+        {#if onLeave}<button type="button" class="tool" aria-label={m.table.withoutMap} title={m.table.withoutMap} onclick={onLeave}><Icon name="close" /></button>{/if}
       </div>
       <div class="bar tools" role="toolbar" aria-label={m.mesa.tools.label}>
-        {#each TOOLS as { id, label, icon } (id)}
+        {#each atHand as { id, label, icon } (id)}
           <button type="button" class="tool" aria-pressed={tool === id} aria-label={label} title={label} onclick={() => choose(id)}><Icon name={icon} /></button>
         {/each}
         {#if isMaster && !live.viewer}
+          {#if turns}<button type="button" class="tool" aria-pressed={building} aria-label={m.table.build} title={m.table.build} onclick={() => { building = !building; if (!building && !PLAY.includes(tool)) tool = 'select'; }}><Icon name="wall" /></button>{/if}
           <button type="button" class="tool" aria-label={m.mesa.undo} title={m.mesa.undo} disabled={!live.canUndo} onclick={() => live.undo()}><Icon name="undo" /></button>
           <button type="button" class="tool" aria-label={m.mesa.tokens.add} title={m.mesa.tokens.add} onclick={() => (adding = true)}><Icon name="plus" /></button>
         {/if}
@@ -150,8 +190,14 @@
       {#if measuring || live.areas.length}<MeasurePanel {live} {measure} {tool} reading={view?.reading()} onFollow={() => view?.follow()} onDrop={() => view?.dropStop()} onEdit={() => (tool = 'area')} />{/if}
       {#if !isMaster && live.table.locked}<p class="help"><Icon name="lock" /> {m.mesa.tokens.allLockedPlayer}</p>{/if}
     </div>
+    {#if turns}
+      <div class="column turns" id={`${panel}-turns`} data-turns>
+        {@render choices()}
+        {@render turns()}
+      </div>
+    {/if}
     {#if isMaster}
-      <aside class="parchment-sheet panel-side">
+      <aside class="column edit">{@render choices()}<div class="parchment-sheet panel-side">
         {#if players.length}
           <label class="as">{m.mesa.sight.viewAs}
             <select class="field-ink" value={live.viewer} onchange={(event) => { live.viewer = event.currentTarget.value; tool = 'select'; selected = ''; }}>
@@ -164,7 +210,7 @@
         {:else if light}<LightPanel {live} {light} onClose={() => (selected = '')} />
         {:else if door}<DoorPanel {live} {door} onClose={() => (selected = '')} />{/if}
         <MapSettings {live} bind:showGrid bind:gridCells marking={tool === 'grid'} onMark={() => { tool = tool === 'grid' ? 'select' : 'grid'; selected = ''; }} />
-      </aside>
+      </div></aside>
     {/if}
   </div>
 {/if}
@@ -196,11 +242,31 @@
   .as { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0.75rem; padding-bottom: 0.75rem; font-weight: 700; }
   .offline { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.375rem; padding: 0.375rem 0.75rem; border-radius: 0.5rem; background: #fff1c9; color: var(--ink); font-weight: 500; }
   .panel-side { padding: 0.875rem; min-width: 0; }
+  .column { min-width: 0; }
+  .choices, .fold { display: none; }
+  /* Con un combate, en el celular se ve una cosa por vez. */
+  .fighting .map { height: calc(100dvh - 25.5rem); }
+  .fighting .map.measuring { height: 42dvh; }
+  .heading { display: none; }
+  .fighting :global(.switch) { color: var(--parchment); }
+  .on-map .turns, .on-turns :is(.stage, .edit) { display: none; }
   @media (min-width: 1024px) {
     .master { grid-template-columns: minmax(0, 1fr) 21rem; }
+    .fighting { grid-template-columns: minmax(0, 1fr) 25rem; align-items: start; }
+    .fighting.folded { grid-template-columns: minmax(0, 1fr); }
+    .fighting :global(.switch) { display: none; }
+    .fold { display: inline-flex; }
+    .heading { display: flex; }
+    .fighting .map { height: calc(100dvh - 19.5rem); }
+    .fighting .map.measuring { height: calc(100dvh - 26rem); }
+    .choices { display: flex; margin-bottom: 0.5rem; }
+    .fighting .stage { display: flex; }
+    .fighting .column, .side-turns .edit, .side-edit .turns, .folded .column { display: none; }
+    .side-turns:not(.folded) .turns, .side-edit:not(.folded) .edit { display: block; }
+    .fighting .column { position: sticky; top: 5rem; max-height: calc(100dvh - 5.5rem); overflow-y: auto; padding-bottom: 4.5rem; scrollbar-width: thin; }
     .map { height: calc(100dvh - 14.5rem); }
     .map.measuring { height: calc(100dvh - 24rem); }
     /* Los dados flotan abajo a la derecha. */
-    .panel-side { max-height: calc(100dvh - 5.5rem); overflow-y: auto; padding-bottom: 4.5rem; }
+    .master .panel-side { max-height: calc(100dvh - 5.5rem); overflow-y: auto; padding-bottom: 4.5rem; }
   }
 </style>

@@ -21,5 +21,6 @@ import backup from './backup';
 import features from './features';
 import calendar from './calendar';
 import mesa from './mesa';
+import table from './table';
 
-export default { common, navigation, login, dashboard, sources, invitations, errors, catalog, rules, campaign, characters, builder, inventory, library, combat, encounter, rolls, notes, activity, backup, features, calendar, mesa };
+export default { common, navigation, login, dashboard, sources, invitations, errors, catalog, rules, campaign, characters, builder, inventory, library, combat, encounter, rolls, notes, activity, backup, features, calendar, mesa, table };

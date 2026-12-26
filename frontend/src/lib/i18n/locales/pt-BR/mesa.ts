@@ -3,7 +3,6 @@ import { formatNumber } from '../../format';
 import type en from '../en/mesa';
 
 export default {
-  title: 'Mesa',
   link: 'Mapa',
   opening: 'Abrindo o mapa…',
   loadFailed: 'Não foi possível carregar o mapa.',

@@ -224,8 +224,8 @@ export default {
   },
 
   errors: {
-    openCombatFirst: 'El DM debe abrir Combate una vez para actualizar este encuentro.',
-    inCombat: 'El personaje está en combate. Gestioná su estado desde Combate; para editar la ficha o descansar, retiralo del encuentro o finalizalo.',
+    openCombatFirst: 'El DM debe abrir la Mesa una vez para actualizar este encuentro.',
+    inCombat: 'El personaje está en combate. Gestioná su estado desde la Mesa; para editar la ficha o descansar, retiralo del encuentro o finalizalo.',
     attunementRange: 'El ajuste va de -10 a 20.',
     armorExtraRange: 'El bono va de -10 a 20.',
     armorRange: 'La CA va de 1 a 99.',

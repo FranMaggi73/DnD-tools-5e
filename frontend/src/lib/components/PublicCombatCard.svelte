@@ -10,12 +10,14 @@
     canViewSheet?: boolean;
     fighter: PublicCombatant;
     current?: boolean;
+    /** Al costado del mapa. */
+    narrow?: boolean;
     /** La trajo quien mira: puede abrir su ficha y tirar sus ataques. */
     summoned?: boolean;
     onViewSheet?: () => void;
   }
 
-  let { canViewSheet = false, fighter, current = false, summoned = false, onViewSheet }: Props = $props();
+  let { canViewSheet = false, fighter, current = false, narrow = false, summoned = false, onViewSheet }: Props = $props();
   let state = $derived(fighter.state);
   let fallen = $derived(!!state && ['unconscious', 'stable', 'dead'].includes(state));
 </script>
@@ -31,6 +33,7 @@
   hero={!!fighter.characterId || !!fighter.allyId}
   ally={fighter.allyName}
   {current}
+  {narrow}
   mine={canViewSheet}
   initiative={fighter.initiative}
   armorClass={fighter.armorClass}

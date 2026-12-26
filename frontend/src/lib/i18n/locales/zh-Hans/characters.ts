@@ -223,8 +223,8 @@ export default {
   },
 
   errors: {
-    openCombatFirst: 'DM 需要先打开一次“战斗”，以更新此遭遇。',
-    inCombat: '该角色正在战斗中。请在“战斗”中管理其状态；若要编辑角色卡或休息，请将其移出遭遇或结束遭遇。',
+    openCombatFirst: 'DM 需要先打开一次“桌面”，以更新此遭遇。',
+    inCombat: '该角色正在战斗中。请在“桌面”中管理其状态；若要编辑角色卡或休息，请将其移出遭遇或结束遭遇。',
     attunementRange: '调整范围为 -10 到 20。',
     armorExtraRange: '加值范围为 -10 到 20。',
     armorRange: 'AC 范围为 1 到 99。',
