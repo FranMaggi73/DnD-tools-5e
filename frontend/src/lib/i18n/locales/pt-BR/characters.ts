@@ -59,14 +59,13 @@ export default {
   sheet: 'Ficha',
   inventory: 'Inventário',
   openSheet: 'Abrir a ficha completa',
-  buildTitle: 'Origem, traços e magia',
+  buildTitle: 'Origem e traços',
   origin: 'Origem:',
   lineage: 'Linhagem:',
   weapons: 'Armas:',
   armor: 'Armaduras:',
   tools: 'Ferramentas:',
   languages: 'Idiomas:',
-  spellbook: (count) => `Livro de magias (${count})`,
   customFeature: 'Traço personalizado',
   choices: 'Escolhas e notas',
   saveFailed: 'Não foi possível salvar.',
@@ -116,6 +115,15 @@ export default {
     and: ' e ',
     spendDice: 'Dados a gastar em um descanso curto',
     spendDie: (size) => `d${size} a gastar`
+  },
+
+  spells: {
+    title: 'Magias',
+    slots: 'Espaços disponíveis',
+    none: 'Ainda não há magias cadastradas.',
+    noneReady: 'Não há truques nem magias preparadas. Elas são definidas na ficha completa.',
+    noAbility: 'Falta escolher o atributo de conjuração para ver a CD e o ataque.',
+    load: 'Cadastrar magias'
   },
 
   combat: {

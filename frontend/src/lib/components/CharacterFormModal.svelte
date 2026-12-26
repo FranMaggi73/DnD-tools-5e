@@ -1,3 +1,8 @@
+<script lang="ts" module>
+  const STEPS = ['origin', 'abilities', 'combat', 'training', 'traits', 'spells'] as const;
+  export type BuilderStep = (typeof STEPS)[number];
+</script>
+
 <script lang="ts">
   import { untrack } from 'svelte';
   import { m } from '$lib/i18n';
@@ -26,6 +31,8 @@
     submitError?: string;
     isOpen?: boolean;
     isEdit?: boolean;
+    /** Por dónde abrir al editar. */
+    startStep?: BuilderStep;
     form: CharacterForm;
     onSubmit?: () => void;
     onClose?: () => void;
@@ -36,6 +43,7 @@
     submitError = '',
     isOpen = false,
     isEdit = false,
+    startStep = 'origin',
     form = $bindable(),
     onSubmit,
     onClose
@@ -79,7 +87,6 @@
   $effect.pre(() => {
     if (form.build?.class.name.trim()) form.class = classTitle(levels);
   });
-  const STEPS = ['origin', 'abilities', 'combat', 'training', 'traits', 'spells'] as const;
   const totalSteps = STEPS.length;
 
   let touched = $state({
@@ -224,6 +231,9 @@
     before = null;
   }
 
+  $effect.pre(() => {
+    if (isOpen) currentStep = untrack(() => STEPS.indexOf(startStep) + 1);
+  });
   // Al cerrarse, también después de guardar, queda listo para abrirse en el primer paso.
   $effect(() => {
     if (!isOpen) untrack(resetValidation);
@@ -427,7 +437,7 @@
       <CharacterBuildDetails bind:form />
     {:else if form.build}
       <p class="mb-4"><Rich parts={form.build.species.name ? m.builder.form.summarySpecies(form.name, classText(form.class), form.level, catalogName('options', form.build.species.name, form.build.species.key), form.maxHp, form.armorClass) : m.builder.form.summary(form.name, classText(form.class), form.level, form.maxHp, form.armorClass)} /></p>
-      <CharacterSpellbook bind:build={form.build} level={form.level} abilityScores={form.abilityScores} />
+      <CharacterSpellbook bind:build={form.build} className={form.class} level={form.level} abilityScores={form.abilityScores} />
     {/if}
 
     {#snippet footer()}

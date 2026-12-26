@@ -277,7 +277,8 @@ export default {
     customRulesLabel: 'Reglas del conjuro personalizado',
     customPlaceholder: 'Efecto, componentes, alcance y duración',
     book: 'En el libro',
-    counts: (total, prepared, cantrips) => `${formatNumber(total)} en total, ${formatNumber(prepared)} preparados y ${formatNumber(cantrips)} trucos.`,
+    counts: (total, prepared, cantrips) =>
+      `${formatNumber(total)} en total, ${plural(prepared, { one: `${formatNumber(prepared)} preparado`, other: `${formatNumber(prepared)} preparados` })} y ${plural(cantrips, { one: `${formatNumber(cantrips)} truco`, other: `${formatNumber(cantrips)} trucos` })}.`,
     tooHigh: 'Hay conjuros de un nivel más alto que tus espacios actuales.',
     prepared: 'Preparado',
     remove: (name) => `Quitar ${name}`,

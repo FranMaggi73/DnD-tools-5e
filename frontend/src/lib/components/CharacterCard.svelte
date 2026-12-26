@@ -8,21 +8,24 @@
   import AbilityChecks from './AbilityChecks.svelte';
   import CharacterAttacks from './CharacterAttacks.svelte';
   import CharacterBuildSheet from './CharacterBuildSheet.svelte';
+  import type { BuilderStep } from './CharacterFormModal.svelte';
   import CharacterRulesPanel from './CharacterRulesPanel.svelte';
+  import CharacterSpells from './CharacterSpells.svelte';
   import Check from './Check.svelte';
-  import Icon from './Icon.svelte';
+  import Icon, { type IconName } from './Icon.svelte';
   import InventoryPanel from './InventoryPanel.svelte';
   import LifeBar from './LifeBar.svelte';
   import Menu from './Menu.svelte';
   import ResourcePanel from './ResourcePanel.svelte';
   import SkillChecks from './SkillChecks.svelte';
   import StateChips from './StateChips.svelte';
+  import Tabs from './Tabs.svelte';
   import { api } from '$lib/api/api';
   import { saveBackup } from '$lib/utils/download';
   import { effectiveSpeed } from '$lib/rules/2024';
   import { armorOf, speedOf } from '$lib/rules/forms';
   import FormBanner from './FormBanner.svelte';
-  import { hitDicePools, jackOfAllTrades } from '$lib/rules/classes';
+  import { hitDicePools, jackOfAllTrades, usesSpells } from '$lib/rules/classes';
   import { dice } from '$lib/stores/dice.svelte';
   import { initiativeTotal, passiveScore } from '$lib/utils/sheetLabels';
 
@@ -32,14 +35,24 @@
     showInventory?: boolean;
     /** Dentro de una lista, el nombre y la vida ya están en el renglón que se despliega. */
     embedded?: boolean;
-    onEdit?: (character: Character) => void;
+    /** Con `step`, el editor se abre directo en ese paso. */
+    onEdit?: (character: Character, step?: BuilderStep) => void;
     onDelete?: (character: Character) => void;
     onRestore?: (character: Character) => void;
   }
 
   let { character, isOwner = false, showInventory = false, embedded = false, onEdit, onDelete, onRestore }: Props = $props();
 
-  let activeTab = $state<'stats' | 'inventory'>('stats');
+  const panel = $props.id();
+  type Tab = 'stats' | 'spells' | 'inventory';
+  let tabs = $derived([
+    { id: 'stats', label: m.characters.sheet, icon: 'sheet' },
+    ...(usesSpells(character) ? [{ id: 'spells', label: m.characters.spells.title, icon: 'spark' }] : []),
+    ...(showInventory ? [{ id: 'inventory', label: m.characters.inventory, icon: 'bag' }] : [])
+  ] as { id: Tab; label: string; icon: IconName }[]);
+  let chosen = $state<Tab>('stats');
+  // Si la pestaña elegida deja de existir, por ejemplo al cambiar de clase, vuelve a la ficha.
+  let activeTab = $derived(tabs.some(({ id }) => id === chosen) ? chosen : 'stats');
   let backupError = $state('');
   async function download() {
     backupError = '';
@@ -81,20 +94,18 @@
   {/if}
 
   {#if backupError}<p class="notice" role="alert">{backupError}</p>{/if}
-  {#if showInventory || embedded}
+  {#if tabs.length > 1 || embedded}
     <div class="flex flex-wrap items-center justify-between gap-3">
-      {#if showInventory}
-        <div class="segmented grow max-w-md" role="tablist" aria-label={m.characters.parts}>
-          <button type="button" role="tab" aria-selected={activeTab === 'stats'} onclick={() => (activeTab = 'stats')}><Icon name="sheet" />{m.characters.sheet}</button>
-          <button type="button" role="tab" aria-selected={activeTab === 'inventory'} onclick={() => (activeTab = 'inventory')}><Icon name="bag" />{m.characters.inventory}</button>
-        </div>
-      {/if}
+      {#if tabs.length > 1}<Tabs {tabs} selected={activeTab} label={m.characters.parts} {panel} onSelect={(id) => (chosen = id)} class="max-w-lg grow" />{/if}
       {#if embedded}{@render actions()}{/if}
     </div>
   {/if}
 
-  {#if activeTab === 'inventory' && showInventory}
+  <div class="content" id={panel} role={tabs.length > 1 ? 'tabpanel' : undefined} aria-labelledby={tabs.length > 1 ? `${panel}-tab` : undefined}>
+  {#if activeTab === 'inventory'}
     <InventoryPanel {character} {isOwner} />
+  {:else if activeTab === 'spells'}
+    <CharacterSpells {character} canCast={isOwner} onEdit={isOwner && onEdit ? () => onEdit(character, 'spells') : undefined} />
   {:else}
     <FormBanner {character} canChange={isOwner} />
     <div class="numbers">
@@ -129,14 +140,15 @@
           <CharacterRulesPanel {character} editable />
         </section>
       {/if}
-      <section class:wide={!isOwner}><CharacterBuildSheet {character} canCast={isOwner} /></section>
+      <section class:wide={!isOwner}><CharacterBuildSheet {character} /></section>
     </div>
     {#if canRoll}<p class="text-ink-soft">{m.characters.tapToRoll}</p>{/if}
   {/if}
+  </div>
 </article>
 
 <style>
-  .sheet { display: flex; flex-direction: column; gap: 1.125rem; }
+  .sheet, .content { display: flex; flex-direction: column; gap: 1.125rem; }
   .sheet.parchment-sheet { padding: 1rem; }
   header { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
   header > div:first-of-type { flex-basis: 7rem; }
@@ -155,7 +167,7 @@
   @media (min-width: 768px) {
     .numbers { grid-template-columns: repeat(6, minmax(0, 1fr)); }
     .columns { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-rows: auto auto 1fr; }
-    /* Los contadores ocupan toda la izquierda; a la derecha van los ataques y, abajo, el origen y la magia. */
+    /* Los contadores ocupan toda la izquierda; a la derecha van los ataques y, abajo, el origen y los rasgos. */
     .attacks { grid-area: 2 / 2; }
     .panels { grid-area: 2 / 1 / span 2; }
     .wide { grid-column: 1 / -1; }

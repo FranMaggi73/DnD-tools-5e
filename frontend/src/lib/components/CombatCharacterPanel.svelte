@@ -19,7 +19,7 @@
   import HealthControls from './HealthControls.svelte';
   import HitDiceFields from './HitDiceFields.svelte';
   import { availableDice } from '$lib/rules/classes';
-  import CharacterSpellbook from './CharacterSpellbook.svelte';
+  import CharacterSpells from './CharacterSpells.svelte';
   import CharacterAttacks from './CharacterAttacks.svelte';
   import CharacterRolls from './CharacterRolls.svelte';
   import { dice as diceTray } from '$lib/stores/dice.svelte';
@@ -35,7 +35,7 @@
   let error = $state('');
   let dice = $state<Record<number, number>>({});
   let build = $derived(normalizeBuild(character.build));
-  let preparedBuild = $derived({ ...build, spells: build.spells.filter((s) => s.prepared || s.level === 0) });
+  let ready = $derived(build.spells.filter((s) => s.prepared || s.level === 0));
   async function health(action: HealthAction) {
     if (busy) return;
     busy = true;
@@ -111,8 +111,8 @@
     <div>
       <ResourcePanel {character} />
       <details class="fold">
-        <summary>{m.characters.combat.prepared(preparedBuild.spells.length)}</summary>
-        <CharacterSpellbook build={preparedBuild} level={character.level} abilityScores={character.abilityScores} editable={false} caster={character} />
+        <summary>{m.characters.combat.prepared(ready.length)}</summary>
+        <CharacterSpells {character} canCast readyOnly />
       </details>
       <details class="fold">
         <summary>{m.characters.state.rests}</summary>

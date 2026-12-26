@@ -9,8 +9,7 @@
   import { catalogApi } from '$lib/api/catalog';
   import { CatalogMissing } from '$lib/rules/catalogMissing';
   import type { CatalogSpell, CharacterBuild } from '$lib/rules/characterBuilder';
-  import { matchesPool, suggestedPools, toPool } from '$lib/rules/classResources';
-  import { castSource, castSources, sourceLabel } from '$lib/rules/spellcasting';
+  import { castSources, missingSlots, sourceLabel } from '$lib/rules/spellcasting';
   import { resourcePools, type ResourcePool } from '$lib/rules/tablePlay';
   import type { Character } from '$lib/types';
   import Dialog from './Dialog.svelte';
@@ -38,7 +37,7 @@
   let source = $derived(sources.find((entry) => entry.id === choice));
   let current = $derived(catalogName('spells', character.rules.concentration));
   let pending = $derived(character.rules.concentrationSaveDC !== null);
-  let missing = $derived(suggestedPools(character).filter((entry) => !pools.some((pool) => matchesPool(pool, entry))).map((entry) => toPool(entry, '')).filter(castSource));
+  let missing = $derived(missingSlots(character, pools));
   let ready = $derived(!busy && !loading && (spell.level === 0 || !!choice) && !(concentration && pending));
 
   onMount(() => {

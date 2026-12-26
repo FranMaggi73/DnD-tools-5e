@@ -1,9 +1,9 @@
 import { m } from '$lib/i18n';
 import { live } from '$lib/i18n/live';
-import type { AbilityKey, Character, Skill } from '$lib/types';
+import type { AbilityKey, AbilityScores, Character, Skill } from '$lib/types';
 import { getAbilityModifier, getProficiencyBonus } from '$lib/types';
 import { skillBonus } from '$lib/rules/2024';
-import { casters, jackOfAllTrades } from '$lib/rules/classes';
+import { casters, jackOfAllTrades, type Sheet } from '$lib/rules/classes';
 import { bestBonus, scoresOf } from '$lib/rules/forms';
 
 export const ABILITY_KEYS: AbilityKey[] = ['strength', 'dexterity', 'constitution', 'intelligence', 'wisdom', 'charisma'];
@@ -55,9 +55,16 @@ export function passiveScore(character: Character, name: string): number | null 
   const skill = character.skills.find((entry) => entry.name === name);
   return 10 + (skill ? skillTotal(character, skill) : 0) - (character.conditions.includes('Poisoned') ? 5 : 0);
 }
-/** La CD de los conjuros por cada clase que los lanza. Si dos dan lo mismo, va una sola vez. */
+/** La CD y el ataque de los conjuros por cada clase que los lanza. */
+export function spellPowers(sheet: Sheet & { abilityScores: AbilityScores }): { key: string; name: string; dc: number; bonus: number }[] {
+  return casters(sheet).flatMap(({ key, name, castingAbility }) => {
+    if (castingAbility === 'none') return [];
+    const bonus = getProficiencyBonus(sheet.level) + getAbilityModifier(sheet.abilityScores[castingAbility]);
+    return [{ key, name, dc: 8 + bonus, bonus }];
+  });
+}
+/** Las CD distintas. Si dos clases dan lo mismo, va una sola vez. */
 export function spellDifficulties(character: Character): { name: string; dc: number }[] {
-  const all = casters(character).flatMap(({ name, castingAbility }) => (castingAbility === 'none' ? [] :
-    [{ name, dc: 8 + getProficiencyBonus(character.level) + getAbilityModifier(character.abilityScores[castingAbility]) }]));
+  const all = spellPowers(character).map(({ name, dc }) => ({ name, dc }));
   return all.filter((entry, index) => all.findIndex((other) => other.dc === entry.dc) === index);
 }

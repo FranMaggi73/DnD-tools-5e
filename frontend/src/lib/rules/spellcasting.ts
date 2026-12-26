@@ -1,4 +1,7 @@
 import { m } from '$lib/i18n';
+import type { AbilityScores } from '$lib/types';
+import { matchesPool, suggestedPools, toPool } from './classResources';
+import type { Sheet } from './classes';
 import type { ResourcePool } from './tablePlay';
 
 // De dónde puede salir la energía de un hechizo, según los contadores que lleva la ficha.
@@ -37,3 +40,15 @@ export function castSources(spellLevel: number, pools: ResourcePool[]): CastSour
     .sort((a, b) => a.level - b.level || order[a.kind] - order[b.kind]);
 }
 export const sourceLabel = ({ kind, level }: Pick<CastSource, 'kind' | 'level'>) => m.rules.spellSlots[kind](level);
+
+type Slotted = Sheet & { abilityScores: AbilityScores };
+/** Los contadores de espacios que le corresponden a la ficha y todavía no lleva. */
+export const missingSlots = (sheet: Slotted, pools: ResourcePool[]): ResourcePool[] =>
+  suggestedPools(sheet).filter((entry) => !pools.some((pool) => matchesPool(pool, entry))).map((entry) => toPool(entry, '')).filter(castSource);
+/** Todos los espacios de la ficha, por nivel. `left` es `null` si nadie lleva la cuenta: solo se sabe el máximo. */
+export function slotCounts(sheet: Slotted, pools: ResourcePool[]): (Omit<CastSource, 'id' | 'left'> & { left: number | null })[] {
+  const read = (list: ResourcePool[], known: boolean) => list.map(castSource).filter((source): source is CastSource => !!source && source.max > 0)
+    .map(({ kind, level, left, max }) => ({ kind, level, max, left: known ? left : null }));
+  const order = { slot: 0, pact: 1, arcanum: 2 };
+  return [...read(pools, true), ...read(missingSlots(sheet, pools), false)].sort((a, b) => order[a.kind] - order[b.kind] || a.level - b.level);
+}

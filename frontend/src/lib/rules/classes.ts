@@ -135,6 +135,8 @@ export function spellListKey(entry: ClassLevel): string {
 export function casters(sheet: Sheet): ClassLevel[] {
   return classLevels(sheet).filter(entry => entry.castingAbility !== 'none' || castsWith(entry) !== 'none');
 }
+/** Los conjuros tienen su lugar en la ficha de quien lanza y de quien tiene alguno cargado, por ejemplo por una dote. */
+export const usesSpells = (sheet: Sheet) => !!sheet.build?.spells.length || casters(sheet).length > 0;
 function castsWith(entry: ClassLevel): Slots | 'third' {
   const own = entry.id ? CLASS_INFO[entry.id].slots : 'none';
   // En 2014, paladín y explorador empiezan a lanzar en el nivel 2.

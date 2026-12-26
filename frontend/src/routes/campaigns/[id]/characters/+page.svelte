@@ -13,7 +13,7 @@
   import type { PublicCharacter } from '$lib/rules/tablePlay';
   import { DND_SKILLS, getProficiencyBonus } from '$lib/types';
   import CharacterSheet from '$lib/components/CharacterCard.svelte';
-  import CharacterFormModal from '$lib/components/CharacterFormModal.svelte';
+  import CharacterFormModal, { type BuilderStep } from '$lib/components/CharacterFormModal.svelte';
   import CharacterRow from '$lib/components/CharacterRow.svelte';
   import Icon, { type IconName } from '$lib/components/Icon.svelte';
   import InventoryPanel from '$lib/components/InventoryPanel.svelte';
@@ -38,6 +38,7 @@
   let submitError=$state('');
   let editingCharacter: Character | null = null;
   let isEdit = $state(false);
+  let startStep = $state<BuilderStep>('origin');
   let restoring = $state<{ userId: string; current: string } | null>(null);
   const openRestore = (character: Character) => (restoring = { userId: character.userId, current: character.name });
 
@@ -173,14 +174,16 @@
   function openCreateModal() {
     editingCharacter = null;
     isEdit = false;
+    startStep = 'origin';
     resetForm();
     submitError='';
     showFormModal = true;
   }
 
-  function openEditModal(character: Character) {
+  function openEditModal(character: Character, step: BuilderStep = 'origin') {
     editingCharacter = character;
     isEdit = true;
+    startStep = step;
     form = characterToForm(character);
     submitError='';
     showFormModal = true;
@@ -294,6 +297,7 @@
   {submitError}
   isOpen={showFormModal}
   {isEdit}
+  {startStep}
   bind:form
   onSubmit={handleSubmit}
   onClose={handleClose}

@@ -59,14 +59,13 @@ export default {
   sheet: 'Ficha',
   inventory: 'Inventario',
   openSheet: 'Abrir la ficha completa',
-  buildTitle: 'Origen, rasgos y magia',
+  buildTitle: 'Origen y rasgos',
   origin: 'Origen:',
   lineage: 'Linaje:',
   weapons: 'Armas:',
   armor: 'Armaduras:',
   tools: 'Herramientas:',
   languages: 'Idiomas:',
-  spellbook: (count) => `Libro de conjuros (${count})`,
   customFeature: 'Rasgo personalizado',
   choices: 'Elecciones y notas',
   saveFailed: 'No se pudo guardar.',
@@ -116,6 +115,15 @@ export default {
     and: ' y ',
     spendDice: 'Dados a gastar en un descanso corto',
     spendDie: (size) => `d${size} a gastar`
+  },
+
+  spells: {
+    title: 'Conjuros',
+    slots: 'Espacios disponibles',
+    none: 'Todavía no hay conjuros cargados.',
+    noneReady: 'No hay trucos ni conjuros preparados. Se cargan desde la ficha completa.',
+    noAbility: 'Falta elegir la aptitud mágica para ver la CD y el ataque.',
+    load: 'Cargar conjuros'
   },
 
   combat: {

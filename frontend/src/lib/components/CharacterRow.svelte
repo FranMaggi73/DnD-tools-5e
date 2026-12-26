@@ -4,6 +4,7 @@
   import Rich from '$lib/i18n/Rich.svelte';
   import type { Character } from '$lib/types';
   import type { PublicCharacter } from '$lib/rules/tablePlay';
+  import type { BuilderStep } from './CharacterFormModal.svelte';
   import CharacterCard from './CharacterCard.svelte';
   import LifeBar from './LifeBar.svelte';
   import StateChips from './StateChips.svelte';
@@ -12,7 +13,7 @@
     character: Character | PublicCharacter;
     /** El DM puede editar todas las fichas y ver sus inventarios. */
     canManage?: boolean;
-    onEdit?: (character: Character) => void;
+    onEdit?: (character: Character, step?: BuilderStep) => void;
     onDelete?: (character: Character) => void;
     onRestore?: (character: Character) => void;
   }

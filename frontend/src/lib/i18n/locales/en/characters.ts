@@ -60,14 +60,13 @@ export default {
   sheet: 'Sheet',
   inventory: 'Inventory',
   openSheet: 'Open the full sheet',
-  buildTitle: 'Origin, traits and magic',
+  buildTitle: 'Origin and traits',
   origin: 'Origin:',
   lineage: 'Lineage:',
   weapons: 'Weapons:',
   armor: 'Armor:',
   tools: 'Tools:',
   languages: 'Languages:',
-  spellbook: (count: number) => `Spellbook (${count})`,
   customFeature: 'Custom trait',
   choices: 'Choices and notes',
   saveFailed: 'The change could not be saved.',
@@ -117,6 +116,15 @@ export default {
     and: ' and ',
     spendDice: 'Dice to spend on a short rest',
     spendDie: (size: number) => `d${size} to spend`
+  },
+
+  spells: {
+    title: 'Spells',
+    slots: 'Spell slots left',
+    none: 'No spells entered yet.',
+    noneReady: 'No cantrips or prepared spells. They are set from the full sheet.',
+    noAbility: 'Choose the spellcasting ability to see the save DC and attack.',
+    load: 'Set up spells'
   },
 
   combat: {

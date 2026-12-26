@@ -8,7 +8,7 @@ import { armorClass, armorClassText, isShield } from '../frontend/src/lib/rules/
 import { attacksOf, damageRoll, damageText, isTrained } from '../frontend/src/lib/rules/attacks';
 import { applyClass, applyExtraClass, normalizeBuild } from '../frontend/src/lib/rules/characterBuilder';
 import { normalizeRules } from '../frontend/src/lib/rules/2024';
-import { castSources, sourceLabel } from '../frontend/src/lib/rules/spellcasting';
+import { castSources, missingSlots, slotCounts, sourceLabel } from '../frontend/src/lib/rules/spellcasting';
 import type { ResourcePool } from '../frontend/src/lib/rules/tablePlay';
 import { createEmptyCharacterForm, type AbilityScores, type Character } from '../frontend/src/lib/types';
 
@@ -178,5 +178,13 @@ describe('Con qué espacio se lanza un hechizo', () => {
     expect(castSources(6, pools).map((source) => source.id)).toEqual(['d']);
     expect(castSources(7, pools)).toEqual([]); expect(castSources(0, pools)).toEqual([]);
     expect(castSources(3, pools).map(sourceLabel)).toEqual(['Espacio de pacto, nivel 3', 'Espacio de nivel 3']);
+  });
+  test('the sheet lists every slot, and admits when nobody keeps count', () => {
+    const sheet = hero(5);
+    sheet.build = normalizeBuild({ slots: [4, 3, 2] });
+    const kept = [pool('b', 'Espacios nivel 2', 1, 3), pool('a', 'Espacios nivel 1', 0, 4), pool('c', 'Pacto · nivel 1', 1, 2), pool('e', 'Rages', 3, 3)];
+    expect(slotCounts(sheet, kept).map(({ kind, level, left, max }) => [kind, level, left, max])).toEqual([['slot', 1, 0, 4], ['slot', 2, 1, 3], ['slot', 3, null, 2], ['pact', 1, 1, 2]]);
+    expect(missingSlots(sheet, kept).map(({ key }) => key)).toEqual(['slot3']);
+    expect(slotCounts({ ...sheet, build: normalizeBuild() }, [])).toEqual([]);
   });
 });

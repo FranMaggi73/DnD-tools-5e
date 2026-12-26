@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { applyClass, applyExtraClass, featuresAtLevel, featuresBetween, normalizeBuild, subclassCasting, tableAtLevel, type CharacterOption } from '../frontend/src/lib/rules/characterBuilder';
-import { attunementLimit, attunementTotal, averageHitPoints, casters, classLevels, classTitle, hitDicePools, jackOfAllTrades, multiclassNeeds, sheetOptions, spellSlots } from '../frontend/src/lib/rules/classes';
+import { attunementLimit, attunementTotal, averageHitPoints, casters, classLevels, classTitle, hitDicePools, jackOfAllTrades, multiclassNeeds, sheetOptions, spellSlots, usesSpells } from '../frontend/src/lib/rules/classes';
 import { followLevel, suggestedPools, toPool, type SuggestedPool } from '../frontend/src/lib/rules/classResources';
 import { creationTasks } from '../frontend/src/lib/rules/creationChoices';
 import { recoverPools, type ResourcePool } from '../frontend/src/lib/rules/tablePlay';
@@ -245,6 +245,23 @@ describe('multiclase', () => {
     expect(classLevels({ class: 'Fighter', level: 20, build: broken }).map(entry => entry.level)).toEqual([1, 15, 4]);
     expect([broken.hitDiceSpent, broken.attunementExtra, broken.hpPerLevel]).toEqual([[0, 0, 0, 0], 0, 0]);
     expect(casters({ class: 'Mago', level: 3, build: normalizeBuild() }).map(entry => entry.id)).toEqual(['wizard']);
+  });
+});
+
+describe('quién tiene conjuros en la ficha', () => {
+  const build = (value: object = {}) => normalizeBuild(value);
+  test('alcanza con el nombre de la clase, aunque no haya nada más cargado', () => {
+    for (const name of ['Wizard', 'Mago', '法师']) expect(usesSpells({ class: name, level: 1, build: build() })).toBe(true);
+    expect(usesSpells({ class: 'Mago', level: 1 })).toBe(true);
+  });
+  test('quien no lanza solo los tiene si cargó alguno', () => {
+    const fighter = { class: 'Fighter', level: 5 };
+    expect(usesSpells({ ...fighter, build: build() })).toBe(false);
+    expect(usesSpells({ ...fighter, build: build({ spells: [{ key: '', name: 'Luz', level: 0 }] }) })).toBe(true);
+  });
+  test('en una multiclase alcanza con que lance una', () => {
+    const extraClasses = [{ class: { key: 'srd-2024_cleric', name: 'Cleric' }, level: 1 }];
+    expect(usesSpells({ class: 'Fighter 4 / Cleric 1', level: 5, build: build({ class: { key: 'srd-2024_fighter', name: 'Fighter' }, extraClasses }) })).toBe(true);
   });
 });
 

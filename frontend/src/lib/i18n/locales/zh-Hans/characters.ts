@@ -58,14 +58,13 @@ export default {
   sheet: '角色卡',
   inventory: '物品栏',
   openSheet: '打开完整角色卡',
-  buildTitle: '出身、特质与魔法',
+  buildTitle: '出身与特质',
   origin: '出身：',
   lineage: '血统：',
   weapons: '武器：',
   armor: '护甲：',
   tools: '工具：',
   languages: '语言：',
-  spellbook: (count) => `法术书（${count}）`,
   customFeature: '自定义特质',
   choices: '选择与备注',
   saveFailed: '无法保存。',
@@ -115,6 +114,15 @@ export default {
     and: '，',
     spendDice: '短休时使用的生命骰数量',
     spendDie: (size) => `使用的 d${size} 数量`
+  },
+
+  spells: {
+    title: '法术',
+    slots: '剩余法术位',
+    none: '尚未添加法术。',
+    noneReady: '没有戏法或已准备的法术。请在完整角色卡中设置。',
+    noAbility: '请先选择施法属性，才能显示豁免 DC 和法术攻击。',
+    load: '设置法术'
   },
 
   combat: {

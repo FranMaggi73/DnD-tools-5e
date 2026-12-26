@@ -234,12 +234,12 @@
   }
   /* En los celulares más angostos, tres pestañas con ícono entran si se aprietan. */
   @media (max-width: 22.5rem) { .segmented > button { gap: 0.25rem; padding-inline: 0.25rem; } }
-  .segmented > button:hover { background: rgba(44, 24, 16, 0.08); }
+  .segmented > button:not([aria-selected='true'], [aria-pressed='true']):hover { background: rgba(44, 24, 16, 0.08); }
   .segmented > :is([aria-selected='true'], [aria-pressed='true']) { background: #8b4513; color: #fff; font-weight: 700; }
   .segmented > button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
   /* La misma, fuera del pergamino. */
   .segmented.on-leather { border-color: color-mix(in srgb, var(--parchment) 45%, transparent); color: var(--parchment); }
-  .segmented.on-leather > button:hover { background: color-mix(in srgb, var(--parchment) 12%, transparent); }
+  .segmented.on-leather > button:not([aria-selected='true']):hover { background: color-mix(in srgb, var(--parchment) 12%, transparent); }
   .segmented.on-leather > [aria-selected='true'] { background: #8b4513; }
 
   /* Barra de desplazamiento discreta, igual en la página y dentro de las hojas. */
@@ -318,5 +318,6 @@
 @media (max-width: 639px) {
   .btn:not(.btn-circle, .btn-square) { min-height: 2.75rem; padding-block: 0.5rem; }
   .btn-circle, .btn-square { min-width: 2.75rem; width: 2.75rem; height: 2.75rem; padding: 0; }
+  .segmented > button { min-height: 2.75rem; }
   .badge { white-space: normal; overflow-wrap: anywhere; }
 }
