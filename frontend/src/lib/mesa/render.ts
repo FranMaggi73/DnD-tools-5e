@@ -2,6 +2,7 @@ import { feetToMap, SIZES, toMap, type Grid, type Point, type Scene, type Token,
 import { sources, wholeMap, type Sight } from './vision';
 import { fromScreen, type Box, type Camera } from './camera';
 import type { Explored } from './explored';
+import { drawAbove, drawBelow, type Overlay } from './overlay';
 
 export interface Frame {
   scene: Scene;
@@ -24,6 +25,8 @@ export interface Frame {
   ruler?: { from: Point; to: Point; text: string } | null;
   /** Dónde va a quedar la ficha que se arrastra. */
   landing?: Token | null;
+  /** Lo que se está midiendo y las áreas a la vista. */
+  overlay?: Overlay | null;
   /** El cuadrado que se marca para ajustar la grilla. */
   box?: { from: Point; to: Point } | null;
 }
@@ -98,8 +101,10 @@ export class MapRenderer {
     place(ctx, ratio);
     this.#walls(frame);
     if (frame.master) this.#lamps(frame);
+    if (frame.overlay) drawBelow(ctx, scene.grid, frame.overlay, camera.zoom);
     if (frame.landing) this.#landing(scene.grid, frame.landing, camera.zoom);
     for (const token of frame.tokens) this.#token(scene.grid, token, frame, ratio);
+    if (frame.overlay) drawAbove(ctx, scene.grid, frame.overlay, camera.zoom, (text, x, y, size) => { ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; this.#label(text, x, y, size, ratio); });
     if (frame.ruler) this.#ruler(frame.ruler, camera.zoom);
     if (frame.box) {
       const { from, to } = frame.box;

@@ -23,7 +23,9 @@ export default {
   tools: {
     label: 'Map tools',
     select: 'Move', selectHelp: 'Drag a token to move it. Drag the background to move the map.', selectHelpPlayer: 'Drag your token to move it. Drag the background to move the map.',
-    ruler: 'Measure', rulerHelp: 'Drag to measure in feet.',
+    ruler: 'Ruler', rulerHelp: 'Tap each stop, or drag. Use two fingers to move the map.',
+    route: 'Try a move', routeHelp: 'Tap each stop of the path. The token does not move until you confirm.',
+    area: 'Area', areaHelp: 'Drag the area to move it and the white dot to turn it. Only you see it until you show it.',
     selectHelpLights: 'Drag a token or a light. Tap a door to open or close it. Drag the background to move the map.',
     selectHelpSight: 'Drag your token: when you drop it you see what is there. Drag the background to move the map.',
     wall: 'Wall', wallHelp: 'Drag to draw it. The ends stick to other walls and to the grid.',
@@ -31,6 +33,26 @@ export default {
     secret: 'Secret door', secretHelp: 'While it is closed, players get a plain wall. When you open it they see it.',
     light: 'Light', lightHelp: 'Tap where it goes. Then you can change how far it shines.',
     erase: 'Erase', eraseHelp: 'Tap a wall, a door or a light to delete it.'
+  },
+  measure: {
+    total: (feet: number) => `Total: ${formatNumber(feet)} feet`, start: 'Tap the map to start.', last: 'Remove last stop', clear: 'Clear',
+    pickToken: 'Tap the token you want to try. It does not move.', other: 'Another token',
+    speed: 'Speed, in feet', speedSheet: 'From the sheet, with its effects and conditions.', speedMissing: 'Unknown: enter it to see how much is left.', speedTyped: 'Entered by you, only for this measurement.',
+    walk: (used: number, speed: number, left: number) => `Uses ${formatNumber(used)} of ${formatNumber(speed)} feet. ${formatNumber(left)} left.`,
+    dash: (used: number, most: number, left: number) => `With a Dash: ${formatNumber(used)} of ${formatNumber(most)} feet. ${formatNumber(left)} left.`,
+    beyond: (used: number, most: number, over: number) => `Too far by ${formatNumber(over)} feet: it takes ${formatNumber(used)}, and a Dash reaches ${formatNumber(most)}.`,
+    unknown: (used: number) => `The path takes ${formatNumber(used)} feet.`, none: 'Mark the path on the map.',
+    hard: 'Mark difficult terrain', hardHelp: 'Tap or drag over the squares that cost double. Tap them again to remove them.', hardClear: 'Clear difficult terrain',
+    reach: 'Show how far it can go', reachHint: 'Green: at its speed. Yellow: with a Dash. It goes around the walls and closed doors you know about.',
+    blocked: 'There is a wall in the way.', move: 'Move here',
+    shape: 'Shape', shapes: { circle: 'Circle', cone: 'Cone', square: 'Square', line: 'Line' }, common: 'Common sizes',
+    radius: 'Radius, in feet', length: 'Length, in feet', side: 'Side, in feet', width: 'Width, in feet',
+    round: (radius: number, across: number) => `Radius ${formatNumber(radius)} feet, diameter ${formatNumber(across)} feet.`,
+    turnLeft: 'Turn left', turnRight: 'Turn right', cells: (count: number) => (count === 1 ? '1 square.' : `${formatNumber(count)} squares.`),
+    reaches: (names: string) => `Reaches ${names}.`, reachesNone: 'It reaches no token you can see.', behind: (name: string) => `${name} (behind a wall)`,
+    wallNote: 'Hatched squares are behind a wall. Whether they count is up to the table.', rule: 'A square counts if its center is inside the shape.',
+    name: 'Name (optional)', share: 'Show to the table', update: 'Update for everyone', full: (count: number) => `You already have ${formatNumber(count)} areas on display. Remove one to show another.`,
+    shared: 'On display for everyone', edit: 'Change', remove: 'Remove', sized: (name: string, feet: number) => `${name}, ${formatNumber(feet)} feet`
   },
   maps: {
     title: 'Maps', count: (count: number, most: number) => `${formatNumber(count)} of ${formatNumber(most)}`,

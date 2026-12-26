@@ -25,7 +25,9 @@ export default {
   tools: {
     label: '地图工具',
     select: '移动', selectHelp: '拖动棋子即可移动。拖动背景可移动地图。', selectHelpPlayer: '拖动你的棋子即可移动。拖动背景可移动地图。',
-    ruler: '测量', rulerHelp: '拖动以尺为单位测量。',
+    ruler: '标尺', rulerHelp: '点按每个途经点，或直接拖动。双指可移动地图。',
+    route: '试走路线', routeHelp: '点按路线上的每个途经点。确认之前棋子不会移动。',
+    area: '区域', areaHelp: '拖动区域可移动，拖动白点可旋转。展示之前仅你可见。',
     selectHelpLights: '拖动棋子或光源。点按门可开关。拖动背景可移动地图。',
     selectHelpSight: '拖动你的棋子：放下后才能看到那里的情况。拖动背景可移动地图。',
     wall: '墙', wallHelp: '拖动绘制。两端会吸附到其他墙和网格。',
@@ -33,6 +35,26 @@ export default {
     secret: '密门', secretHelp: '关闭时，玩家收到的只是一面普通的墙。打开后他们才会看到。',
     light: '光源', lightHelp: '点按要放置的位置。之后可以调整照明范围。',
     erase: '擦除', eraseHelp: '点按墙、门或光源即可删除。'
+  },
+  measure: {
+    total: (feet) => `合计：${formatNumber(feet)} 尺`, start: '点按地图开始。', last: '移除最后一个途经点', clear: '清除',
+    pickToken: '点按要试走的棋子。它不会移动。', other: '换一个棋子',
+    speed: '速度（尺）', speedSheet: '根据角色卡，已计入效果和状态。', speedMissing: '未知：填写后可查看剩余距离。', speedTyped: '由你填写，仅用于本次测量。',
+    walk: (used, speed, left) => `使用 ${formatNumber(used)} / ${formatNumber(speed)} 尺，剩余 ${formatNumber(left)} 尺。`,
+    dash: (used, most, left) => `疾走：${formatNumber(used)} / ${formatNumber(most)} 尺，剩余 ${formatNumber(left)} 尺。`,
+    beyond: (used, most, over) => `超出 ${formatNumber(over)} 尺：需要 ${formatNumber(used)} 尺，疾走最多 ${formatNumber(most)} 尺。`,
+    unknown: (used) => `该路线需要 ${formatNumber(used)} 尺。`, none: '在地图上标出路线。',
+    hard: '标记困难地形', hardHelp: '点按或拖过花费加倍的格子。再次点按可取消。', hardClear: '清除困难地形',
+    reach: '显示可到达范围', reachHint: '绿色：以自身速度。黄色：疾走。会绕开你已知的墙和关闭的门。',
+    blocked: '路线上有墙。', move: '移动到这里',
+    shape: '形状', shapes: { circle: '圆形', cone: '锥形', square: '方形', line: '线形' }, common: '常用尺寸',
+    radius: '半径（尺）', length: '长度（尺）', side: '边长（尺）', width: '宽度（尺）',
+    round: (radius, across) => `半径 ${formatNumber(radius)} 尺，直径 ${formatNumber(across)} 尺。`,
+    turnLeft: '向左旋转', turnRight: '向右旋转', cells: (count) => `${formatNumber(count)} 格。`,
+    reaches: (names) => `波及${names}。`, reachesNone: '未波及你能看到的任何棋子。', behind: (name) => `${name}（在墙后）`,
+    wallNote: '画斜线的格子在墙后。是否计入由你们决定。', rule: '格子的中心在图形内即计入。',
+    name: '名称（可选）', share: '向所有人展示', update: '为所有人更新', full: (count) => `你已展示 ${formatNumber(count)} 个区域。移除一个后才能展示新的。`,
+    shared: '所有人可见', edit: '更改', remove: '移除', sized: (name, feet) => `${name}，${formatNumber(feet)} 尺`
   },
   maps: {
     title: '地图', count: (count, most) => `${formatNumber(count)} / ${formatNumber(most)}`,

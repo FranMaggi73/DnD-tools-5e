@@ -3,6 +3,8 @@ import { openPicture } from '$lib/mesa/image';
 import { Explored } from '$lib/mesa/explored';
 import { applyChange, changeOf, decodeLights, decodeWalls, encodeLights, encodeWalls, publicWalls, type Change } from '$lib/mesa/stored';
 import type { Scene, Token } from '$lib/mesa/scene';
+import type { Area } from '$lib/mesa/measure';
+import type { SharedArea } from '$lib/mesa/measuring.svelte';
 
 /** Cada cuánto se guarda lo explorado, como mucho: en una sesión larga es lo que más escribiría. */
 const EVERY = 60_000;
@@ -18,6 +20,8 @@ export class LiveMap {
   maps = $state.raw<StoredMap[]>([]);
   secret = $state.raw<MapSecret>(NO_SECRET);
   tokens = $state.raw<Token[]>([]);
+  /** Las áreas que alguien dejó a la vista. */
+  areas = $state.raw<SharedArea[]>([]);
   image = $state.raw<ImageBitmap | null>(null);
   /** Lo que ya vio quien mira. Null mientras no se sepa. */
   explored = $state.raw<Explored | null>(null);
@@ -81,9 +85,9 @@ export class LiveMap {
         if (live.stale && this.#known.tokens !== id) return;
         this.tokens = value;
         this.#known.tokens = id;
-      })(live), fail)];
+      })(live), fail), mapsApi.watchAreas(campaignId, id, take<SharedArea[]>('areas', (value) => (this.areas = value)), fail)];
       if (isMaster) stop.push(mapsApi.watchSecret(id, take<MapSecret>('secret', (value) => (this.secret = value)), fail));
-      return () => { stop.forEach((off) => off()); this.tokens = []; this.secret = NO_SECRET; this.#known.tokens = ''; forget('tokens'); forget('secret'); };
+      return () => { stop.forEach((off) => off()); this.tokens = []; this.areas = []; this.secret = NO_SECRET; this.#known.tokens = ''; forget('tokens'); forget('areas'); forget('secret'); };
     });
     const memory = $derived(this.map?.fog && this.eyes ? JSON.stringify([this.map.id, this.map.width, this.map.height, this.map.epoch]) : '');
     $effect(() => {
@@ -202,6 +206,18 @@ export class LiveMap {
       this.tokens = this.tokens.map((entry) => (entry.id === token.id ? { ...entry, x: token.x, y: token.y } : entry));
       this.keep(mapsApi.moveToken(token.id, token));
     }
+  }
+  /** Deja un área a la vista de todos, o cambia una propia. Devuelve falso si ya no le quedan lugares. */
+  share(area: Area, replaced = ''): boolean {
+    const id = replaced || mapsApi.newAreaId(this.mapId, this.areas);
+    if (!id) return false;
+    this.areas = [...this.areas.filter((entry) => entry.id !== id), { ...area, id, userId: this.uid }];
+    this.keep(mapsApi.shareArea(this.campaignId, this.mapId, id, area));
+    return true;
+  }
+  unshare(id: string) {
+    this.areas = this.areas.filter((entry) => entry.id !== id);
+    this.keep(mapsApi.removeArea(id));
   }
   setTable(patch: Partial<MapTable>) {
     this.table = { ...this.table, ...patch };

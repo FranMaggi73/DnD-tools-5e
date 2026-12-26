@@ -644,6 +644,18 @@ service cloud.firestore {
     request.resource.data.data is bytes && request.resource.data.data.size() <= 8192;
    allow delete: if master(resource.data.campaignId);
   }
+  // Las áreas que alguien dejó a la vista de la mesa. Cada quien tiene cinco lugares, y el lugar va en el identificador.
+  function validArea(d) {
+   return d.keys().hasOnly(['campaignId', 'mapId', 'userId', 'shape', 'x', 'y', 'size', 'width', 'angle', 'label']) && d.userId is string && mapOf(d.campaignId, d.mapId) &&
+    d.shape in ['circle', 'cone', 'square', 'line'] && tokenPlace(d) && integer(d.size, 1, 1000) && integer(d.width, 1, 1000) && integer(d.angle, 0, 359) && text(d.label, 0, 40);
+  }
+  match /map_areas/{id} {
+   allow read: if dm(resource.data.campaignId) || shownMap(resource.data.campaignId, resource.data.mapId);
+   allow create, update: if validArea(request.resource.data) && request.resource.data.userId == request.auth.uid &&
+    id.matches(request.resource.data.mapId + '_' + request.auth.uid + '_[0-4]') &&
+    (dm(request.resource.data.campaignId) || shownMap(request.resource.data.campaignId, request.resource.data.mapId));
+   allow delete: if signed() && ((resource.data.userId == request.auth.uid && member(resource.data.campaignId)) || master(resource.data.campaignId));
+  }
   match /{document=**} { allow read, write: if false; }
  }
 }

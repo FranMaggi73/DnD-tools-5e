@@ -1,10 +1,15 @@
-import { Bytes, collection, doc, getDoc, getDocs, onSnapshot, query, setDoc, Timestamp, updateDoc, where, writeBatch, type DocumentReference, type Query, type Unsubscribe } from 'firebase/firestore';
+import { Bytes, collection, deleteDoc, doc, getDoc, getDocs, onSnapshot, query, setDoc, Timestamp, updateDoc, where, writeBatch, type DocumentReference, type Query, type Unsubscribe } from 'firebase/firestore';
 import { db } from '$lib/firebase';
 import { m } from '$lib/i18n';
 import type { Ambient, Diagonals, Grid, Scene, Token } from '$lib/mesa/scene';
 import type { Picture } from '$lib/mesa/image';
+import { SHAPES, type Area } from '$lib/mesa/measure';
+import type { SharedArea } from '$lib/mesa/measuring.svelte';
 import { AMBIENTS, decodeLights, decodeWalls, encodeLights, encodeWalls, LIMITS, place, publicWalls, readGrid, readToken, tokenFields, type Change } from '$lib/mesa/stored';
-import { currentUser } from './firestore';
+import { effectiveSpeed } from '$lib/rules/2024';
+import { speedOf } from '$lib/rules/forms';
+import type { Character } from '$lib/types';
+import { currentUser, fromDoc } from './firestore';
 
 // Los mapas de la mesa. Solo lo usan la pantalla de la Mesa, la copia de seguridad y el borrado de la campaña, y todos
 // lo cargan recién cuando hace falta: quien no usa mapas no lo descarga.
@@ -34,6 +39,11 @@ const secretRef = (id: string) => doc(db, 'map_secrets', id);
 const mapRef = (id: string) => doc(db, 'maps', id);
 const tokenRef = (id: string) => doc(db, 'map_tokens', id);
 const tokensOf = (campaignId: string, mapId: string) => query(collection(db, 'map_tokens'), where('campaignId', '==', campaignId), where('mapId', '==', mapId));
+const areasOf = (campaignId: string, mapId: string) => query(collection(db, 'map_areas'), where('campaignId', '==', campaignId), where('mapId', '==', mapId));
+/** Un dato que no se entiende no se dibuja. */
+const readArea = (id: string, { shape, x, y, size, width, angle, label, userId }: any): SharedArea[] => (SHAPES.includes(shape) && [x, y, size, width, angle].every(Number.isFinite) ? [{ id, userId, shape, x, y, size, width, angle, label: String(label || '') }] : []);
+/** Cuántas áreas puede tener a la vista cada quien. */
+export const AREAS = 5;
 const readMap = (id: string, data: any): StoredMap => ({
   id, name: String(data.name || ''), order: data.order || 0, width: data.width, height: data.height, grid: readGrid(data.grid), ambient: AMBIENTS.includes(data.ambient) ? data.ambient : 'day',
   fog: data.fog !== false, wallsJson: data.wallsJson, lightsJson: data.lightsJson, epoch: data.epoch || 0, born: data.createdAt?.toMillis?.() ?? 0
@@ -81,6 +91,22 @@ export const mapsApi = {
   /** A los jugadores, las ocultas ni se les piden: las reglas no las entregan. */
   watchTokens: (campaignId: string, mapId: string, all: boolean, use: Watch<Token[]>, fail: (cause: unknown) => void) =>
     watchAll(all ? tokensOf(campaignId, mapId) : query(tokensOf(campaignId, mapId), where('hidden', '==', false)), readToken, use, fail),
+  watchAreas: (campaignId: string, mapId: string, use: Watch<SharedArea[]>, fail: (cause: unknown) => void) =>
+    watchAll(areasOf(campaignId, mapId), readArea, (live) => use({ ...live, value: live.value.flat() }), fail),
+  /** La velocidad de un personaje con sus efectos y estados: el combate los guarda también en la ficha. */
+  watchSpeed: (characterId: string, use: (feet: number | null) => void, fail: (cause: unknown) => void) => onSnapshot(doc(db, 'characters', characterId), (snapshot) => {
+    if (!snapshot.exists()) { use(null); return; }
+    const character = fromDoc<Character>(snapshot);
+    use(effectiveSpeed(speedOf(character), character.rules, character.conditions));
+  }, fail),
+  /** El primer lugar libre, o vacío si ya usó los cinco. */
+  newAreaId(mapId: string, areas: Pick<SharedArea, 'id'>[]): string {
+    const { uid } = currentUser();
+    return Array.from({ length: AREAS }, (_, slot) => `${mapId}_${uid}_${slot}`).find((id) => !areas.some((area) => area.id === id)) ?? '';
+  },
+  shareArea: (campaignId: string, mapId: string, id: string, { shape, x, y, size, width, angle, label }: Area) =>
+    setDoc(doc(db, 'map_areas', id), { campaignId, mapId, userId: currentUser().uid, shape, ...place({ x, y }), size, width, angle, label: label.trim().slice(0, 40) }),
+  removeArea: (id: string) => deleteDoc(doc(db, 'map_areas', id)),
 
   async getPicture(id: string): Promise<Pick<Picture, 'data' | 'type'> | null> {
     const data = (await getDoc(imageRef(id))).data();
@@ -159,14 +185,14 @@ export const mapsApi = {
   },
 
   async deleteMap(campaignId: string, id: string) {
-    const [tokens, explored] = await Promise.all([getDocs(tokensOf(campaignId, id)), getDocs(query(collection(db, 'map_explored'), where('campaignId', '==', campaignId), where('mapId', '==', id)))]);
+    const [tokens, areas, explored] = await Promise.all([getDocs(tokensOf(campaignId, id)), getDocs(areasOf(campaignId, id)), getDocs(query(collection(db, 'map_explored'), where('campaignId', '==', campaignId), where('mapId', '==', id)))]);
     // El mapa va en la última tanda: si se corta antes, sigue en la lista y se puede volver a borrar.
-    await remove([...tokens.docs, ...explored.docs].map(({ ref }) => ref).concat(imageRef(id), secretRef(id), mapRef(id)));
+    await remove([...tokens.docs, ...areas.docs, ...explored.docs].map(({ ref }) => ref).concat(imageRef(id), secretRef(id), mapRef(id)));
   },
   /** Todo lo de los mapas de una campaña. Se busca antes de borrarla, y se borra después. */
   async collect(campaignId: string): Promise<() => Promise<void>> {
-    const [maps, tokens, explored] = await Promise.all(['maps', 'map_tokens', 'map_explored'].map((name) => getDocs(query(collection(db, name), where('campaignId', '==', campaignId)))));
-    const refs = [...explored.docs, ...tokens.docs].map(({ ref }) => ref).concat(maps.docs.flatMap(({ id }) => [imageRef(id), secretRef(id), mapRef(id)]));
+    const [maps, tokens, areas, explored] = await Promise.all(['maps', 'map_tokens', 'map_areas', 'map_explored'].map((name) => getDocs(query(collection(db, name), where('campaignId', '==', campaignId)))));
+    const refs = [...explored.docs, ...areas.docs, ...tokens.docs].map(({ ref }) => ref).concat(maps.docs.flatMap(({ id }) => [imageRef(id), secretRef(id), mapRef(id)]));
     return async () => { if (refs.length) await remove([...refs, doc(db, 'map_tables', campaignId)]); };
   },
 

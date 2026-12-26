@@ -9,6 +9,7 @@ import { mapsApi, NO_SECRET, NO_TABLE, type StoredMap } from '../frontend/src/li
 import { sparkApi as api } from '../frontend/src/lib/api/spark';
 import { encodeBackup, parseBackup } from '../frontend/src/lib/rules/backup';
 import { changeOf, decodeWalls, makeWall, tokenFields } from '../frontend/src/lib/mesa/stored';
+import { newArea } from '../frontend/src/lib/mesa/measure';
 import type { Scene, Token } from '../frontend/src/lib/mesa/scene';
 import { createEmptyCharacterForm } from '../frontend/src/lib/types';
 
@@ -212,21 +213,69 @@ describe('Lo explorado', () => {
   });
 });
 
+describe('Áreas a la vista', () => {
+  const area = newArea({ x: 5, y: 5 }, { shape: 'cone', size: 15, angle: 45, label: 'Manos ardientes' });
+  const areas = (c: string, map: string) => getDocs(query(collection(state.db, 'map_areas'), where('campaignId', '==', c), where('mapId', '==', map)));
+  test('anyone at the table shows theirs, everyone sees it, and it is removed by its author or the DM', async () => {
+    const { c, shown } = await table();
+    login('lyra');
+    const id = mapsApi.newAreaId(shown, []);
+    await assertSucceeds(mapsApi.shareArea(c, shown, id, area));
+    await assertSucceeds(mapsApi.shareArea(c, shown, id, { ...area, angle: 90 }));
+    login('bruna');
+    expect((await areas(c, shown)).docs.map((entry) => entry.data())).toMatchObject([{ userId: 'lyra', angle: 90, label: 'Manos ardientes' }]);
+    await assertFails(mapsApi.removeArea(id));
+    await assertFails(updateDoc(at(`map_areas/${id}`), { angle: 0 }));
+    login('dm');
+    await assertFails(updateDoc(at(`map_areas/${id}`), { angle: 0 }));
+    await assertSucceeds(mapsApi.removeArea(id));
+    login('lyra');
+    await assertSucceeds(mapsApi.shareArea(c, shown, id, area));
+    await assertSucceeds(mapsApi.removeArea(id));
+  });
+  test('five each, and only what an area can be', async () => {
+    const { c, shown } = await table();
+    login('lyra');
+    const ids: { id: string }[] = [];
+    for (let i = 0; i < 5; i++) { const id = mapsApi.newAreaId(shown, ids); await mapsApi.shareArea(c, shown, id, area); ids.push({ id }); }
+    expect(mapsApi.newAreaId(shown, ids)).toBe('');
+    const good = (await getDoc(at(`map_areas/${ids[0].id}`))).data()!;
+    await assertFails(setDoc(at(`map_areas/${shown}_lyra_5`), good));
+    await assertFails(setDoc(at(`map_areas/${shown}_bruna_0`), good));
+    await assertFails(setDoc(at(`map_areas/${shown}_bruna_0`), { ...good, userId: 'bruna' }));
+    for (const patch of [{ shape: 'estrella' }, { size: 0 }, { size: 5000 }, { angle: 400 }, { label: 'x'.repeat(41) }, { x: 'a' }, { extra: 1 }]) await assertFails(setDoc(at(`map_areas/${ids[0].id}`), { ...good, ...patch }));
+  });
+  test('nobody outside sees them, nor a player on a map that is not on the table', async () => {
+    const { c, shown, other } = await table();
+    const id = mapsApi.newAreaId(other, []);
+    await assertSucceeds(mapsApi.shareArea(c, other, id, area));
+    login('lyra');
+    await assertFails(areas(c, other));
+    await assertFails(mapsApi.shareArea(c, other, mapsApi.newAreaId(other, []), area));
+    login('ajeno');
+    await assertFails(areas(c, shown));
+    await assertFails(mapsApi.shareArea(c, shown, mapsApi.newAreaId(shown, []), area));
+  });
+});
+
 describe('Borrar y copiar', () => {
   test('deleting a map deletes everything it had, and its place can be used again', async () => {
     const { c, shown } = await table();
     login('lyra'); await mapsApi.saveExplored(c, shown, 0, new Uint8Array([7]));
+    await mapsApi.shareArea(c, shown, mapsApi.newAreaId(shown, []), newArea({ x: 1, y: 1 }));
     login('dm');
     await mapsApi.setTable(c, NO_TABLE);
     await mapsApi.deleteMap(c, shown);
+    expect(await count('map_areas')).toBe(0);
     expect([await count('maps'), await count('map_images'), await count('map_secrets'), await count('map_tokens'), await count('map_explored')]).toEqual([1, 1, 1, 1, 0]);
     expect(await mapsApi.createMap(c, [{ id: `${c}_1`, order: 1 }], { name: 'Nuevo', picture })).toBe(shown);
   });
   test('deleting the campaign leaves none of its maps taking up space', async () => {
     const { c, shown } = await table();
     login('lyra'); await mapsApi.saveExplored(c, shown, 0, new Uint8Array([7]));
+    await mapsApi.shareArea(c, shown, mapsApi.newAreaId(shown, []), newArea({ x: 1, y: 1 }));
     login('dm'); await api.deleteCampaign(c);
-    for (const name of ['maps', 'map_images', 'map_secrets', 'map_tokens', 'map_explored', 'map_tables']) expect([name, await count(name)]).toEqual([name, 0]);
+    for (const name of ['maps', 'map_areas', 'map_images', 'map_secrets', 'map_tokens', 'map_explored', 'map_tables']) expect([name, await count(name)]).toEqual([name, 0]);
   });
   test('deleting a campaign without maps works as always', async () => {
     login('dm'); const c = await api.createCampaign({ name: 'Vacía' });

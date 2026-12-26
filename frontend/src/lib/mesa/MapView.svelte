@@ -1,5 +1,5 @@
 <script lang="ts" module>
-  export type MapTool = 'select' | 'wall' | 'door' | 'secret' | 'light' | 'erase' | 'ruler' | 'grid';
+  export type MapTool = 'select' | 'wall' | 'door' | 'secret' | 'light' | 'erase' | 'ruler' | 'route' | 'area' | 'grid';
   /** Los textos los pone la pantalla: el motor no sabe de idiomas. */
   export interface MapLabels { map: string; feet: (feet: number) => string }
 </script>
@@ -12,6 +12,9 @@
   import { fit, fromScreen, keep, pinch, toScreen, zoomAt, type Camera } from './camera';
   import { MapRenderer, type Frame } from './render';
   import type { Explored } from './explored';
+  import { areaCells, behindWalls, cellKey, covers, firstBlock, middleOf, paceOf, reachOf, routeSteps, rulerFeet, spaceOf, tokensIn, type Pace } from './measure';
+  import { Measuring, type Measured, type SharedArea } from './measuring.svelte';
+  import { handleAt, type Overlay } from './overlay';
 
   interface Props {
     scene: Scene;
@@ -30,6 +33,10 @@
     snapping?: boolean;
     diagonals?: Diagonals;
     showGrid?: boolean;
+    /** Lo que se está midiendo. */
+    measure?: Measuring;
+    /** Las áreas a la vista de todos. */
+    areas?: SharedArea[];
     /** Lo que alumbra una luz nueva. */
     newLight?: Pick<Light, 'bright' | 'dim' | 'color'>;
     labels: MapLabels;
@@ -40,7 +47,7 @@
     onFrame?: (ms: number) => void;
   }
   let { scene: given, image = null, own = null, explored = null, fog = true, movable = () => true, gridCells = 1, tool = 'select', selected = $bindable(''), snapping = true, diagonals = 'simple', showGrid = true,
-    newLight = { bright: 20, dim: 20, color: '#ffd9a0' }, labels, onChange, onExplore, onFrame }: Props = $props();
+    newLight = { bright: 20, dim: 20, color: '#ffd9a0' }, measure = new Measuring(), areas = [], labels, onChange, onExplore, onFrame }: Props = $props();
 
   let scene = $derived(own && !fog ? openScene(given) : given);
   const sight = new Sight();
@@ -63,7 +70,11 @@
     | { kind: 'pan'; at: Point; moved: boolean }
     | { kind: 'token'; id: string; grab: Point; start: Token; /** Hasta dónde llega de verdad, contando lo que no vio. */ real: Point; moved: boolean }
     | { kind: 'light'; id: string; grab: Point; moved: boolean }
-    | { kind: 'draw' | 'ruler' | 'grid'; from: Point }
+    | { kind: 'draw' | 'grid'; from: Point }
+    // Al medir se recuerda lo que había: si llega otro dedo, era para mover el mapa.
+    | { kind: 'stop'; index: number; fresh: boolean; before: Point[] }
+    | { kind: 'hard'; on: boolean; before: ReadonlySet<string> }
+    | { kind: 'area'; turning: boolean; grab: Point; before: Measuring['area'] }
     | { kind: 'tap'; at: Point };
   let gesture: Gesture | null = null;
   let space = false;
@@ -85,7 +96,9 @@
     return eyes ? visibleTokens(scene, sight, eyes) : scene.tokens.filter(({ hidden }) => !hidden);
   }));
   let drawn = $derived(own ? swap(tokens, moving) : tokens);
-  const known: Known = (x, y) => !explored || explored.has(x, y);
+  /** Lo que ya vio quien juega. Mientras no se sepa, no se cuenta nada como visto. */
+  const known: Known = (x, y) => (explored ? explored.has(x, y) : !own || !fog);
+  let seen = $state(0);
 
   // Lo explorado se anota hasta diez veces por segundo: mientras se ve, da igual, y en un celular se nota.
   let noted = 0, waiting: ReturnType<typeof setTimeout> | undefined;
@@ -93,7 +106,7 @@
     clearTimeout(waiting);
     waiting = undefined;
     noted = performance.now();
-    if (explored && eyes && timed(() => explored.add(scene, sight, eyes))) onExplore?.();
+    if (explored && eyes && timed(() => explored.add(scene, sight, eyes))) { seen++; onExplore?.(); }
     again++;
   }
   $effect.pre(() => {
@@ -102,6 +115,86 @@
     untrack(() => { if (performance.now() - noted > 100) explore(); else waiting ??= setTimeout(explore, 100); });
   });
   $effect(() => () => clearTimeout(waiting));
+
+  // ----- Medidas: cuentan solo con las fichas a la vista y las paredes que conoce quien mira. -----
+  let walls = $derived.by(() => { void tokens; void seen; return own ? { list: sight.walls, known, pull: pull() } : { list: sight.walls, known: undefined, pull: 0 }; });
+  let walker = $derived(tool === 'route' ? tokens.find(({ id }) => id === measure.tokenId) : undefined);
+  // Si la ficha se movió, o ya no se ve, el recorrido no vale más.
+  $effect(() => {
+    if (tool !== 'route' || !measure.tokenId) return;
+    const { x, y } = walker ?? {}, [start] = measure.route;
+    if (x === undefined || start?.x !== x || start.y !== y) untrack(() => measure.pick(walker));
+  });
+  const whole = (feet: number) => Math.ceil(feet - 0.005);
+  let rulerOut = $derived(tool === 'ruler' ? rulerFeet(scene.grid, measure.stops, diagonals) : []);
+  let route = $derived.by(() => {
+    if (!walker || !measure.route.length) return null;
+    const { size } = walker, points = measure.route, { speed } = measure;
+    const steps = routeSteps(scene.grid, points, size, diagonals, measure.hard);
+    const paces = steps.map(({ feet }): Pace => (speed === null ? 'walk' : paceOf(feet, speed)));
+    let passed = 0;
+    const stops = points.map((point, i) => { if (i) passed += Math.max(Math.abs(Math.round(point.x - points[i - 1].x)), Math.abs(Math.round(point.y - points[i - 1].y))); return whole(steps[passed - 1]?.feet ?? 0); });
+    return { steps, paces, stops, block: firstBlock(walls.list, scene, points[0], steps, size, walls.known, walls.pull) };
+  });
+  let reach = $derived.by(() => {
+    const { speed } = measure;
+    if (!walker || !measure.reaching || !speed) return [];
+    const cells = new Map<string, { x: number; y: number; feet: number }>();
+    // Más de 240 pies no entra en ninguna pantalla y en un celular se nota.
+    for (const step of reachOf(scene, walls.list, walker, Math.min(240, speed * 2), diagonals, measure.hard, walls.known, walls.pull)) for (const cell of spaceOf({ ...step, size: walker.size })) {
+      const key = cellKey(cell.x, cell.y), had = cells.get(key);
+      if (!had || had.feet > step.feet) cells.set(key, { ...cell, feet: step.feet });
+    }
+    return [...cells.values()].map(({ x, y, feet }) => ({ x, y, pace: paceOf(feet, speed) }));
+  });
+  let placed = $derived([...areas.filter(({ id }) => id !== measure.editing), ...(measure.area ? [measure.area] : [])].map((area) => {
+    const cells = areaCells(area, scene.grid).filter(({ x, y }) => { const at = toMap(scene.grid, { x: x + 0.5, y: y + 0.5 }); return at.x > 0 && at.y > 0 && at.x < scene.width && at.y < scene.height; });
+    return { area, cells, behind: behindWalls(area, cells, scene.grid, walls.list, walls.known, walls.pull), active: area === measure.area };
+  }));
+  let measured = $derived.by((): Measured => {
+    const mark = placed.find(({ active }) => active);
+    return {
+      ruler: rulerOut,
+      route: walker && route ? { token: walker, steps: route.steps, stops: route.stops, feet: route.stops.at(-1) ?? 0, pace: measure.speed === null ? null : route.paces.at(-1) ?? 'walk', blocked: route.block >= 0, movable: mine(walker) } : null,
+      area: mark ? { cells: mark.cells.length, walls: mark.behind.size > 0, tokens: tokensIn(tokens, mark.cells, mark.behind) } : null
+    };
+  });
+  /** Lo que da la medida en curso, para mostrarlo con palabras. */
+  export const reading = () => measured;
+  let overlay = $derived.by((): Overlay | null => {
+    if (!placed.length && tool !== 'ruler' && tool !== 'route') return null;
+    return {
+      reach, hard: tool === 'route' ? [...measure.hard].map((key) => { const [x, y] = key.split(',').map(Number); return { x, y }; }) : [], areas: placed,
+      ruler: tool === 'ruler' && measure.stops.length ? { points: measure.stops, texts: rulerOut.map(labels.feet) } : null,
+      route: walker && route ? { ...route, token: walker, start: measure.route[0], stops: measure.route, texts: route.stops.map(labels.feet) } : null
+    };
+  });
+  /** Lleva la ficha al final del recorrido, con un solo cambio. La de quien juega se queda antes de la primera pared, la haya visto o no. */
+  export function follow() {
+    if (!walker || !route || !mine(walker) || !route.steps.length) return;
+    const { steps } = route, { id, size } = walker;
+    const stop = own ? firstBlock(sight.walls, scene, measure.route[0], steps, size) : -1;
+    const end = stop < 0 ? steps.at(-1)! : steps[stop - 1];
+    if (end) change({ tokens: given.tokens.map((token) => (token.id === id ? { ...token, x: end.x, y: end.y } : token)) });
+    measure.pick(end ? { id, x: end.x, y: end.y } : walker);
+  }
+  const listOf = () => (tool === 'route' ? measure.route : measure.stops);
+  function setList(points: Point[]) { if (tool === 'route') measure.route = points; else measure.stops = points; }
+  /** Dónde cae una parada: la regla va de medio a medio de los casilleros; la ficha, de a un casillero desde donde está. */
+  function stopAt(at: Point): Point {
+    const cell = toCell(scene.grid, { x: Math.min(scene.width - 1, Math.max(1, at.x)), y: Math.min(scene.height - 1, Math.max(1, at.y)) });
+    const [start] = measure.route;
+    return tool === 'route' ? { x: start.x + Math.round(cell.x - start.x), y: start.y + Math.round(cell.y - start.y) } : middleOf(cell);
+  }
+  const MOST = 40;
+  export function dropStop() { const list = listOf(); if (list.length > (tool === 'route' ? 1 : 0)) setList(list.slice(0, -1)); }
+  function paintHard(at: Point, on: boolean) {
+    const { x, y } = toCell(scene.grid, at), key = cellKey(Math.floor(x), Math.floor(y));
+    if (measure.hard.has(key) === on) return;
+    const next = new Set(measure.hard);
+    if (on) next.add(key); else next.delete(key);
+    measure.hard = next;
+  }
 
   let frame = 0;
   let picture: Frame | null = null;
@@ -121,7 +214,7 @@
         return !!explored && (explored.has(x + dx, y + dy) || explored.has(x - dx, y - dy));
       };
     }
-    picture = { scene: shown, camera, image, master: !own, eyes, own: own ?? [], tokens: drawn, explored, selected, showGrid, draft, ruler, landing, box };
+    picture = { scene: shown, camera, image, master: !own, eyes, own: own ?? [], tokens: drawn, explored, selected, showGrid, draft, ruler, landing, box, overlay };
     void view.height;
     // Si ya hay un dibujo pedido, ese mismo toma lo último: volver a pedirlo en cada cambio lo postergaría sin fin.
     frame ||= requestAnimationFrame(paint);
@@ -183,11 +276,16 @@
     }
     return best;
   }
-  const measure = (from: Point, to: Point) => labels.feet(distance(scene.grid, toCell(scene.grid, from), toCell(scene.grid, to), diagonals));
+  const measureDrag = (from: Point, to: Point) => labels.feet(distance(scene.grid, toCell(scene.grid, from), toCell(scene.grid, to), diagonals));
   const change = (patch: Partial<Scene>) => onChange({ ...given, ...patch });
   export function toggleDoor(id: string) { change({ walls: scene.walls.map((wall) => (wall.id === id ? { ...wall, open: !wall.open } : wall)) }); }
 
-  const cancel = settle;
+  function cancel() {
+    if (gesture?.kind === 'stop') setList(gesture.before);
+    else if (gesture?.kind === 'hard') measure.hard = gesture.before;
+    else if (gesture?.kind === 'area') measure.area = gesture.before;
+    settle();
+  }
   function settle() {
     gesture = null;
     moving = null; shifting = null; draft = null; ruler = null; landing = null; box = null;
@@ -202,7 +300,35 @@
     if (fingers.size > 1) { cancel(); return; }
     const at = fromScreen(camera, screen);
     if (event.button || space) { gesture = { kind: 'pan', at: screen, moved: true }; return; }
-    if (tool === 'ruler') { gesture = { kind: 'ruler', from: at }; return; }
+    if (tool === 'route' && !walker) {
+      const token = tokenAt(at);
+      if (token) measure.pick(token); else gesture = { kind: 'pan', at: screen, moved: true };
+      return;
+    }
+    if (tool === 'route' && measure.marking) {
+      const { x, y } = toCell(scene.grid, at), on = !measure.hard.has(cellKey(Math.floor(x), Math.floor(y)));
+      gesture = { kind: 'hard', on, before: measure.hard };
+      paintHard(at, on);
+      return;
+    }
+    if (tool === 'ruler' || tool === 'route') {
+      const before = listOf(), least = Math.min(near(16), scene.grid.size / 2);
+      // Tocar una parada la corre; en cualquier otro lado, suma una.
+      const index = before.findLastIndex((point, i) => { const spot = toMap(scene.grid, point); return (i > 0 || tool === 'ruler') && Math.hypot(spot.x - at.x, spot.y - at.y) <= least; });
+      if (index < 0 && before.length >= MOST) return;
+      gesture = { kind: 'stop', index: index < 0 ? before.length : index, fresh: !before.length, before };
+      if (index < 0) setList([...before, stopAt(at)]);
+      return;
+    }
+    if (tool === 'area') {
+      const { area } = measure;
+      if (!area) { measure.place(toCell(scene.grid, at)); gesture = { kind: 'area', turning: false, grab: { x: 0, y: 0 }, before: null }; return; }
+      const handle = handleAt(area, scene.grid, camera.zoom), origin = toMap(scene.grid, area), cell = toCell(scene.grid, at);
+      const turning = area.shape !== 'circle' && Math.hypot(handle.x - at.x, handle.y - at.y) <= near(24);
+      if (turning || covers(area, scene.grid, cell.x, cell.y) || Math.hypot(origin.x - at.x, origin.y - at.y) <= near(24)) gesture = { kind: 'area', turning, grab: { x: origin.x - at.x, y: origin.y - at.y }, before: area };
+      else gesture = { kind: 'pan', at: screen, moved: true };
+      return;
+    }
     if (tool === 'select') {
       const token = tokenAt(at);
       if (token) {
@@ -252,7 +378,7 @@
       if (own) gesture.real = slide(sight.walls, gesture.real, goal, half);
       moving = token;
       landing = rest(token, start, known);
-      ruler = { from: toMap(scene.grid, start), to: toMap(scene.grid, landing), text: measure(toMap(scene.grid, start), toMap(scene.grid, landing)) };
+      ruler = { from: toMap(scene.grid, start), to: toMap(scene.grid, landing), text: measureDrag(toMap(scene.grid, start), toMap(scene.grid, landing)) };
     } else if (gesture.kind === 'light') {
       const { id, grab } = gesture;
       gesture.moved = true;
@@ -264,9 +390,24 @@
     } else if (gesture.kind === 'grid') {
       const side = Math.max(Math.abs(at.x - gesture.from.x), Math.abs(at.y - gesture.from.y));
       box = { from: gesture.from, to: { x: gesture.from.x + (at.x < gesture.from.x ? -side : side), y: gesture.from.y + (at.y < gesture.from.y ? -side : side) } };
-    } else if (gesture.kind === 'ruler') ruler = { from: gesture.from, to: at, text: measure(gesture.from, at) };
+    } else if (gesture.kind === 'stop') {
+      const list = listOf(), next = stopAt(at), was = list[gesture.index];
+      if (!was || (was.x === next.x && was.y === next.y)) return;
+      // La primera vez, arrastrar ya mide: el comienzo queda donde se apoyó el dedo.
+      if (gesture.fresh) { gesture.fresh = false; gesture.index = 1; setList([...list, next]); } else setList(list.with(gesture.index, next));
+    } else if (gesture.kind === 'hard') paintHard(at, gesture.on);
+    else if (gesture.kind === 'area' && measure.area) {
+      if (gesture.turning) { const origin = toMap(scene.grid, measure.area); measure.shape({ angle: ((Math.round((Math.atan2(at.y - origin.y, at.x - origin.x) * 180) / Math.PI / 5) * 5) + 360) % 360 }); }
+      else moveArea(toCell(scene.grid, { x: at.x + gesture.grab.x, y: at.y + gesture.grab.y }));
+    }
   }
 
+  /** El origen va a un cruce, al medio de un lado o al centro de un casillero, siempre dentro del mapa. */
+  function moveArea(cell: Point) {
+    const least = toCell(scene.grid, { x: 0, y: 0 }), most = toCell(scene.grid, { x: scene.width, y: scene.height });
+    const fit = (value: number, axis: 'x' | 'y') => Math.min(Math.floor(most[axis] * 2) / 2, Math.max(Math.ceil(least[axis] * 2) / 2, Math.round(value * 2) / 2));
+    measure.shape({ x: fit(cell.x, 'x'), y: fit(cell.y, 'y') });
+  }
   /** A qué distancia de una pared hay que haber visto para saber que está. */
   const pull = () => Math.max(scene.grid.size * 0.2, (explored?.unit ?? 0) * 1.5);
   /** Dónde queda al soltarla: el casillero más cercano que no esté del otro lado de una pared. */
@@ -318,13 +459,46 @@
     settle();
   }
 
+  /** Que lo que se mueve con el teclado no se salga de la pantalla. */
+  function follows(cell: Point) {
+    const at = toScreen(camera, toMap(scene.grid, cell)), edge = 48;
+    const past = (value: number, size: number) => Math.min(0, value - edge) + Math.max(0, value - size + edge);
+    camera = keep({ ...camera, x: camera.x + past(at.x, view.width) / camera.zoom, y: camera.y + past(at.y, view.height) / camera.zoom }, scene, view);
+  }
+  /** Medir con el teclado: las flechas llevan la última parada, Enter la deja y suma otra. */
+  function measureKey(event: KeyboardEvent, arrow?: [number, number]): boolean {
+    if (event.shiftKey && arrow) return false;
+    if (tool === 'area') {
+      const { area } = measure;
+      if (!area) { if (event.key !== 'Enter' && !arrow) return false; measure.place(toCell(scene.grid, middle())); return true; }
+      if (arrow) { moveArea({ x: area.x + arrow[0], y: area.y + arrow[1] }); follows(measure.area!); }
+      else if (event.key === 'r' || event.key === 'R') measure.turn(event.shiftKey ? -15 : 15);
+      else if (event.key === 'Escape') measure.dropArea();
+      else return false;
+      return true;
+    }
+    const list = listOf();
+    if (tool === 'route' && !walker) return false;
+    const [first] = list, last = list.at(-1);
+    if (event.key === 'Escape') { if (list.length < 2 && tool === 'route') measure.pick(undefined); else setList(tool === 'route' ? [first] : []); return true; }
+    if (event.key === 'Backspace') { dropStop(); return true; }
+    if (!last) { if (event.key !== 'Enter' && !arrow) return false; setList([stopAt(middle())]); return true; }
+    if (event.key === 'Enter') { if (list.length < MOST) setList([...list, last]); return true; }
+    if (tool === 'route' && (event.key === 'd' || event.key === 'D')) { const at = toMap(scene.grid, last), { x, y } = toCell(scene.grid, at); paintHard(at, !measure.hard.has(cellKey(Math.floor(x), Math.floor(y)))); return true; }
+    if (!arrow) return false;
+    const next = stopAt(toMap(scene.grid, { x: last.x + arrow[0], y: last.y + arrow[1] }));
+    setList(tool === 'route' && list.length === 1 ? [first, next] : list.with(-1, next));
+    follows(next);
+    return true;
+  }
   function onkeydown(event: KeyboardEvent) {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     const arrow = ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] } as Record<string, [number, number]>)[event.key];
     const token = scene.tokens.find(({ id }) => id === selected);
+    if ((tool === 'ruler' || tool === 'route' || tool === 'area') && !gesture && measureKey(event, arrow)) { event.preventDefault(); return; }
     if (arrow) {
       const [dx, dy] = arrow;
-      if (token && mine(token) && !event.shiftKey) {
+      if (token && mine(token) && !event.shiftKey && tool === 'select') {
         const step = Math.min(1, SIZES[token.size]);
         const next = { x: token.x + dx * step, y: token.y + dy * step };
         const from = toMap(scene.grid, token), to = toMap(scene.grid, next);

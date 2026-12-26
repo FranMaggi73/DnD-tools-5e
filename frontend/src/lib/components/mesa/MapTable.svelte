@@ -5,8 +5,12 @@
   import Icon, { type IconName } from '$lib/components/Icon.svelte';
   import MapView, { type MapTool } from '$lib/mesa/MapView.svelte';
   import { playerScene } from '$lib/mesa/stored';
-  import type { Token } from '$lib/mesa/scene';
+  import { toCell, type Token } from '$lib/mesa/scene';
+  import { getCreature } from '$lib/api/creatures';
+  import { mapsApi } from '$lib/api/maps';
+  import { Measuring } from '$lib/mesa/measuring.svelte';
   import { LiveMap } from './live.svelte';
+  import MeasurePanel from './MeasurePanel.svelte';
   import MapsDialog from './MapsDialog.svelte';
   import MapSettings from './MapSettings.svelte';
   import AddTokens from './AddTokens.svelte';
@@ -17,6 +21,8 @@
 
   let { campaignId, uid, isMaster }: Props = $props();
   const live = untrack(() => new LiveMap(campaignId, uid, isMaster));
+
+  const measure = new Measuring();
 
   let view = $state<MapView>();
   let tool = $state<MapTool>('select');
@@ -40,13 +46,15 @@
   let light = $derived(scene?.lights.find(({ id }) => id === selected));
   let door = $derived(scene?.walls.find(({ id, kind }) => id === selected && kind !== 'wall'));
   const movable = (entry: Token) => (isMaster ? !live.viewer : !live.table.locked && !entry.locked);
-  $effect(() => { void live.mapId; selected = ''; tool = 'select'; live.viewer = ''; });
+  $effect(() => { void live.mapId; selected = ''; tool = 'select'; live.viewer = ''; measure.clear(); });
   $effect(() => { if (live.viewer && !players.some(([id]) => id === live.viewer)) live.viewer = ''; });
 
   const labels = $derived({ map: m.mesa.mapLabel, feet: m.mesa.feet });
   const TOOLS = $derived<{ id: MapTool; label: string; icon: IconName; help: string }[]>([
     { id: 'select', label: m.mesa.tools.select, icon: 'focus', help: isMaster ? m.mesa.tools.selectHelpLights : live.map?.fog ? m.mesa.tools.selectHelpSight : m.mesa.tools.selectHelpPlayer },
-    { id: 'ruler', label: m.mesa.tools.ruler, icon: 'tool', help: m.mesa.tools.rulerHelp },
+    { id: 'ruler', label: m.mesa.tools.ruler, icon: 'ruler', help: m.mesa.tools.rulerHelp },
+    { id: 'route', label: m.mesa.tools.route, icon: 'route', help: !measure.tokenId ? m.mesa.measure.pickToken : measure.marking ? m.mesa.measure.hardHelp : m.mesa.tools.routeHelp },
+    { id: 'area', label: m.mesa.tools.area, icon: 'area', help: m.mesa.tools.areaHelp },
     ...(isMaster && !live.viewer ? [
       { id: 'wall', label: m.mesa.tools.wall, icon: 'wall', help: m.mesa.tools.wallHelp }, { id: 'door', label: m.mesa.tools.door, icon: 'door', help: m.mesa.tools.doorHelp },
       { id: 'secret', label: m.mesa.tools.secret, icon: 'secret', help: m.mesa.tools.secretHelp }, { id: 'light', label: m.mesa.tools.light, icon: 'torch', help: m.mesa.tools.lightHelp },
@@ -54,6 +62,26 @@
     ] as const : [])
   ]);
   let help = $derived(tool === 'grid' ? m.mesa.grid.markHelp(gridCells) : TOOLS.find(({ id }) => id === tool)?.help ?? '');
+  let measuring = $derived(tool === 'ruler' || tool === 'route' || tool === 'area');
+  /** Cada medida arranca lista: con la ficha que estaba elegida, o con un área a la vista. */
+  function choose(next: MapTool) {
+    tool = next;
+    if (next === 'route' && !measure.tokenId) measure.pick(live.tokens.find(({ id }) => id === selected) ?? live.tokens.find(({ id }) => own?.length === 1 && id === own[0]));
+    if (next === 'area' && !measure.area && view && scene) measure.place(toCell(scene.grid, view.middle()));
+  }
+  // La velocidad la dice la ficha: la propia o, para quien dirige, cualquiera. De lo demás no hay dato, y se puede escribir.
+  let source = $derived.by(() => {
+    const entry = tool === 'route' ? live.tokens.find(({ id }) => id === measure.tokenId) : undefined;
+    if (entry?.characterId && (isMaster || entry.userId === uid)) return entry.characterId;
+    return isMaster && entry && live.secret.creatures[entry.id] ? `creature:${live.secret.creatures[entry.id]}` : '';
+  });
+  $effect(() => {
+    const from = source;
+    let gone = false;
+    const know = (feet: number | null) => { if (!gone) measure.sheet = feet; };
+    const off = from.startsWith('creature:') ? void getCreature(from.slice(9)).then(({ speed }) => know(speed?.walk ?? null), () => know(null)) : from ? mapsApi.watchSpeed(from, know, () => know(null)) : undefined;
+    return () => { gone = true; off?.(); measure.sheet = null; };
+  });
   function onkeydown(event: KeyboardEvent) {
     if (!isMaster || !(event.ctrlKey || event.metaKey) || event.shiftKey || event.key.toLowerCase() !== 'z') return;
     if ((event.target as Element).closest('input, textarea, select, [role="dialog"]')) return;
@@ -99,15 +127,15 @@
       </div>
       <div class="bar tools" role="toolbar" aria-label={m.mesa.tools.label}>
         {#each TOOLS as { id, label, icon } (id)}
-          <button type="button" class="tool" aria-pressed={tool === id} aria-label={label} title={label} onclick={() => (tool = id)}><Icon name={icon} /></button>
+          <button type="button" class="tool" aria-pressed={tool === id} aria-label={label} title={label} onclick={() => choose(id)}><Icon name={icon} /></button>
         {/each}
         {#if isMaster && !live.viewer}
           <button type="button" class="tool" aria-label={m.mesa.undo} title={m.mesa.undo} disabled={!live.canUndo} onclick={() => live.undo()}><Icon name="undo" /></button>
           <button type="button" class="tool" aria-label={m.mesa.tokens.add} title={m.mesa.tokens.add} onclick={() => (adding = true)}><Icon name="plus" /></button>
         {/if}
       </div>
-      <div class="map">
-        <MapView bind:this={view} scene={drawn!} image={live.image} {own} fog={live.map.fog} explored={live.explored} onExplore={() => live.noteExplored()} {movable} {tool} {gridCells} bind:selected {showGrid} diagonals={live.table.diagonals} {labels}
+      <div class={['map', { measuring }]}>
+        <MapView bind:this={view} scene={drawn!} image={live.image} {own} fog={live.map.fog} explored={live.explored} onExplore={() => live.noteExplored()} {movable} {tool} {gridCells} bind:selected {showGrid} {measure} areas={live.areas} diagonals={live.table.diagonals} {labels}
           onChange={(next) => { if (isMaster) { live.change(next); if (tool === 'grid') tool = 'select'; } else live.move(next); }} />
         {#if live.eyes && live.map.fog && !own?.length}<p class="alone parchment-sheet">{m.mesa.sight.noToken}</p>{/if}
         {#if !live.image}<p class="wait" role="status"><span class="loading loading-spinner"></span>{m.mesa.pictureLoading}</p>{/if}
@@ -119,6 +147,7 @@
         </div>
       </div>
       <p class="help">{live.viewer ? m.mesa.sight.viewing(players.find(([id]) => id === live.viewer)?.[1] ?? '') : help}</p>
+      {#if measuring || live.areas.length}<MeasurePanel {live} {measure} {tool} reading={view?.reading()} onFollow={() => view?.follow()} onDrop={() => view?.dropStop()} onEdit={() => (tool = 'area')} />{/if}
       {#if !isMaster && live.table.locked}<p class="help"><Icon name="lock" /> {m.mesa.tokens.allLockedPlayer}</p>{/if}
     </div>
     {#if isMaster}
@@ -145,7 +174,7 @@
 
 <style>
   .table { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
-  .stage { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.375rem; align-content: start; min-width: 0; color: var(--parchment); }
+  .stage { display: flex; flex-direction: column; gap: 0.375rem; min-width: 0; color: var(--parchment); }
   .bar { display: flex; align-items: center; gap: 0.25rem; min-width: 0; }
   .tools { flex-wrap: wrap; }
   .name { display: flex; flex: 0 1 auto; align-items: center; gap: 0.5rem; min-width: 0; min-height: 2.75rem; padding: 0 0.5rem; border-radius: 0.5rem; font-family: inherit; font-size: 1.125rem; font-weight: 700; }
@@ -157,6 +186,8 @@
   :is(.tool, .share, .name):focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
   /* Que asome lo de abajo: ahí está el resto, y sobre el mapa la página no se desplaza. */
   .map { position: relative; height: calc(100dvh - 19rem); min-height: 18rem; border: 1px solid rgba(236, 220, 182, 0.35); border-radius: 0.5rem; overflow: hidden; }
+  /* Al medir, el mapa queda siempre a la vista: lo que se desplaza son las opciones. */
+  .map.measuring { position: sticky; top: 4rem; z-index: 5; height: 42dvh; min-height: 14rem; }
   /* Arriba: abajo a la derecha flotan los dados. */
   .zoomers { position: absolute; top: 0.5rem; right: 0.5rem; display: grid; gap: 0.25rem; }
   .wait { position: absolute; inset: 0.5rem auto auto 0.5rem; display: flex; align-items: center; gap: 0.5rem; padding: 0.25rem 0.75rem; border-radius: 0.5rem; background: rgba(20, 12, 6, 0.85); }
@@ -168,6 +199,7 @@
   @media (min-width: 1024px) {
     .master { grid-template-columns: minmax(0, 1fr) 21rem; }
     .map { height: calc(100dvh - 14.5rem); }
+    .map.measuring { height: calc(100dvh - 24rem); }
     /* Los dados flotan abajo a la derecha. */
     .panel-side { max-height: calc(100dvh - 5.5rem); overflow-y: auto; padding-bottom: 4.5rem; }
   }

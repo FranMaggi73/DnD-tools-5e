@@ -25,7 +25,9 @@ export default {
   tools: {
     label: 'Herramientas del mapa',
     select: 'Mover', selectHelp: 'Arrastrá una ficha para moverla. Arrastrá el fondo para mover el mapa.', selectHelpPlayer: 'Arrastrá tu ficha para moverla. Arrastrá el fondo para mover el mapa.',
-    ruler: 'Medir', rulerHelp: 'Arrastrá para medir en pies.',
+    ruler: 'Regla', rulerHelp: 'Tocá cada parada, o arrastrá. Con dos dedos movés el mapa.',
+    route: 'Probar un movimiento', routeHelp: 'Tocá cada parada del recorrido. La ficha no se mueve hasta que lo confirmes.',
+    area: 'Área', areaHelp: 'Arrastrá el área para moverla y el punto blanco para girarla. La ves solo vos hasta que la muestres.',
     selectHelpLights: 'Arrastrá una ficha o una luz. Tocá una puerta para abrirla o cerrarla. Arrastrá el fondo para mover el mapa.',
     selectHelpSight: 'Arrastrá tu ficha: al soltarla ves lo que hay ahí. Arrastrá el fondo para mover el mapa.',
     wall: 'Pared', wallHelp: 'Arrastrá para dibujarla. Las puntas se pegan a otras paredes y a la grilla.',
@@ -33,6 +35,26 @@ export default {
     secret: 'Puerta secreta', secretHelp: 'Mientras está cerrada, a los jugadores les llega una pared común. Al abrirla, la ven.',
     light: 'Luz', lightHelp: 'Tocá donde va. Después podés cambiar cuánto alumbra.',
     erase: 'Borrar', eraseHelp: 'Tocá una pared, una puerta o una luz para borrarla.'
+  },
+  measure: {
+    total: (feet) => `Total: ${formatNumber(feet)} pies`, start: 'Tocá el mapa para empezar.', last: 'Sacar la última parada', clear: 'Limpiar',
+    pickToken: 'Tocá la ficha que querés probar. No se mueve.', other: 'Otra ficha',
+    speed: 'Velocidad, en pies', speedSheet: 'Según la ficha, con sus efectos y estados.', speedMissing: 'No se sabe: escribila para ver cuánto queda.', speedTyped: 'Escrita por vos, solo para esta medida.',
+    walk: (used, speed, left) => `Gasta ${formatNumber(used)} de ${formatNumber(speed)} pies. Quedan ${formatNumber(left)}.`,
+    dash: (used, most, left) => `Corriendo: ${formatNumber(used)} de ${formatNumber(most)} pies. Quedan ${formatNumber(left)}.`,
+    beyond: (used, most, over) => `Se pasa por ${formatNumber(over)} pies: son ${formatNumber(used)}, y corriendo llega a ${formatNumber(most)}.`,
+    unknown: (used) => `El recorrido cuesta ${formatNumber(used)} pies.`, none: 'Marcá el recorrido en el mapa.',
+    hard: 'Marcar terreno difícil', hardHelp: 'Tocá o arrastrá sobre los casilleros que cuestan el doble. Tocalos de nuevo para sacarlos.', hardClear: 'Borrar el terreno difícil',
+    reach: 'Mostrar hasta dónde llega', reachHint: 'Verde: con su velocidad. Amarillo: corriendo. Rodea las paredes y las puertas cerradas que conocés.',
+    blocked: 'Hay una pared en el camino.', move: 'Mover acá',
+    shape: 'Forma', shapes: { circle: 'Círculo', cone: 'Cono', square: 'Cuadrado', line: 'Línea' }, common: 'Medidas comunes',
+    radius: 'Radio, en pies', length: 'Largo, en pies', side: 'Lado, en pies', width: 'Ancho, en pies',
+    round: (radius, across) => `Radio ${formatNumber(radius)} pies, diámetro ${formatNumber(across)} pies.`,
+    turnLeft: 'Girar a la izquierda', turnRight: 'Girar a la derecha', cells: (count) => (count === 1 ? '1 casillero.' : `${formatNumber(count)} casilleros.`),
+    reaches: (names) => `Alcanza a ${names}.`, reachesNone: 'No alcanza a ninguna ficha que veas.', behind: (name) => `${name} (detrás de una pared)`,
+    wallNote: 'Lo rayado queda detrás de una pared. Si cuenta o no, lo decide la mesa.', rule: 'Un casillero cuenta si su centro queda dentro de la figura.',
+    name: 'Nombre (opcional)', share: 'Mostrar a la mesa', update: 'Cambiar para todos', full: (count) => `Ya tenés ${formatNumber(count)} áreas a la vista. Sacá una para mostrar otra.`,
+    shared: 'A la vista de todos', edit: 'Cambiar', remove: 'Sacar', sized: (name, feet) => `${name}, ${formatNumber(feet)} pies`
   },
   maps: {
     title: 'Mapas', count: (count, most) => `${formatNumber(count)} de ${formatNumber(most)}`,
