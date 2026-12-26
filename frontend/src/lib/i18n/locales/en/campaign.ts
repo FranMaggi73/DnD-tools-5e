@@ -53,7 +53,7 @@ export default {
   deactivate: 'Deactivate',
   deactivateLink: 'Deactivate link',
   confirmDeactivate: 'Deactivate this link? Whoever has it will no longer be able to use it.',
-  deleteWarning: (name: string): Part[] => ['No one will be able to enter ', { tag: 'name', text: name }, ' again. Its characters, combats, notes and invitations will be lost, and this can’t be undone.'],
+  deleteWarning: (name: string): Part[] => ['No one will be able to enter ', { tag: 'name', text: name }, ' again. Its characters, combats, calendar, notes and invitations will be lost, and this can’t be undone.'],
   downloadFirst: 'Download a backup first',
   preparing: 'Preparing…',
   deleting: 'Deleting…',

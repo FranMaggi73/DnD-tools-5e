@@ -3,6 +3,7 @@ import { deleteItems } from './sparkInventory';
 import { sharingApi } from './sharing';
 import { creaturesApi } from './creatures';
 import { formsApi } from './forms';
+import { calendarApi } from './calendar';
 import {followLevel,suggestedPools} from '$lib/rules/classResources';
 import {
   arrayRemove, arrayUnion, collection, deleteDoc, deleteField, doc, getDoc, getDocs, query,
@@ -222,6 +223,7 @@ export const sparkApi = {
   ...sharingApi,
   ...creaturesApi,
   ...formsApi,
+  ...calendarApi,
 
   async createNote(campaignId: string, data: Pick<Note, 'title' | 'content' | 'isShared' | 'category' | 'tags' | 'recipientId' | 'recipientName'>) {
     const ref = doc(collection(db, 'notes'));

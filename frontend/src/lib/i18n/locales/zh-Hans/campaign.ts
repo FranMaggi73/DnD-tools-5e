@@ -53,7 +53,7 @@ export default {
   deactivate: '停用',
   deactivateLink: '停用链接',
   confirmDeactivate: '要停用此链接吗？持有该链接的人将无法再使用它。',
-  deleteWarning: (name) => ['所有人都将无法再进入 ', { tag: 'name', text: name }, '。其中的角色、战斗、笔记和邀请都会丢失，且无法撤销。'],
+  deleteWarning: (name) => ['所有人都将无法再进入 ', { tag: 'name', text: name }, '。其中的角色、战斗、日历、笔记和邀请都会丢失，且无法撤销。'],
   downloadFirst: '先下载备份',
   preparing: '正在准备……',
   deleting: '正在删除……',

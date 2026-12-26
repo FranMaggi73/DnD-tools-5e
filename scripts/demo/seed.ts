@@ -78,6 +78,19 @@ export async function seed() {
   });
 
   await as('dm', 'Marina', async () => {
+    await api.createCalendar(campaign.id);
+    await api.changeDate(campaign.id, { year: 1042, month: 'm10', day: 12 });
+    const event = (title: string, month: string, day: number, more: object = {}) => api.saveCalendarEvent(campaign.id, { title, text: '', year: 1042, month, day, length: 1, yearly: false, secret: false, ...more });
+    await event('Feria de las Hojas', 'm10', 11, { length: 4, yearly: true, text: 'Puestos, música y carreras de carros en la plaza de Valdehondo.' });
+    await event('El culto abre la segunda cerradura', 'm10', 15, { secret: true, text: 'Si nadie vigila la puerta, la encuentran abierta.' });
+    await event('Reunión con la condesa', 'm10', 18);
+    await event('Se cierra el paso de montaña', 'm12', 1, { length: 60, yearly: true, text: 'Con la nieve no pasan carros.' });
+    await event('Baile de la condesa', 'f2', 1, { length: 2, yearly: true, text: 'Las puertas de la casa quedan abiertas las dos noches.' });
+    await event('Vuelve el dragón', 'm1', 6, { year: 1043, secret: true });
+    await api.setWeather(campaign.id, { kind: 'fog', text: '' });
+  });
+
+  await as('dm', 'Marina', async () => {
     const fund = fundId(campaign.id);
     await item(fund, 'srd-2024_torch', 10);
     await inventoryApi.updateCurrency(fund, { gold: 120 });
