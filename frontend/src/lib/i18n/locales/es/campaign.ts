@@ -54,7 +54,7 @@ export default {
   deactivate: 'Desactivar',
   deactivateLink: 'Desactivar enlace',
   confirmDeactivate: '¿Desactivar este enlace? Quien lo tenga ya no va a poder usarlo.',
-  deleteWarning: (name) => ['Nadie va a poder volver a entrar a ', { tag: 'name', text: name }, '. Se pierden sus personajes, combates, notas e invitaciones, y no se puede deshacer.'],
+  deleteWarning: (name) => ['Nadie va a poder volver a entrar a ', { tag: 'name', text: name }, '. Se pierden sus personajes, combates, calendario, notas e invitaciones, y no se puede deshacer.'],
   downloadFirst: 'Descargar una copia antes',
   preparing: 'Preparando…',
   deleting: 'Eliminando…',

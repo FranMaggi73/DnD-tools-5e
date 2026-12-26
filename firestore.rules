@@ -441,6 +441,27 @@ service cloud.firestore {
    // Un jugador no puede borrar su respuesta para tirar de nuevo: solo se va junto con el personaje.
    allow delete: if owner(id) && (dm(get(/databases/$(database)/documents/characters/$(id)).data.campaignId) || !existsAfter(/databases/$(database)/documents/characters/$(id)));
   }
+  // El calendario del mundo: tres documentos con el id de la campaña. Los eventos secretos y los avisos al DM van aparte
+  // porque una regla entrega un documento entero o nada.
+  match /campaign_calendars/{id} {
+   allow get: if member(id);
+   allow create, update: if dm(id) &&
+    request.resource.data.keys().hasOnly(['campaignId','configJson','year','month','day','weather','weatherText','updatedAt']) &&
+    request.resource.data.campaignId == id && text(request.resource.data.configJson,2,20000) && integer(request.resource.data.year,1,99999) &&
+    text(request.resource.data.month,1,40) && integer(request.resource.data.day,1,100) && text(request.resource.data.weather,1,20) &&
+    text(request.resource.data.weatherText,0,60) && request.resource.data.updatedAt == request.time;
+  }
+  match /calendar_events/{id} {
+   allow get: if member(id);
+   allow create, update: if dm(id) && request.resource.data.keys().hasOnly(['campaignId','eventsJson','updatedAt']) &&
+    request.resource.data.campaignId == id && text(request.resource.data.eventsJson,2,250000) && request.resource.data.updatedAt == request.time;
+  }
+  match /calendar_secrets/{id} {
+   allow get: if dm(id);
+   allow create, update: if dm(id) && request.resource.data.keys().hasOnly(['campaignId','eventsJson','arrivalsJson','updatedAt']) &&
+    request.resource.data.campaignId == id && text(request.resource.data.eventsJson,2,250000) && text(request.resource.data.arrivalsJson,2,250000) &&
+    request.resource.data.updatedAt == request.time;
+  }
   match /encounter_templates/{id} {
    allow read, delete: if dm(resource.data.campaignId);
    allow create, update: if dm(request.resource.data.campaignId) && request.resource.data.keys().hasOnly(['id','campaignId','name','creaturesJson','updatedAt']) &&

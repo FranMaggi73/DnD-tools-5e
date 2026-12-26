@@ -8,6 +8,7 @@ import type { Backup, CampaignCopy, CharacterCopy, InventoryCopy, ItemCopy, Note
 import { encodeCreature, isOwn, ownId, ownSlug, readCreature } from '$lib/rules/creatures';
 import type { Campaign, CampaignMember, Character, Monster, Note } from '$lib/types';
 import type { StoredCreature } from './creatures';
+import { calendarApi } from './calendar';
 import { fundId, itemsOf } from './holders';
 import type { InventoryItem } from './inventory';
 import { logActivity } from './activity';
@@ -93,8 +94,8 @@ async function placeCreatures(copies: Monster[], create: boolean): Promise<{ slu
 const templateJson = (template: TemplateCopy) => JSON.stringify(templateCreatures(template.creatures.map((row) => ({ ...row, showStats: !row.hideStats }))).map((row) => ({ ...row, showStats: !row.hideStats })));
 const noteKey = (note: Pick<Note, 'title' | 'content' | 'category' | 'isShared' | 'recipientId'>) => JSON.stringify([note.title, note.content, note.category, note.isShared, note.recipientId || '']);
 
-export interface RestoreChoice { characters: string[]; fund?: boolean; creatures?: boolean; templates: boolean; notes: boolean }
-export interface RestoreReport { characters: string[]; fund: boolean; creatures: number; templates: number; notes: number; failed: { name: string; reason: string }[] }
+export interface RestoreChoice { characters: string[]; fund?: boolean; calendar?: boolean; creatures?: boolean; templates: boolean; notes: boolean }
+export interface RestoreReport { characters: string[]; fund: boolean; calendar: boolean; creatures: number; templates: number; notes: number; failed: { name: string; reason: string }[] }
 
 export const backupApi = {
   async exportCharacter(id: string): Promise<Backup> {
@@ -105,7 +106,7 @@ export const backupApi = {
 
   /** Todo lo que el DM puede leer. Las notas personales de los jugadores no están: tampoco las ve él. */
   async exportCampaign(id: string): Promise<Backup> {
-    const [campaign, characters, members, templates, own, shared, hidden, creatures] = await Promise.all([
+    const [campaign, characters, members, templates, own, shared, hidden, creatures, calendar] = await Promise.all([
       read<Campaign>('events', id),
       list<Character>('characters', where('campaignId', '==', id)),
       list<CampaignMember>('event_members', where('campaignId', '==', id)),
@@ -113,7 +114,8 @@ export const backupApi = {
       list<Note>('notes', where('campaignId', '==', id), where('authorId', '==', currentUser().uid)),
       list<Note>('notes', where('campaignId', '==', id), where('isShared', '==', true)),
       list<{ id: string; itemJson: string }>('item_secrets', where('campaignId', '==', id)),
-      myCreatures()
+      myCreatures(),
+      calendarApi.copyCalendar(id)
     ]);
     const secrets = new Map(hidden.flatMap(({ id: item, itemJson }) => { const secret = readSecret(itemJson); return secret ? [[item, secret] as const] : []; }));
     const notes = [...new Map([...own, ...shared].map((note) => [note.id, note])).values()];
@@ -123,6 +125,7 @@ export const backupApi = {
         name: campaign.name, openBestiary: campaign.openBestiary === true,
         characters: await Promise.all(characters.map((character) => copyCharacter(character, members.find((member) => member.userId === character.userId)?.userName || '', secrets))),
         fund: await copyInventory(fundId(id), secrets),
+        calendar,
         creatures: creatures.map((entry) => readCreature(entry.id, entry.creatureJson)),
         templates: templates.map(({ name, creaturesJson }) => ({ name, creatures: templateCreatures(creaturesJson) })),
         notes: notes.map(({ title, content, isShared, recipientId, recipientName, category, tags, createdAt, updatedAt }): NoteCopy => ({ title, content, isShared, ...(recipientId ? { recipientId, recipientName } : {}), category, tags, createdAt, updatedAt }))
@@ -174,7 +177,7 @@ export const backupApi = {
    * iguales. Un personaje que falla no frena a los demás: el informe dice cuál fue y por qué.
    */
   async restoreCampaign(campaignId: string, copy: CampaignCopy, choice: RestoreChoice): Promise<RestoreReport> {
-    const report: RestoreReport = { characters: [], fund: false, creatures: 0, templates: 0, notes: 0, failed: [] };
+    const report: RestoreReport = { characters: [], fund: false, calendar: false, creatures: 0, templates: 0, notes: 0, failed: [] };
     for (const character of copy.characters.filter((entry) => choice.characters.includes(entry.userId))) {
       try {
         await backupApi.restoreCharacter(campaignId, character.userId, character);
@@ -191,6 +194,14 @@ export const backupApi = {
         report.fund = true;
       } catch (cause) {
         report.failed.push({ name: m.backup.theFund, reason: errorText(cause, m.backup.entryFailed) });
+      }
+    }
+    if (choice.calendar && copy.calendar) {
+      try {
+        await calendarApi.restoreCalendar(campaignId, copy.calendar);
+        report.calendar = true;
+      } catch (cause) {
+        report.failed.push({ name: m.backup.theCalendar, reason: errorText(cause, m.backup.entryFailed) });
       }
     }
     const { slugs, added } = await placeCreatures(copy.creatures, choice.creatures === true);

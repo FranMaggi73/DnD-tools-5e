@@ -4,6 +4,7 @@ import { DND_SKILLS } from '$lib/types';
 import type { ArmorData, Currency, InventoryItem, WeaponData } from '$lib/api/inventory';
 import { abilities, normalizeBuild } from './characterBuilder';
 import { CONDITION_NAMES, DAMAGE_TYPES, normalizeHealth, normalizeRules, type CharacterRules } from './2024';
+import { readConfig, readEvents, readWeather, realDate, type CalendarConfig, type CalendarEvent, type Weather, type WorldDate } from './calendar';
 import { creatureSheet, isOwn } from './creatures';
 import { resourcePools, templateCreatures, type CreatureSpec, type ResourcePool } from './tablePlay';
 
@@ -34,6 +35,8 @@ export interface CharacterCopy extends InventoryCopy {
   pools: ResourcePool[];
 }
 export type NoteCopy = Pick<Note, 'title' | 'content' | 'isShared' | 'recipientId' | 'recipientName' | 'category' | 'tags' | 'createdAt' | 'updatedAt'>;
+/** Con los eventos secretos: la copia de la campaña la descarga solo el DM. */
+export interface CalendarCopy { config: CalendarConfig; date: WorldDate; weather: Weather; events: CalendarEvent[] }
 export interface TemplateCopy { name: string; creatures: CreatureSpec[] }
 export interface CampaignCopy {
   name: string;
@@ -41,6 +44,8 @@ export interface CampaignCopy {
   characters: CharacterCopy[];
   /** Las copias de antes de que existiera el fondo no lo traen. */
   fund: InventoryCopy | null;
+  /** Falta en las copias anteriores y en las campañas sin calendario. */
+  calendar: CalendarCopy | null;
   /** Las que inventó el DM. Conservan su identificador para que las plantillas las encuentren. */
   creatures: Monster[];
   templates: TemplateCopy[];
@@ -178,6 +183,20 @@ function readNote(value: unknown): NoteCopy[] {
   }];
 }
 
+function readCalendarCopy(value: Record<string, any>): CalendarCopy {
+  const config = readConfig(value.config);
+  const date = isMap(value.date) ? value.date : {};
+  const events = list(value.events, 5000);
+  const isSecret = (row: unknown) => isMap(row) && row.secret === true;
+  const secret = readEvents(events.filter(isSecret), true);
+  const known = (event: CalendarEvent) => (config.months.some(({ id }) => id === event.month) ? event : { ...event, month: config.months[0].id });
+  return {
+    config, date: realDate(config, { year: whole(date.year, 1, 99999, 1), month: text(date.month, 40), day: whole(date.day, 1, 100, 1) }), weather: readWeather(value.weather),
+    // Un id repetido se toma como secreto: ante la duda, los jugadores no lo ven.
+    events: [...readEvents(events.filter((row) => !isSecret(row)), false).filter(({ id }) => !secret.some((event) => event.id === id)), ...secret].map(known)
+  };
+}
+
 export function parseBackup(source: string): Backup {
   if (source.length > BACKUP_MAX_SIZE) throw new Error(m.backup.tooLarge);
   let data: unknown;
@@ -194,6 +213,7 @@ export function parseBackup(source: string): Backup {
       name: text(campaign.name, 100), openBestiary: campaign.openBestiary === true,
       characters: list(campaign.characters, 100).map(readCharacter),
       fund: isMap(campaign.fund) ? readInventory(campaign.fund) : null,
+      calendar: isMap(campaign.calendar) ? readCalendarCopy(campaign.calendar) : null,
       creatures: list(campaign.creatures, 1000).flatMap((entry) => (isMap(entry) && typeof entry.slug === 'string' && isOwn(entry.slug) ? [{ ...creatureSheet(entry), slug: entry.slug.slice(0, 200) }] : [])),
       templates: list(campaign.templates, 200).map((entry) => {
         const name = isMap(entry) ? text(entry.name, 100).trim() : '';

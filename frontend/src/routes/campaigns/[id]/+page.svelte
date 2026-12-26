@@ -11,6 +11,7 @@
   import Rich from '$lib/i18n/Rich.svelte';
   import { headerTitle } from '$lib/stores/uiStore';
   import Avatar from '$lib/components/Avatar.svelte';
+  import CalendarLine from '$lib/components/CalendarLine.svelte';
   import Dialog from '$lib/components/Dialog.svelte';
   import Icon from '$lib/components/Icon.svelte';
   import Menu from '$lib/components/Menu.svelte';
@@ -278,6 +279,7 @@ function getInviteURL(code: string | null | undefined): string {
     {#if campaign.activeEncounterId}
       <a href={`/campaigns/${campaignId}/combat`} class="fight"><Icon name="swords" class="text-2xl" /><span class="flex-1">{m.campaign.fighting}</span>{m.campaign.enter}<Icon name="right" /></a>
     {/if}
+    <CalendarLine {campaignId} isDM={!!isDM} />
     <div class="mb-5 flex flex-wrap gap-2 text-[#ecdcb6]">
       {#if isDM}
         {#if !campaign.activeEncounterId}<a href={`/campaigns/${campaignId}/combat`} class="btn-gold"><Icon name="swords" />{m.campaign.prepareCombat}</a>{/if}

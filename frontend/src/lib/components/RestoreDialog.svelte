@@ -25,6 +25,7 @@
   let createdAt = $state('');
   let chosen = $state<Record<string, boolean>>({});
   let fund = $state(true);
+  let calendar = $state(true);
   let creatures = $state(true);
   let templates = $state(true);
   let notes = $state(true);
@@ -39,7 +40,7 @@
   let picked = $derived(campaign?.characters.filter((copy) => chosen[copy.userId]) ?? []);
   // Un fondo vacío en la copia no se ofrece: cargarlo solo serviría para borrar el de ahora.
   let saved = $derived(campaign?.fund && (campaign.fund.items.length || hasCoins(campaign.fund.currency)) ? campaign.fund : null);
-  let hasWork = $derived(picked.length > 0 || (fund && !!saved) || (creatures && !!campaign?.creatures.length) || (templates && !!campaign?.templates.length) || (notes && !!campaign?.notes.length));
+  let hasWork = $derived(picked.length > 0 || (fund && !!saved) || (calendar && !!campaign?.calendar) || (creatures && !!campaign?.creatures.length) || (templates && !!campaign?.templates.length) || (notes && !!campaign?.notes.length));
   let when = $derived(createdAt ? formatDate(createdAt, { dateStyle: 'long', timeStyle: 'short', hour12: false }) : '');
 
   async function choose(event: Event) {
@@ -57,7 +58,7 @@
         character = backup.character;
       } else {
         // Un personaje suelto también se puede reponer desde acá.
-        const copy = backup.kind === 'campaign' ? backup.campaign : { name: '', openBestiary: false, characters: [backup.character], fund: null, creatures: [], templates: [], notes: [] };
+        const copy = backup.kind === 'campaign' ? backup.campaign : { name: '', openBestiary: false, characters: [backup.character], fund: null, calendar: null, creatures: [], templates: [], notes: [] };
         existing = Object.fromEntries((await api.getCampaignCharacters(campaignId)).map((entry) => [entry.userId, entry.name]));
         chosen = Object.fromEntries(copy.characters.map((entry) => [entry.userId, isMember(entry)]));
         campaign = copy;
@@ -76,7 +77,7 @@
       if (target && character) {
         await api.restoreCharacter(campaignId, target.userId, character);
         restored = character.form.name;
-      } else if (campaign) report = await api.restoreCampaign(campaignId, campaign, { characters: picked.map((copy) => copy.userId), fund: fund && !!saved, creatures, templates, notes });
+      } else if (campaign) report = await api.restoreCampaign(campaignId, campaign, { characters: picked.map((copy) => copy.userId), fund: fund && !!saved, calendar, creatures, templates, notes });
     } catch (cause) {
       error = errorText(cause, m.backup.failed);
     } finally {
@@ -94,6 +95,7 @@
       <div class="space-y-2" role="status">
         {#if report.characters.length}<p class="flex items-start gap-2"><Icon name="check" class="mt-0.5" />{m.backup.charactersDone(report.characters.join(m.backup.list))}</p>{/if}
         {#if report.fund}<p class="flex items-start gap-2"><Icon name="check" class="mt-0.5" />{m.backup.fundDone}</p>{/if}
+        {#if report.calendar}<p class="flex items-start gap-2"><Icon name="check" class="mt-0.5" />{m.backup.calendarDone}</p>{/if}
         {#if campaign?.creatures.length && creatures}<p class="flex items-start gap-2"><Icon name="check" class="mt-0.5" />{report.creatures ? m.backup.creaturesAdded(report.creatures) : m.backup.creaturesSame}</p>{/if}
         {#if campaign?.templates.length && templates}<p class="flex items-start gap-2"><Icon name="check" class="mt-0.5" />{report.templates ? m.backup.templatesAdded(report.templates) : m.backup.templatesSame}</p>{/if}
         {#if campaign?.notes.length && notes}<p class="flex items-start gap-2"><Icon name="check" class="mt-0.5" />{report.notes ? m.backup.notesAdded(report.notes) : m.backup.notesSame}</p>{/if}
@@ -132,6 +134,9 @@
         {/if}
         {#if saved}
           <label class="flex items-start gap-3 border-t border-ink/20 pt-3"><input type="checkbox" class="checkbox mt-0.5" bind:checked={fund} disabled={busy} /><span><strong class="block">{m.backup.fund}</strong><span class="text-ink-soft">{hasCoins(saved.currency) ? m.backup.fundItemsCoins(m.backup.items(saved.items.length), coinText(saved.currency)) : m.backup.fundItems(m.backup.items(saved.items.length))}</span></span></label>
+        {/if}
+        {#if campaign.calendar}
+          <label class="flex items-start gap-3 border-t border-ink/20 pt-3"><input type="checkbox" class="checkbox mt-0.5" bind:checked={calendar} disabled={busy} /><span><strong class="block">{m.backup.calendar}</strong><span class="text-ink-soft">{m.backup.calendarEvents(campaign.calendar.events.length)}</span></span></label>
         {/if}
         {#if campaign.creatures.length || campaign.templates.length || campaign.notes.length}
           <fieldset class="space-y-2">

@@ -12,6 +12,7 @@ export default {
   restored: (name: string) => `${name} is now as it was in the backup.`,
   charactersDone: (names: string) => `Characters loaded: ${names}.`,
   fundDone: 'The party fund is now as it was in the backup.',
+  calendarDone: 'The calendar is now as it was in the backup.',
   creaturesAdded: (count: number) => plural(count, { one: `${formatNumber(count)} creature was added to yours.`, other: `${formatNumber(count)} creatures were added to yours.` }),
   creaturesSame: 'Your creatures were already there.',
   templatesAdded: (count: number) => plural(count, { one: `${formatNumber(count)} encounter template was added.`, other: `${formatNumber(count)} encounter templates were added.` }),
@@ -38,6 +39,8 @@ export default {
   fund: 'Party fund',
   fundItems: (items: string) => `${items}. Replaces whatever the fund has today.`,
   fundItemsCoins: (items: string, coins: string) => `${items}, plus ${coins}. Replaces whatever the fund has today.`,
+  calendar: 'World calendar',
+  calendarEvents: (count: number) => plural(count, { one: `${formatNumber(count)} event. Replaces the calendar there is today and all its events.`, other: `${formatNumber(count)} events. Replaces the calendar there is today and all its events.` }),
   material: 'DM material',
   ownCreatures: (count: number) => plural(count, { one: `${formatNumber(count)} creature of your own`, other: `${formatNumber(count)} creatures of your own` }),
   templates: (count: number) => plural(count, { one: `${formatNumber(count)} encounter template`, other: `${formatNumber(count)} encounter templates` }),
@@ -50,6 +53,7 @@ export default {
   // Cómo empieza el nombre del archivo: solo letras sin acentos.
   fileNames: { character: 'character', campaign: 'campaign' },
   theFund: 'The party fund',
+  theCalendar: 'The world calendar',
   entryFailed: 'It could not be loaded.',
   read: {
     weaponDamage: 'the weapon’s damage isn’t valid',
