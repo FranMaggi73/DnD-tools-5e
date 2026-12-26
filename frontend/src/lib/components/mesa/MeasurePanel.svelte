@@ -81,7 +81,7 @@
       <p class="big">{#if area.shape === 'circle'}{m.mesa.measure.round(area.size, area.size * 2)}{/if} {m.mesa.measure.cells(reading?.area?.cells ?? 0)}</p>
       <p>{hit}</p>
     </div>
-    {#if reading?.area?.walls}<p class="notice">{m.mesa.measure.wallNote}</p>{/if}
+    {#if reading?.area?.walls}<small>{m.mesa.measure.wallNote}</small>{/if}
     <div class="buttons">
       <button type="button" class="btn-ink" onclick={share}><Icon name="eye" />{measure.editing ? m.mesa.measure.update : m.mesa.measure.share}</button>
       {#if area.shape !== 'circle'}

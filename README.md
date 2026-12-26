@@ -99,6 +99,13 @@ antes que la aplicación**, con los mismos pasos de arriba. No cambian ninguna r
 quedaron abiertas con la versión anterior siguen andando. No hay índices nuevos. Si la aplicación sale antes, Inicio se ve
 sin la línea de la fecha y Calendario avisa que falta permiso; el resto funciona.
 
+### Publicar los mapas
+
+Los mapas usan siete colecciones nuevas (`map_tables`, `maps`, `map_images`, `map_secrets`, `map_tokens`,
+`map_explored` y `map_areas`). Las reglas solo se agregan y van **antes que la aplicación**, junto con
+`firestore.indexes.json`, que excluye de los índices los campos pesados: paredes, imagen y explorado. La versión ya
+publicada sigue andando con las reglas nuevas.
+
 ### Pruebas en GitHub
 
 `.github/workflows/pruebas.yml` corre con cada cambio que se sube: revisa los tipos y
@@ -562,17 +569,27 @@ hacen las reglas:
 A eso se suma una lectura por cada pestaña que tenga abierto el documento que cambió. Son estimaciones: la consola muestra
 el consumo real.
 
+### Mapas
+
+Desde Combate se abre la Mesa: hasta 20 mapas por campaña, con su imagen, grilla, fichas, paredes, puertas, luces y lo
+que ya vio cada jugador. El DM elige cuál se ve; los jugadores mueven su ficha y ven lo nuevo al soltarla. Todos pueden
+medir distancias, probar un movimiento sin hacerlo y ubicar áreas.
+
+Lo oculto, las notas, los mapas sin mostrar y las puertas secretas cerradas no llegan a los dispositivos de los jugadores. El resto
+del mapa sí llega al navegador de los jugadores, aunque la pantalla lo muestre a oscuras. Cómo se guarda, cuánto
+consume y qué límites tiene: [docs/mesa.md](docs/mesa.md).
+
 ### Copias de seguridad
 
 **Descargar una copia** baja un archivo con la campaña entera, desde sus opciones, o con
 un personaje, desde las suyas. **Cargar una copia** muestra qué trae antes de tocar nada.
 
 - La copia de la campaña la hace el DM: personajes con inventario, monedas y contadores,
-  el fondo del grupo, el calendario con sus eventos secretos, las criaturas propias, plantillas y las
+  el fondo del grupo, el calendario con sus eventos secretos, los mapas, las criaturas propias, plantillas y las
   notas que él puede leer. Las notas personales de los jugadores no van.
 - Cargar un personaje reemplaza el que haya; quien lo juega tiene que estar en la campaña
   y el personaje, fuera de combate. El fondo del grupo y el calendario también se reemplazan.
-  Criaturas, plantillas y notas se suman sin repetir las iguales.
+  Criaturas, plantillas, notas y mapas se suman sin repetir los iguales; los mapas vuelven sin mostrar.
 - La copia de un solo personaje no dice qué son los objetos sin identificar.
 - El archivo se revisa entero antes de guardar: uno cortado o ajeno se rechaza.
 - No incluye combates, bitácora ni invitaciones.

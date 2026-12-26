@@ -23,6 +23,9 @@ Qué conviene mirar:
 - **Calendario**: la fecha también se ve en Inicio. Como DM, avanzá una semana: llegan un evento secreto y uno visible.
   Como jugador, el secreto no aparece. Después de Noche Honda hay un festival de dos días, con un baile. Al elegir «Frío
   extremo» u otro clima extremo, el DM ve la regla del SRD.
+- **Mapa**: se abre desde Combate. Entrá como la DM en una pestaña y como Tomás en otra: mové a Lyra y mirá que lo nuevo
+  aparece al soltarla. Abrí una puerta tocándola como la DM. Probá Regla, Probar un movimiento y Área, y «Mostrar a la
+  mesa». «Ver como» muestra a la DM lo que ve cada jugador.
 - **Personajes**: conjuros, contadores de clase e inventario de Lyra y Bruna.
 - **Biblioteca**: buscá con y sin acentos, y también por el nombre en inglés.
 
@@ -32,10 +35,9 @@ ejemplo.
 Hace falta Node, las dependencias instaladas (`pnpm install` en la raíz y en `frontend`) y Java 21. Si Java o el
 emulador están en `.tools`, los encuentra solo. Si avisa que un puerto está ocupado, cerrá la otra prueba abierta.
 
-## Probar el mapa
+## Probar solo el motor del mapa
 
-El mapa con luces todavía no está en la aplicación: tiene su propia página de prueba, que no se publica. No usa
-emuladores ni Java, y no guarda nada.
+El motor tiene además su propia página de prueba, que no se publica. No usa emuladores ni Java, y no guarda nada.
 
 ```sh
 node scripts/demo/mapa.mjs

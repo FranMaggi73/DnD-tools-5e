@@ -229,12 +229,13 @@
   $effect(() => () => cancelAnimationFrame(frame));
 
   // Al cambiar de tamaño se conserva lo que se miraba; al cambiar de mapa se muestra entero.
-  let fitted = '';
+  let fitted = '', last = { width: 0, height: 0 };
   $effect(() => {
     const map = `${scene.width}x${scene.height}`;
     if (!view.width || !view.height) return;
-    untrack(() => { if (fitted === map) camera = keep(camera, scene, view); else if (own) toOwn(); else fitAll(); });
+    untrack(() => { if (fitted === map) camera = camera.zoom === fit(scene, last).zoom ? fit(scene, view) : keep(camera, scene, view); else if (own) toOwn(); else fitAll(); });
     fitted = map;
+    last = { ...view };
   });
 
   export function zoom(factor: number) { camera = zoomAt(camera, { x: view.width / 2, y: view.height / 2 }, factor, scene, view); }
@@ -259,12 +260,13 @@
   const mine = (token: Token) => (!own || own.includes(token.id)) && movable(token);
   const local = (event: PointerEvent | WheelEvent): Point => { const box = canvas!.getBoundingClientRect(); return { x: event.clientX - box.left, y: event.clientY - box.top }; };
 
-  /** Lo que hay debajo del dedo, de lo más chico a lo más grande. */
+  const away = (token: Token, point: Point) => { const at = toMap(scene.grid, token); return Math.hypot(at.x - point.x, at.y - point.y); };
+  /** Lo que hay debajo del dedo: primero lo que se puede mover, después lo más chico y lo más cercano. */
   function tokenAt(point: Point) {
     return tokens.filter((token) => {
       const at = toMap(scene.grid, token);
       return Math.hypot(at.x - point.x, at.y - point.y) <= Math.max((SIZES[token.size] * scene.grid.size) / 2, near(14));
-    }).sort((a, b) => SIZES[a.size] - SIZES[b.size])[0];
+    }).sort((a, b) => Number(mine(b)) - Number(mine(a)) || SIZES[a.size] - SIZES[b.size] || away(a, point) - away(b, point))[0];
   }
   const lightAt = (point: Point) => scene.lights.find((light) => Math.hypot(light.x - point.x, light.y - point.y) <= near(16));
   function wallAt(point: Point, doors = false) {

@@ -1,49 +1,69 @@
-# Mesa: propuesta para la etapa 2
+# Mesa: mapas para jugar
 
-La etapa 1 dejó el motor en `frontend/src/lib/mesa/` y una página de prueba (ver [probar-local.md](probar-local.md)).
-Nada de eso está conectado a la aplicación. Esto es lo que falta decidir para conectarlo.
+Las etapas 1 (mapa para el rol) y 2 (luces y visión) están conectadas en `/campaigns/[id]/mesa`, con las herramientas
+para medir. Se entra desde Combate, con un enlace provisorio. El combate sobre el mapa es la etapa 3 y no está hecho.
 
-Con 300 paredes, 12 luces y 20 fichas, la vista de jugador da 75 cuadros por segundo a 360 px con el procesador seis
-veces más lento, y 20 si además se dibuja sin placa de video. Falta probarla en un celular de verdad.
+El motor vive en `frontend/src/lib/mesa/` y no sabe de Firebase ni de idiomas; la pantalla, en
+`components/mesa/`; lo guardado, en `api/maps.ts`. Todo se descarga recién al abrir la Mesa. La página de prueba del
+motor sigue en [probar-local.md](probar-local.md).
+
+## Lo que decidió el dueño
+
+- Se acepta que un jugador con conocimientos técnicos pueda espiar el mapa. Se dice en la pantalla de quien dirige.
+- Lo explorado es de cada jugador, y lo nuevo se ve **al soltar** la ficha, no mientras se arrastra.
+- La imagen va adentro, comprimida. Cada quien mueve su ficha y quien dirige puede trabarlas; solo quien dirige abre
+  puertas. Las diagonales cuentan 5 pies, con opción por campaña. Hay 20 mapas por campaña.
 
 ## Cómo se guarda
 
-| Documento | Contenido | Quién lo lee | Tamaño |
-| --- | --- | --- | --- |
-| `maps/{mapa}` | Nombre, medidas, grilla, luz ambiente, paredes, puertas y luces | La campaña, si el mapa está a la vista | 300 paredes: 6 KB compactas |
-| `map_images/{mapa}` | La imagen comprimida. No cambia nunca | Igual que el mapa | Hasta 700 KB |
-| `map_tokens/{ficha}` | Una ficha: lugar, tamaño, visión, luz, dueño | Igual que el mapa | Menos de 1 KB |
-| `map_secrets/{mapa}` | Notas, puertas secretas y fichas ocultas | Solo quien dirige | Pocos KB |
-| `map_explored/{mapa_persona}` | Lo que ya vio, un bit por marca | Esa persona y quien dirige | 8 KB como mucho |
-
-La imagen va aparte para que abrir una puerta no la mande de nuevo. Paredes, imagen y explorado se excluyen de los
-índices. El límite es 1 MiB por documento.
-
-**La imagen: ¿adentro de Firestore o por enlace?** Storage quedó descartado: desde febrero de 2026 exige el plan pago.
-
-| | Adentro, comprimida | Por enlace |
+| Documento | Contenido | Quién lo lee |
 | --- | --- | --- |
-| Calidad | WebP de 2048 px. Medido: 82 a 114 KB el mapa de ejemplo; 426 a 645 KB con mucho grano agregado | La original |
-| Se rompe | No | Si el sitio la borra, la cambia o bloquea el uso desde otras páginas |
-| CORS | No aplica | Se puede dibujar sin permiso, pero no comprimir ni copiar |
-| Privacidad | Solo la campaña | El sitio ve la conexión de cada jugador, y la dirección puede contar de más |
-| Costo | 1 GiB para todo el proyecto: unos 1.700 mapas de 600 KB | Nada |
+| `map_tables/{campaña}` | Qué mapa está a la vista, cómo cuentan las diagonales, si las fichas están trabadas | La campaña |
+| `maps/{campaña_lugar}` | Nombre, medidas, grilla, luz, paredes y puertas publicadas, luces | Quien dirige; la campaña, si está a la vista |
+| `map_images/{mapa}` | La imagen, hasta 700 KB. No cambia nunca | Igual que el mapa |
+| `map_secrets/{mapa}` | Notas, las paredes de verdad si hay puertas secretas, qué criatura es cada ficha | Quien dirige |
+| `map_tokens/{ficha}` | Una ficha, también las ocultas | Quien dirige; la campaña, si no está oculta y el mapa está a la vista |
+| `map_explored/{mapa_persona}` | Lo que ya vio, un bit por marca, 8 KB como mucho | Esa persona y quien dirige |
+| `map_areas/{mapa_persona_lugar}` | Un área que alguien mostró a la mesa. Cinco lugares por persona | Igual que el mapa |
 
-Recomiendo guardarla adentro. Si no entra en 700 KB, se baja la calidad y después el tamaño, y se avisa.
+- El lugar del mapa (0 a 19) va en el identificador: el límite de 20 no cuesta lecturas.
+- Una regla entrega un documento entero o nada, así que lo secreto va siempre en otro documento. Una puerta secreta
+  cerrada se publica como pared, unida a las vecinas: agregarla o cerrarla deja el mismo texto que si no existiera.
+- Borrar lo explorado es una sola escritura: sube la cuenta `epoch` del mapa y lo guardado con la anterior no vale.
+- La imagen se achica en el dispositivo, a 2048 px o menos y en WebP (o JPEG si el navegador no sabe). Probado: un PNG
+  de 12000 × 8000 queda en 10 KB; uno de puro ruido de 35 MB, en 615 KB a 1600 px. HEIC y archivos dañados se rechazan
+  con un aviso. Una imagen cortada por la mitad entra, con la parte que falta vacía.
+- La copia de seguridad lleva mapas, imagen, notas y fichas; no lleva lo explorado ni las áreas a la vista.
 
 ## Lecturas y escrituras
 
-Estimación para 4 horas, 1 persona dirigiendo y 5 jugando, un mapa y 25 fichas. Son supuestos altos, no mediciones.
+Medido en el emulador, con quien dirige y dos jugadores a la vez. Cada documento se cuenta una vez por versión: el
+emulador manda de nuevo toda la consulta en cada cambio, y Firestore real cobra solo lo que cambió.
 
 | | Escrituras | Lecturas |
 | --- | --- | --- |
-| 600 movimientos, guardados al soltar (los reciben 6 y las reglas leen 2 documentos) | 600 | 4.800 |
-| 60 cambios de puertas y luces (las reglas leen 1) | 60 | 420 |
-| Explorado: hasta una vez por minuto por jugador (las reglas leen 1) | 1.200 | 1.200 |
-| 24 entradas o reconexiones, de unas 31 lecturas | 0 | 750 |
-| **Mapa** | **1.860** | **7.170** |
+| Abrir la Mesa: jugador, con 6 fichas a la vista (más lo explorado) | 0 | 10 |
+| Abrir la Mesa: quien dirige, con 7 fichas y 2 mapas | 0 | 12 |
+| Mover una ficha | 1 | 1 por persona |
+| Abrir una puerta, en un mapa con puertas secretas | 2 | 2 quien dirige, 1 cada jugador |
+| Medir, marcar un recorrido o acomodar un área | 0 | 0 |
+| Mostrar un área y sacarla | 2 | 1 por persona |
+
+A eso se suman las lecturas que hacen las reglas, que el emulador no cuenta: por cada consulta o escritura, 1 o 2.
+
+Con esas medidas, la estimación para 4 horas, 1 persona dirigiendo y 5 jugando, con 25 fichas, queda así. La cantidad
+de movimientos y puertas es un supuesto alto.
+
+| | Escrituras | Lecturas |
+| --- | --- | --- |
+| 600 movimientos (los reciben 6 y las reglas leen 2 documentos) | 600 | 4.800 |
+| 60 cambios de puertas y luces, con puertas secretas | 120 | 480 |
+| Explorado: hasta una vez por minuto por jugador | 1.200 | 1.200 |
+| 40 áreas mostradas y sacadas | 80 | 400 |
+| 24 entradas o reconexiones, de unas 35 lecturas | 0 | 840 |
+| **Mapa** (la propuesta decía 1.860 y 7.170) | **2.000** | **7.720** |
 | Combate, como hoy: unas 300 acciones | 1.200 | 9.000 |
-| **Sesión** | **3.060 (15 %)** | **16.170 (32 %)** |
+| **Sesión** | **3.200 (16 %)** | **16.720 (33 %)** |
 
 Los límites gratuitos son 20.000 escrituras y 50.000 lecturas por día, y 10 GiB de descarga por mes. **Son de toda la
 aplicación, no de cada campaña**: alcanzan para unas 3 mesas como esta el mismo día. Se renuevan a medianoche del
@@ -69,6 +89,30 @@ herramientas del navegador, aunque la pantalla lo muestre negro.
 
 Para una mesa de amigos alcanza. La costumbre a enseñar: lo que tiene que ser sorpresa va oculto hasta que aparece.
 
+Al dejar de mostrar un mapa, quien ya lo tenía abierto deja de verlo en el acto porque la pantalla lo suelta. Las
+fichas y el mapa que ya recibió siguen en la memoria de ese navegador hasta que cierra la página.
+
+## Medir
+
+Regla con paradas, recorrido de una ficha y áreas (`measure.ts`). Las usa cualquiera, con y sin combate. Nada se guarda
+salvo un área, al tocar «Mostrar a la mesa».
+
+- **Reglas usadas**, del [SRD 5.2.1](https://www.dndbeyond.com/srd): entrar a un casillero vecino, también en diagonal,
+  cuesta 1; si es terreno difícil, 2 («Playing on a Grid»). Correr suma otra vez la velocidad («Dash»). Un cono es tan
+  ancho como lejos está de su origen; el cubo nace en una de sus caras; la línea tiene largo y ancho.
+- **Qué casillero alcanza un área.** El SRD define las figuras, pero **no dice** qué hacer con un casillero cortado.
+  Acá cuenta si su **centro** queda dentro. Una ficha está alcanzada si lo está alguno de sus casilleros. Es una elección
+  nuestra: si la mesa prefiere otra, cambia `areaCells`. Las áreas son rectas: no usan la cuenta de diagonales.
+- **Paredes.** El SRD deja afuera lo que tiene tapadas todas las líneas rectas desde el origen («Area of Effect»). La
+  pantalla raya esos casilleros y lo aclara en la lista, pero no los saca: decide la mesa.
+- **Velocidad.** La del personaje, con forma, estados y cansancio, como en su ficha. Quien juega la tiene solo del
+  suyo; quien dirige, también de las criaturas de la biblioteca, sin sus estados del combate. Si no se sabe, se escribe
+  y vale solo en ese dispositivo.
+- **Secretos.** El alcance, los avisos de pared y las fichas alcanzadas usan solo las fichas a la vista y las paredes
+  que esa persona ya vio. Si «Mover acá» se topa con una que no vio, la ficha queda antes.
+- **Para la etapa 3:** `measure.place(lugar, { shape, size, width, label })` abre un área con la medida de un conjuro.
+  La emanación del SRD no está: sale de una criatura y se mueve con ella.
+
 ## Cómo se une con el combate
 
 - **Vínculo.** La ficha guarda `characterId` y, durante un combate, `combatantId`. El combatiente no cambia, así que se
@@ -91,20 +135,14 @@ Para una mesa de amigos alcanza. La costumbre a enseñar: lo que tiene que ser s
 
 ## Etapas
 
-1. **Mapa para el rol:** subir la imagen, ajustar la grilla, mover fichas. Sin paredes. Incluye reglas y los 4 idiomas.
-2. **Luces:** paredes, puertas, luces, visión y zonas exploradas.
-3. **Mesa:** nombre nuevo, combate sobre el mapa, ocultos e invocaciones.
+1. **Mapa para el rol** (hecha): imagen, grilla, fichas, reglas, copia y 4 idiomas.
+2. **Luces** (hecha): paredes, puertas, luces, visión, zonas exploradas y medidas.
+3. **Mesa:** nombre nuevo, combate sobre el mapa, ocultos e invocaciones, abrir el área desde un conjuro.
 4. **Comodidades:** transformaciones, copiar mapas, plantillas con fichas.
 
-## Lo que tenés que decidir
+## Límites conocidos
 
-| Decisión | Recomiendo |
-| --- | --- |
-| ¿Imagen adentro o por enlace? | Adentro, comprimida |
-| ¿Se acepta que un jugador con conocimientos pueda espiar el mapa? | Sí, dicho claro en la pantalla de quien dirige |
-| ¿Lo explorado es de cada jugador o del grupo? | De cada uno: si el grupo se separa, no se cuentan solos lo que vieron |
-| ¿El jugador ve mientras arrastra o recién al soltar? | Mientras arrastra, como en la prueba. Permite asomarse y volver |
-| ¿Quién mueve las fichas de los jugadores fuera de su turno? | Cada uno la suya, siempre; quien dirige puede trabarlas |
-| ¿Quién abre las puertas? | Solo quien dirige, al principio |
-| ¿Cómo cuentan las diagonales? | 5 pies cada una, como la regla básica; opción por campaña |
-| ¿Cuántos mapas por campaña? | 20, para cuidar el espacio gratuito |
+- Falta probar en un celular de verdad, en Firefox y en Safari. Todo se probó en Edge, con toques simulados.
+- Las fichas grandes no pasan por donde no entran. Las reglas permiten apretarse con terreno difícil: eso lo hace quien
+  dirige, que mueve sin límites.
+- Las reglas de Firestore no pueden impedir que alguien con conocimientos lleve su propia ficha a través de una pared.
