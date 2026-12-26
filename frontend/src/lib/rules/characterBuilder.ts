@@ -2,6 +2,7 @@ import {m} from '$lib/i18n';
 import type { AbilityKey, CharacterForm, CatalogSource } from '$lib/types';
 import { classId, CLASS_INFO, isThirdCaster } from './classes';
 import { readForm, type Form } from './forms';
+import { readQuick, type QuickAction } from './quickActions';
 export interface OptionFeature {name:string;desc:string;type:string;levels:number[];table:Array<{level:number;column_value:string}>}
 export interface CatalogReference {provider:string;url:string;revision:string;sourcePath:string;page?:number}
 export interface CharacterOption {contentMode?:string;references?:CatalogReference[];castingAbility?:AbilityKey|'none';training?:{armor:string[];weapons:string[];tools:string[];skills:any[]};mechanics?:Record<string,any>;slug:string;name:string;type:string;parentKey:string;desc:string;catalogSource:CatalogSource;features:OptionFeature[];hitDie:number;saves:string[];casterType:string;prerequisite:string}
@@ -26,6 +27,8 @@ export interface CharacterBuild {
   armorExtra:number;
   /** Las bestias en las que sabe transformarse. */
   knownForms:BuildRef[];
+  /** Las acciones a mano en la ficha de combate, en su orden. Falta mientras nadie las elija. */
+  quick?:QuickAction[];
   /** La forma que tiene puesta ahora. */
   form?:Form;
 }
@@ -48,7 +51,7 @@ export function normalizeBuild(input?:unknown):CharacterBuild {
   spells:(Array.isArray(v.spells)?v.spells:[]).slice(0,200).map((x:any)=>({key:txt(x?.key,200),name:txt(x?.name,100),level:num(x?.level,0,9),prepared:x?.prepared===true,desc:txt(x?.desc,4000),...(txt(x?.from,200)?{from:txt(x.from,200)}:{})})),
   castingAbility:abilities.includes(v.castingAbility)?v.castingAbility:'none',slots:Array.from({length:9},(_,i)=>num(v.slots?.[i],0,20)),pactSlots:num(v.pactSlots,0,20),pactLevel:num(v.pactLevel,0,9),hitDie:[6,8,10,12].includes(v.hitDie)?v.hitDie:8,
   extraClasses:extraClasses(v.extraClasses),hpPerLevel:num(v.hpPerLevel,0,20),hitDiceSpent:Array.from({length:4},(_,i)=>num(v.hitDiceSpent?.[i],0,20)),attunementExtra:num(v.attunementExtra,-10,20),armorExtra:num(v.armorExtra,-10,20),
-  knownForms:(Array.isArray(v.knownForms)?v.knownForms:[]).slice(0,20).map(ref).filter((entry:BuildRef)=>entry.key&&entry.name),...(readForm(v.form)?{form:readForm(v.form)!}:{})};
+  knownForms:(Array.isArray(v.knownForms)?v.knownForms:[]).slice(0,20).map(ref).filter((entry:BuildRef)=>entry.key&&entry.name),...(Array.isArray(v.quick)?{quick:readQuick(v.quick)}:{}),...(readForm(v.form)?{form:readForm(v.form)!}:{})};
 }
 // Builder content is bounded, untrusted user text. It never grants permissions or replaces validated combat fields.
 export function encodeBuild(input:unknown) {

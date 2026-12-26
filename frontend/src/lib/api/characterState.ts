@@ -8,6 +8,7 @@ import { db } from '$lib/firebase';
 import { m } from '$lib/i18n';
 import { currentUser, encodeSkills, fromDoc, read, writePublicCharacter } from './firestore';
 import type { Character } from '$lib/types';
+import type { QuickAction } from '$lib/rules/quickActions';
 import { applyHealthAction, encodeSheetRules, rest, normalizeHealth, type CharacterRules, type HealthAction } from '$lib/rules/2024';
 
 export async function requireOutOfCombat(tx: Transaction, character: Character) {
@@ -65,6 +66,14 @@ export const characterStateApi = {
       const character = fromDoc<Character>(await tx.get(ref));
       tx.update(ref, { buildJson: encodeBuild({ ...normalizeBuild(character.build), attunementExtra }), updatedAt: Timestamp.now() });
       logActivity(tx,character.campaignId,{ kind: 'attunementLimit', params: { name: character.name, extra: attunementExtra } });
+    });
+  },
+  /** Las acciones a mano en la ficha de combate. Con `null`, vuelve a la selección inicial. */
+  async setQuickActions(id: string, quick: QuickAction[] | null) {
+    await runTransaction(db, async tx => {
+      const ref = doc(db, 'characters', id);
+      const { quick: previous, ...build } = normalizeBuild(fromDoc<Character>(await tx.get(ref)).build);
+      tx.update(ref, { buildJson: encodeBuild({ ...build, ...(quick ? { quick } : {}) }), updatedAt: Timestamp.now() });
     });
   },
   /** La CA de la ficha, junto con lo que se le suma aparte de la armadura. */

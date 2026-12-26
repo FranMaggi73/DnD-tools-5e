@@ -103,6 +103,8 @@ export function formOver(character: Character): string {
   if (form.kind === 'wild' && isIncapacitated(character)) return m.rules.forms.incapacitated;
   return '';
 }
+/** Con casi todas las formas no se puede lanzar ningún conjuro. */
+export const canCastInForm = (character: Character) => castingNote(character) !== m.rules.forms.castsNone;
 /** Qué puede lanzar mientras dura la forma. */
 export function castingNote(character: Character): string {
   const limits = character.build?.form?.kind === 'wild' ? wildShapeLimits(character) : null;

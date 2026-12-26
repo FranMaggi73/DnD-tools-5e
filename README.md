@@ -261,6 +261,11 @@ contador si la ficha todavía no lo lleva y avisa si ya se está concentrando en
 También permite lanzarlo sin gastar, por un rasgo o un objeto.
 Las elecciones que conceden magia adicional deben registrarse explícitamente.
 
+En Personajes, quien lanza conjuros o ya tiene alguno cargado ve la pestaña **Conjuros**
+junto a Ficha e Inventario: CD, ataque mágico, espacios y conjuros por nivel, con su
+detalle y el botón para lanzarlos. Si todavía no hay ninguno, un botón abre el editor
+directo en ese paso.
+
 La ficha ampliada se guarda como texto JSON acotado en `characters.buildJson`.
 No contiene permisos ni sustituye los campos de combate validados. Se normaliza
 al leer y antes de escribir, admite documentos anteriores y limita listas y
@@ -340,9 +345,17 @@ identidades con tokens verificados o no verificados.
 La sección Combate tiene una sola pantalla para el encuentro, con iniciativa,
 participantes y controles del DM. Cada card del DM tiene un botón visible
 **Ver ficha**; para los jugadores, ese acceso aparece en su propio personaje.
-La ficha rápida reúne vida, condiciones, contadores y hechizos preparados, mientras
-que los rasgos, habilidades, edición e inventario se consultan en **Personajes**.
+La ficha rápida deja siempre a la vista vida, CA, estados, salvaciones pendientes y las
+**acciones rápidas**; ataques, conjuros, tiradas y recursos están en pestañas. Los rasgos,
+la edición y el inventario se consultan en **Personajes**.
 El botón **Ver mi ficha** también está disponible sin un encuentro activo.
+
+Las acciones rápidas son hasta 12 ataques, conjuros y recursos que el jugador elige y
+ordena con **Personalizar**. Sin elegir nada, aparecen sus armas y trucos. Lanzar un
+conjuro de nivel siempre pide confirmar antes de gastar el espacio, y un recurso gastado
+de más se devuelve ahí mismo. El ataque y el daño de un truco solo se ofrecen cuando el
+catálogo los describe sin ambigüedad; si no, se abre su texto. La selección se guarda en
+`buildJson`, con el resto de la ficha.
 
 Las fichas de Personajes mantienen altura máxima, desplazamiento interno y
 secciones desplegables. Las plantillas y la bitácora se mantienen plegadas en

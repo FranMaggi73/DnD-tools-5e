@@ -136,8 +136,36 @@ export default {
     restFailed: 'No se pudo descansar.',
     dmHandles: 'Durante el combate, el resto de la vida y los estados los maneja el DM.',
     roll: 'Tirar',
-    prepared: (count) => `Conjuros preparados y trucos (${count})`,
     restHint: 'Fuera del combate. Recupera la vida, los dados de golpe y los recursos que correspondan a cada descanso.'
+  },
+
+  quick: {
+    title: 'Acciones rápidas',
+    customize: 'Personalizar',
+    empty: 'No hay acciones elegidas.',
+    inForm: 'Con esta forma, los ataques son los de la bestia: están en Ataques.',
+    incapacitated: 'No puede actuar: está incapacitado.',
+    loading: 'Buscando las acciones…',
+    beams: (count) => `${count} rayos`,
+    save: (dc, ability) => `CD ${dc} ${ability}`,
+    use: 'Usar',
+    useOf: (name) => `Usar ${name}`,
+    giveBack: (name) => `Devolver un uso de ${name}`,
+    see: 'Ver',
+    seeOf: (name) => `Ver ${name}`,
+    noSlots: (level) => `Nivel ${level}, sin espacios`,
+    chosen: (count, max) => `Elegidas: ${count} de ${max}`,
+    initial: 'Selección inicial',
+    restored: 'Volvió la selección inicial.',
+    unprepared: 'Sin preparar',
+    up: (name) => `Subir ${name}`,
+    down: (name) => `Bajar ${name}`,
+    remove: (name) => `Quitar ${name}`,
+    add: (name) => `Agregar ${name}`,
+    moved: (name, position, total) => `${name}: lugar ${position} de ${total}.`,
+    added: (name) => `${name}: agregada.`,
+    removed: (name) => `${name}: quitada.`,
+    full: (max) => `Es el máximo de ${max}. Quitá una para agregar otra.`
   },
 
   forms: {

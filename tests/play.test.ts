@@ -126,6 +126,39 @@ describe('Lanzar hechizos', () => {
   });
 });
 
+describe('Las acciones rápidas', () => {
+  const quick = [{ kind: 'attack' as const, id: 'unarmed', name: 'Ataque sin armas' }, { kind: 'spell' as const, id: 'srd-2024_fire-bolt', name: 'Fire Bolt' }];
+  const saved = async (id: string) => normalizeBuild((await raw(`characters/${id}`)).buildJson).quick;
+  test('las guarda quien juega, también en combate, y no se pierden al editar la ficha ni al transformarse', async () => {
+    const { c, heroes } = await table(); const lyra = heroes.lyra.id;
+    const encounter = await api.createEncounter(c.id, 'Emboscada');
+    await join(encounter.id, heroes.lyra, 15);
+    login('lyra');
+    expect(await saved(lyra)).toBeUndefined();
+    await api.setQuickActions(lyra, quick);
+    expect(await saved(lyra)).toEqual(quick);
+    const { catalogApi } = await import('../frontend/src/lib/api/catalog');
+    await api.takeForm(lyra, await catalogApi.getMonster('srd-2024_wolf'), { kind: 'spell', temporaryHp: 0 });
+    await api.leaveForm(lyra);
+    expect(await saved(lyra)).toEqual(quick);
+    login('dm'); await api.endEncounter(encounter.id);
+    // El formulario pudo abrirse antes de elegirlas.
+    login('lyra'); await api.updateCharacter(lyra, { ...createEmptyCharacterForm(), name: 'Lyra', build: normalizeBuild() });
+    expect(await saved(lyra)).toEqual(quick);
+    const copy = await api.exportCharacter(lyra) as any;
+    expect(copy.character.form.build.quick).toEqual(quick);
+    await api.setQuickActions(lyra, null);
+    expect(await saved(lyra)).toBeUndefined();
+    await api.restoreCharacter(c.id, 'lyra', copy.character);
+    expect(await saved(lyra)).toEqual(quick);
+  });
+  test('nadie más las cambia', async () => {
+    const { heroes } = await table();
+    login('bruna');
+    await expect(api.setQuickActions(heroes.lyra.id, quick)).rejects.toThrow();
+  });
+});
+
 describe('Cómo se usa cada objeto', () => {
   test('a weapon can change how it attacks, and only a weapon with valid values', async () => {
     const { heroes } = await table(); login('lyra');

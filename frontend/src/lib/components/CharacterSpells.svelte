@@ -68,7 +68,7 @@
     </div>
   {:else}
     {#if !readyOnly}<p class="text-ink-soft">{m.builder.spells.counts(spells.length, spells.filter((spell) => spell.prepared && spell.level).length, spells.filter((spell) => !spell.level).length)}</p>{/if}
-    <div class="grid gap-x-10 gap-y-5 md:grid-cols-2">
+    <div class="levels">
       {#each groups as group (group.level)}
         <div class="min-w-0">
           <h4 class="group-title">{group.level ? m.builder.spells.level(group.level) : m.builder.spells.cantrips}</h4>
@@ -87,7 +87,7 @@
                   <div class="panel mb-3 space-y-2 bg-parchment-light">
                     {#if error}<p class="notice" role="alert">{error}</p>
                     {:else if detail}
-                      <SpellDetail spell={detail}>{#if canCast && detail.ritual}<button type="button" class="btn" onclick={() => (toCast = spell)}>{m.builder.spells.castRitual}</button>{/if}</SpellDetail>
+                      <SpellDetail spell={detail} author={canCast ? character.name : ''}>{#if canCast && detail.ritual}<button type="button" class="btn" onclick={() => (toCast = spell)}>{m.builder.spells.castRitual}</button>{/if}</SpellDetail>
                     {:else}<p role="status">{m.builder.loading}</p>{/if}
                   </div>
                 {/if}
@@ -101,3 +101,8 @@
 </section>
 
 {#if canCast && toCast}<CastDialog {character} spell={toCast} onClose={() => (toCast = null)} />{/if}
+
+<style>
+  /* Las columnas dependen del lugar que haya: en el panel de combate entra una sola. */
+  .levels { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); align-items: start; gap: 1.25rem 2.5rem; }
+</style>

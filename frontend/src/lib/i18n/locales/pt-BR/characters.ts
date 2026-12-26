@@ -136,8 +136,36 @@ export default {
     restFailed: 'Não foi possível descansar.',
     dmHandles: 'Durante o combate, o DM cuida do restante dos pontos de vida e das condições.',
     roll: 'Rolar',
-    prepared: (count) => `Magias preparadas e truques (${count})`,
     restHint: 'Fora do combate. Recupera os pontos de vida, os Dados de Vida e os recursos correspondentes a cada descanso.'
+  },
+
+  quick: {
+    title: 'Ações rápidas',
+    customize: 'Personalizar',
+    empty: 'Nenhuma ação escolhida.',
+    inForm: 'Nesta forma, os ataques são os da fera: estão em Ataques.',
+    incapacitated: 'Não pode agir: está incapacitado.',
+    loading: 'Buscando as ações…',
+    beams: (count) => `${count} raios`,
+    save: (dc, ability) => `CD ${dc} ${ability}`,
+    use: 'Usar',
+    useOf: (name) => `Usar ${name}`,
+    giveBack: (name) => `Devolver um uso de ${name}`,
+    see: 'Ver',
+    seeOf: (name) => `Ver ${name}`,
+    noSlots: (level) => `Nível ${level}, sem espaços`,
+    chosen: (count, max) => `Escolhidas: ${count} de ${max}`,
+    initial: 'Seleção inicial',
+    restored: 'A seleção inicial voltou.',
+    unprepared: 'Não preparada',
+    up: (name) => `Subir ${name}`,
+    down: (name) => `Descer ${name}`,
+    remove: (name) => `Remover ${name}`,
+    add: (name) => `Adicionar ${name}`,
+    moved: (name, position, total) => `${name}: posição ${position} de ${total}.`,
+    added: (name) => `${name}: adicionada.`,
+    removed: (name) => `${name}: removida.`,
+    full: (max) => `Esse é o máximo de ${max}. Remova uma para adicionar outra.`
   },
 
   forms: {

@@ -60,7 +60,9 @@
     catch (cause) { error = errorText(cause, m.builder.cast.failed); }
     finally { busy = false; }
   }
-  const cast = () => run(() => api.castSpell(character.id, {
+  // El segundo toque de un doble toque puede caer sobre «Lanzar» apenas se abre: gastaría un espacio sin confirmarlo.
+  const opened = performance.now();
+  const cast = () => performance.now() - opened > 400 && run(() => api.castSpell(character.id, {
     name: spell.name, level: spell.level, concentration, poolId: source?.id || '',
     ...(choice === 'ritual' || choice === 'other' ? { free: choice } : {})
   }), true);

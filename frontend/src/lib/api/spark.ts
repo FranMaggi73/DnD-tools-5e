@@ -176,7 +176,7 @@ export const sparkApi = {
       await requireOutOfCombat(tx, previous);
       const resources = await readResources(tx, previous);
       // Lo que se gasta o se ajusta jugando no sale del formulario: podría haberse abierto antes del cambio.
-      const build = data.build && { ...data.build, hitDiceSpent: previous.build?.hitDiceSpent || [], attunementExtra: previous.build?.attunementExtra || 0, armorExtra: previous.build?.armorExtra || 0, knownForms: previous.build?.knownForms || [], form: previous.build?.form };
+      const build = data.build && { ...data.build, hitDiceSpent: previous.build?.hitDiceSpent || [], attunementExtra: previous.build?.attunementExtra || 0, armorExtra: previous.build?.armorExtra || 0, knownForms: previous.build?.knownForms || [], form: previous.build?.form, quick: previous.build?.quick };
       const fields = characterFields({ ...data, build });
       const rules = { ...previous.rules, hitDiceSpent: Math.min(previous.rules.hitDiceSpent, fields.level), hitDieSize: data.build?.hitDie || (previous.class === fields.class ? previous.rules.hitDieSize : defaultHitDie(fields.class)) };
       // Al subir la vida máxima, la actual sube lo mismo: el daño recibido no cambia.

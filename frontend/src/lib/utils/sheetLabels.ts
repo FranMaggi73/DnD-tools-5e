@@ -63,6 +63,15 @@ export function spellPowers(sheet: Sheet & { abilityScores: AbilityScores }): { 
     return [{ key, name, dc: 8 + bonus, bonus }];
   });
 }
+/**
+ * Con qué lanza un conjuro: la clase por la que lo aprendió o, si no lo dice, la única posible. Si dos clases dan
+ * números distintos no se sabe cuál va. El agotamiento resta al ataque, como en toda prueba de d20.
+ */
+export function spellAttack(character: Character, from = ''): { dc: number; bonus: number } | null {
+  const powers = spellPowers(character);
+  const power = powers.find(({ key }) => !!from && key === from) || (powers.every(({ dc }) => dc === powers[0].dc) ? powers[0] : undefined);
+  return power ? { dc: power.dc, bonus: power.bonus - 2 * character.rules.exhaustion } : null;
+}
 /** Las CD distintas. Si dos clases dan lo mismo, va una sola vez. */
 export function spellDifficulties(character: Character): { name: string; dc: number }[] {
   const all = spellPowers(character).map(({ name, dc }) => ({ name, dc }));

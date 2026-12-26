@@ -135,8 +135,36 @@ export default {
     restFailed: '无法休息。',
     dmHandles: '战斗期间，其余的生命值和状态由 DM 管理。',
     roll: '掷骰',
-    prepared: (count) => `已准备的法术和戏法（${count}）`,
     restHint: '仅限战斗之外。恢复生命值、生命骰以及每种休息对应的资源。'
+  },
+
+  quick: {
+    title: '快捷动作',
+    customize: '自定义',
+    empty: '尚未选择动作。',
+    inForm: '处于此形态时使用野兽的攻击：见“攻击”。',
+    incapacitated: '失能时无法行动。',
+    loading: '正在加载动作……',
+    beams: (count) => `${count} 道射线`,
+    save: (dc, ability) => `DC ${dc} ${ability}`,
+    use: '使用',
+    useOf: (name) => `使用${name}`,
+    giveBack: (name) => `返还一次${name}`,
+    see: '查看',
+    seeOf: (name) => `查看${name}`,
+    noSlots: (level) => `${level} 环，无法术位`,
+    chosen: (count, max) => `已选：${count}/${max}`,
+    initial: '初始选择',
+    restored: '已恢复初始选择。',
+    unprepared: '未准备',
+    up: (name) => `上移${name}`,
+    down: (name) => `下移${name}`,
+    remove: (name) => `移除${name}`,
+    add: (name) => `添加${name}`,
+    moved: (name, position, total) => `${name}：第 ${position} 位，共 ${total} 位。`,
+    added: (name) => `已添加${name}。`,
+    removed: (name) => `已移除${name}。`,
+    full: (max) => `最多 ${max} 个。请先移除一个再添加。`
   },
 
   forms: {

@@ -3,6 +3,7 @@
   import { formatModifier } from '$lib/types';
   import type { DiceRoll } from '$lib/rules/dice';
   import { shownRollLabel, type RollWhat } from '$lib/rules/rollLabel';
+  import { singleTap } from '$lib/utils/singleTap';
   import { rollCheck } from '$lib/stores/dice.svelte';
   interface Props {
     what: RollWhat;
@@ -15,7 +16,9 @@
     onRoll?: (result: DiceRoll) => void;
   }
 
+  const tap = singleTap();
   function check() {
+    if (!tap()) return;
     const result = rollCheck(what, bonus, { author: author! });
     if (result) onRoll?.(result);
   }

@@ -137,8 +137,36 @@ export default {
     restFailed: 'The rest could not be completed.',
     dmHandles: 'During combat, the DM manages the rest of the hit points and conditions.',
     roll: 'Roll',
-    prepared: (count: number) => `Prepared spells and cantrips (${count})`,
     restHint: 'Outside combat. Recovers hit points, Hit Dice and the resources that come back with each rest.'
+  },
+
+  quick: {
+    title: 'Quick actions',
+    customize: 'Customize',
+    empty: 'No actions chosen yet.',
+    inForm: 'In this form, attacks are the beast’s: they are under Attacks.',
+    incapacitated: 'Can’t act while incapacitated.',
+    loading: 'Loading the actions…',
+    beams: (count: number) => `${count} beams`,
+    save: (dc: string, ability: string) => `DC ${dc} ${ability}`,
+    use: 'Use',
+    useOf: (name: string) => `Use ${name}`,
+    giveBack: (name: string) => `Give back one use of ${name}`,
+    see: 'View',
+    seeOf: (name: string) => `View ${name}`,
+    noSlots: (level: number) => `Level ${level}, no slots`,
+    chosen: (count: number, max: number) => `Chosen: ${count} of ${max}`,
+    initial: 'Starting selection',
+    restored: 'Starting selection restored.',
+    unprepared: 'Not prepared',
+    up: (name: string) => `Move ${name} up`,
+    down: (name: string) => `Move ${name} down`,
+    remove: (name: string) => `Remove ${name}`,
+    add: (name: string) => `Add ${name}`,
+    moved: (name: string, position: number, total: number) => `${name}: position ${position} of ${total}.`,
+    added: (name: string) => `${name} added.`,
+    removed: (name: string) => `${name} removed.`,
+    full: (max: number) => `That’s the maximum of ${max}. Remove one to add another.`
   },
 
   forms: {

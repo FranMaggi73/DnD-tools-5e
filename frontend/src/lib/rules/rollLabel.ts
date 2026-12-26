@@ -43,6 +43,7 @@ function name({ kind, key, type, twoHanded, critical }: RollWhat): string {
 }
 /** El nombre de la tirada en el idioma elegido. */
 export const rollLabel = (what: RollWhat): string => (what.reason ? `${name(what)} (${what.reason})` : name(what));
-/** El que se lee: además, con el nombre del arma traducido. El otro es el que se guarda. */
+const weaponOrSpell = (key: string) => { const item = catalogName('items', key); return item === key ? catalogName('spells', key) : item; };
+/** El que se lee: además, con el nombre del arma o del truco traducido. El otro es el que se guarda. */
 export const shownRollLabel = (what: RollWhat): string =>
-  rollLabel(['attack', 'damage'].includes(what.kind) ? { ...what, key: catalogName('items', what.key) } : what);
+  rollLabel(['attack', 'damage'].includes(what.kind) ? { ...what, key: weaponOrSpell(what.key) } : what);
