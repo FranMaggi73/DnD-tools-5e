@@ -3,7 +3,11 @@ import { m } from '$lib/i18n';
 // El calendario del mundo del juego. Todas las cuentas pasan por un número de día corrido: el 0 es el primer día del
 // año 1. Los años duran siempre lo mismo; no hay bisiestos.
 
-export interface Month { id: string; name: string; days: number }
+/**
+ * Un mes o un festival: los dos son tramos del año, en el orden en que pasan, y una fecha dice en cuál está. Un festival no
+ * pertenece a ningún mes. Con `aside` sus días quedan fuera de la semana: el siguiente sigue donde había quedado.
+ */
+export interface Month { id: string; name: string; days: number; festival?: 'aside' | 'week' }
 export interface Weekday { id: string; name: string }
 export const CLIMATES = ['cold', 'cool', 'mild', 'hot', 'wet', 'dry'] as const;
 export type Climate = (typeof CLIMATES)[number];
@@ -18,7 +22,11 @@ export interface CalendarConfig {
   seasons: Season[];
 }
 export interface WorldDate { year: number; month: string; day: number }
-export const WEATHERS = ['clear', 'cloudy', 'fog', 'wind', 'rain', 'storm', 'snow', 'blizzard', 'frost', 'heat'] as const;
+export const COMMON_WEATHERS = ['clear', 'cloudy', 'fog', 'breeze', 'warm', 'rain', 'snow', 'frost'] as const;
+/** Los que tienen una regla del SRD para mostrarle a quien dirige. */
+export const EXTREME_WEATHERS = ['heat', 'freeze', 'downpour', 'snowfall', 'wind', 'storm', 'blizzard'] as const;
+export type ExtremeWeather = (typeof EXTREME_WEATHERS)[number];
+export const WEATHERS = [...COMMON_WEATHERS, ...EXTREME_WEATHERS] as const;
 export type WeatherKind = (typeof WEATHERS)[number] | 'custom';
 /** `text` va solo con `custom`: lo escribe quien dirige. */
 export interface Weather { kind: WeatherKind; text: string }
@@ -37,7 +45,7 @@ export interface Arrival { id: string; year: number }
 /** Una vez que pasa un evento, en días corridos. */
 export interface Occurrence { event: CalendarEvent; start: number; end: number }
 
-export const LIMITS = { months: 24, monthDays: 100, weekdays: 10, seasons: 8, year: 99999, name: 40, title: 100, text: 1000, length: 999, weather: 60, step: 99999, stored: 250000 };
+export const LIMITS = { months: 24, festivals: 24, monthDays: 100, weekdays: 10, seasons: 8, year: 99999, name: 40, title: 100, text: 1000, length: 999, weather: 60, step: 99999, stored: 250000 };
 
 const isMap = (value: unknown): value is Record<string, any> => !!value && typeof value === 'object' && !Array.isArray(value);
 const whole = (value: unknown, min: number, max: number, fallback: number) => (typeof value === 'number' && Number.isInteger(value) ? Math.min(max, Math.max(min, value)) : fallback);
@@ -52,21 +60,23 @@ export const newId = () => crypto.randomUUID().slice(0, 13);
 export function defaultConfig(): CalendarConfig {
   const season = (id: string, climate: Climate, startMonth: string, endMonth: string): Season => ({ id, name: '', climate, startMonth, startDay: 1, endMonth, endDay: 30 });
   return {
-    months: Array.from({ length: 12 }, (_, index) => ({ id: `m${index + 1}`, name: '', days: 30 })),
+    months: Array.from({ length: 12 }, (_, index): Month => ({ id: `m${index + 1}`, name: '', days: 30 }))
+      .flatMap((month): Month[] => (month.id === 'm6' ? [month, { id: 'f1', name: '', days: 1, festival: 'aside' }] : month.id === 'm12' ? [month, { id: 'f2', name: '', days: 2, festival: 'aside' }] : [month])),
     weekdays: Array.from({ length: 7 }, (_, index) => ({ id: `d${index + 1}`, name: '' })),
     weekdayShift: 0,
     seasons: [season('spring', 'mild', 'm3', 'm5'), season('summer', 'hot', 'm6', 'm8'), season('autumn', 'cool', 'm9', 'm11'), season('winter', 'cold', 'm12', 'm2')]
   };
 }
-const defaults = (group: 'months' | 'weekdays' | 'seasons', id: string): string => {
+type NameGroup = 'months' | 'festivals' | 'weekdays' | 'seasons';
+const defaults = (group: NameGroup, id: string): string => {
   const names = m.calendar.defaults[group] as Record<string, string>;
   return Object.hasOwn(names, id) ? names[id] : '';
 };
-export const monthName = (month: Month) => month.name || defaults('months', month.id) || '—';
+export const monthName = (month: Month) => month.name || defaults(month.festival ? 'festivals' : 'months', month.id) || '—';
 export const weekdayName = (weekday: Weekday) => weekday.name || defaults('weekdays', weekday.id) || '—';
 export const seasonName = (season: Season) => season.name || defaults('seasons', season.id) || '—';
 /** Lo que se guarda de un nombre escrito: si es el del calendario genérico, nada, así cada quien lo lee en su idioma. */
-export const storedName = (group: 'months' | 'weekdays' | 'seasons', id: string, name: string) => (text(name, LIMITS.name) === defaults(group, id) ? '' : text(name, LIMITS.name));
+export const storedName = (group: NameGroup, id: string, name: string) => (text(name, LIMITS.name) === defaults(group, id) ? '' : text(name, LIMITS.name));
 
 /** Lo guardado, o lo que trae una copia. Lo que esté mal se corrige: siempre devuelve un calendario que se puede usar. */
 export function readConfig(source: unknown): CalendarConfig {
@@ -77,8 +87,12 @@ export function readConfig(source: unknown): CalendarConfig {
     const seen = new Set<string>();
     return (Array.isArray(entry) ? entry : []).filter((row): row is Record<string, any> => isMap(row) && isId(row.id) && !seen.has(row.id) && !!seen.add(row.id)).slice(0, max);
   };
-  const months = rows(value.months, LIMITS.months).map((row): Month => ({ id: row.id, name: text(row.name, LIMITS.name), days: whole(row.days, 1, LIMITS.monthDays, 30) }));
-  if (!months.length) return base;
+  // Lo guardado antes de que hubiera festivales no trae `festival`: son todos meses.
+  const left = { month: LIMITS.months, festival: LIMITS.festivals };
+  const months = rows(value.months, LIMITS.months + LIMITS.festivals)
+    .map((row): Month => ({ id: row.id, name: text(row.name, LIMITS.name), days: whole(row.days, 1, LIMITS.monthDays, row.festival ? 1 : 30), ...(row.festival ? { festival: row.festival === 'week' ? 'week' : 'aside' } : {}) }))
+    .filter(({ festival }) => left[festival ? 'festival' : 'month']-- > 0);
+  if (!months.some(({ festival }) => !festival)) return base;
   const weekdays = rows(value.weekdays, LIMITS.weekdays).map((row): Weekday => ({ id: row.id, name: text(row.name, LIMITS.name) }));
   const daysOf = (id: string) => months.find((month) => month.id === id)?.days ?? 0;
   const seasons = rows(value.seasons, LIMITS.seasons).filter((row) => daysOf(row.startMonth) && daysOf(row.endMonth)).map((row): Season => ({
@@ -120,33 +134,92 @@ export const validDate = (config: CalendarConfig, { year, month, day }: WorldDat
   Number.isInteger(year) && year >= 1 && year <= LIMITS.year && Number.isInteger(day) && day >= 1 && config.months.some((entry) => entry.id === month && day <= entry.days);
 /** Avanza o, con un número negativo, retrocede. No pasa del primer día del año 1. */
 export const moveDate = (config: CalendarConfig, date: WorldDate, days: number) => fromDayNumber(config, toDayNumber(config, date) + days);
-export const weekdayIndex = (config: CalendarConfig, number: number) => mod(number + config.weekdayShift, config.weekdays.length);
-/** El desplazamiento con el que esa fecha cae en ese día de la semana. */
-export const shiftFor = (config: CalendarConfig, date: WorldDate, weekday: number) => mod(weekday - toDayNumber(config, date), config.weekdays.length);
+
+/** El mes o el festival de ese día. */
+export const placeOf = (config: CalendarConfig, number: number) => { const { month } = fromDayNumber(config, number); return config.months.find(({ id }) => id === month)!; };
+/** Cuántos días de los que cuentan para la semana hubo antes de ese. */
+function weekDaysBefore(config: CalendarConfig, number: number) {
+  const total = yearLength(config);
+  let rest = mod(number, total), inYear = 0, before = 0;
+  for (const { days, festival } of config.months) {
+    if (festival === 'aside') { rest -= Math.min(days, Math.max(0, rest)); continue; }
+    inYear += days;
+    before += Math.min(days, Math.max(0, rest));
+    rest -= Math.min(days, Math.max(0, rest));
+  }
+  return Math.floor(number / total) * inYear + before;
+}
+/** El día de la semana de ese día o, si está fuera de la semana, el del primero que sigue. */
+export const nextWeekday = (config: CalendarConfig, number: number) => mod(weekDaysBefore(config, number) + config.weekdayShift, config.weekdays.length);
+/** Nada para el día de un festival que no cuenta para la semana. */
+export const weekdayIndex = (config: CalendarConfig, number: number) => (placeOf(config, number).festival === 'aside' ? null : nextWeekday(config, number));
+/** El desplazamiento con el que esa fecha, o la primera que sigue si está fuera de la semana, cae en ese día. */
+export const shiftFor = (config: CalendarConfig, date: WorldDate, weekday: number) => mod(weekday - weekDaysBefore(config, toDayNumber(config, date)), config.weekdays.length);
+/** Cuántos días hay hasta el mismo día de la semana que viene, con los festivales que haya en el medio. */
+export function daysToNextWeek(config: CalendarConfig, number: number) {
+  const target = weekDaysBefore(config, number) + config.weekdays.length;
+  let next = number + config.weekdays.length;
+  while (next < lastDay(config) && (weekDaysBefore(config, next) < target || placeOf(config, next).festival === 'aside')) next++;
+  return next - number;
+}
+
+/** Los festivales que van pegados antes o después de unos días, con el número de su primer día. Al final del año sigue con el que viene. */
+export function festivalsBeside(config: CalendarConfig, first: number, last: number) {
+  const before: { festival: Month; start: number }[] = [], after: typeof before = [];
+  for (let day = first - 1; day >= 0;) { const festival = placeOf(config, day); if (!festival.festival) break; day -= festival.days; before.unshift({ festival, start: day + 1 }); }
+  for (let day = last + 1; day <= lastDay(config);) { const festival = placeOf(config, day); if (!festival.festival) break; after.push({ festival, start: day }); day += festival.days; }
+  return { before, after };
+}
+/** El mes que se abre para ver un día, contando desde el primero del año 1. El de un festival es el que pasó antes. */
+export function monthIndexOf(config: CalendarConfig, number: number) {
+  const { year, month } = fromDayNumber(config, number);
+  const until = config.months.slice(0, config.months.findIndex(({ id }) => id === month) + 1);
+  return Math.max(0, (year - 1) * plainMonths(config).length + plainMonths({ months: until }).length - 1);
+}
+export const plainMonths = ({ months }: Pick<CalendarConfig, 'months'>) => months.filter(({ festival }) => !festival);
 
 function inSeason(config: CalendarConfig, season: Season, day: number) {
   const start = dayOfYear(config, season.startMonth, season.startDay);
   const end = dayOfYear(config, season.endMonth, season.endDay);
   return start <= end ? day >= start && day <= end : day >= start || day <= end;
 }
-/** Si dos se pisan, vale la primera de la lista. */
-export function seasonOf(config: CalendarConfig, date: WorldDate): Season | null {
-  const day = dayOfYear(config, date.month, date.day);
-  return config.seasons.find((season) => inSeason(config, season, day)) ?? null;
+/** Si dos se pisan, vale la primera de la lista. Un festival que quedó entre dos estaciones sigue en la que venía. */
+function seasonAt(config: CalendarConfig, day: number): Season | null {
+  const found = config.seasons.find((season) => inSeason(config, season, day));
+  if (found) return found;
+  const place = placeOf(config, day);
+  return place.festival ? seasonAt(config, mod(dayOfYear(config, place.id, 1) - 1, yearLength(config))) : null;
 }
-export const daysWithoutSeason = (config: CalendarConfig) =>
-  Array.from({ length: yearLength(config) }, (_, day) => day).filter((day) => !config.seasons.some((season) => inSeason(config, season, day))).length;
+export const seasonOf = (config: CalendarConfig, date: WorldDate) => seasonAt(config, dayOfYear(config, date.month, date.day));
+export const daysWithoutSeason = (config: CalendarConfig) => Array.from({ length: yearLength(config) }, (_, day) => day).filter((day) => !seasonAt(config, day)).length;
 
 // ----- Clima -----
 
 const ODDS: Record<Climate, Partial<Record<WeatherKind, number>>> = {
-  cold: { snow: 4, cloudy: 3, frost: 3, clear: 2, wind: 1, fog: 1, blizzard: 1 },
-  cool: { cloudy: 3, rain: 3, wind: 3, fog: 2, clear: 2, storm: 1 },
-  mild: { clear: 4, cloudy: 3, rain: 3, wind: 2, fog: 1, storm: 1 },
-  hot: { clear: 5, heat: 3, cloudy: 2, storm: 2, wind: 1 },
-  wet: { rain: 5, cloudy: 3, storm: 3, fog: 2, clear: 1 },
-  dry: { clear: 5, wind: 3, heat: 2, cloudy: 1 }
+  cold: { snow: 5, cloudy: 4, frost: 4, clear: 3, breeze: 1, fog: 1, freeze: 1, snowfall: 1, blizzard: 1 },
+  cool: { cloudy: 4, rain: 4, breeze: 4, clear: 3, fog: 2, wind: 1, downpour: 1, storm: 1 },
+  mild: { clear: 6, cloudy: 4, rain: 4, breeze: 2, fog: 1, downpour: 1, storm: 1 },
+  hot: { clear: 7, warm: 5, cloudy: 3, breeze: 1, heat: 2, storm: 1 },
+  wet: { rain: 6, cloudy: 4, fog: 2, clear: 1, breeze: 1, downpour: 2, storm: 2 },
+  dry: { clear: 7, warm: 3, breeze: 3, cloudy: 1, heat: 2, wind: 2 }
 };
+/**
+ * Qué reglas del SRD resumir con cada clima. Los textos están en `m.calendar.rules`; nada se aplica solo.
+ *
+ * SRD 5.2.1 (reglas de 2024, CC-BY-4.0), «Environmental Effects», p. 195; en la edición oficial en español, p. 214:
+ * - `cold`: «Extreme Cold». `heat`: «Extreme Heat». `precipitation`: «Heavy Precipitation». `wind`: «Strong Wind».
+ * SRD 5.1 (reglas de 2014, CC-BY-4.0): no tiene ninguna de esas cuatro. Para el calor solo cambia cuánta agua hace falta:
+ * - `water`: «Water», p. 87.
+ * https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf
+ * https://media.dndbeyond.com/compendium-images/srd/5.2/SP_SRD_CC_v5.2.1.pdf
+ * https://media.dndbeyond.com/compendium-images/srd/5.1/SRD_CC_v5.1.pdf
+ *
+ * Ninguno de los dos tiene una regla para la tormenta ni para la ventisca: se muestran las de lo que traen.
+ */
+export const WEATHER_RULES: Record<ExtremeWeather, ('cold' | 'heat' | 'precipitation' | 'wind')[]> = {
+  heat: ['heat'], freeze: ['cold'], downpour: ['precipitation'], snowfall: ['precipitation'], wind: ['wind'], storm: ['precipitation', 'wind'], blizzard: ['precipitation', 'wind', 'cold']
+};
+export const isExtreme = (kind: WeatherKind): kind is ExtremeWeather => EXTREME_WEATHERS.includes(kind as ExtremeWeather);
 /** `except` es el clima que ya había: sortear otra vez siempre cambia algo. */
 export function rollWeather(climate: Climate, random = Math.random(), except?: WeatherKind): Weather {
   const odds = Object.entries(ODDS[climate]).filter(([kind]) => kind !== except) as [WeatherKind, number][];
@@ -242,7 +315,7 @@ export function nextArrivals(config: CalendarConfig, events: CalendarEvent[], pe
 
 // ----- Cambiar el calendario -----
 
-/** A dónde va lo que estaba en un mes que se sacó: al final del anterior o, si no queda ninguno antes, al principio del que sigue. */
+/** A dónde va lo que estaba en un mes o en un festival que se sacó: al final del anterior o, si no queda ninguno antes, al principio del que sigue. */
 function moveOut(before: CalendarConfig, after: CalendarConfig, month: string): { month: string; day: number } | null {
   if (after.months.some(({ id }) => id === month)) return null;
   const index = before.months.findIndex(({ id }) => id === month);
@@ -262,10 +335,10 @@ export const displaced = (before: CalendarConfig, after: CalendarConfig, events:
   const previous = before.months.find(({ id }) => id === event.month);
   return !month || Math.min(event.day, month.days) !== Math.min(event.day, previous?.days ?? event.day);
 }).length;
-/** Las estaciones después de sacar un mes: se acortan. La que entraba entera en ese mes queda de un solo día. */
+/** Las estaciones después de sacar un mes o un festival: se acortan. La que entraba entera ahí queda de un solo día. Un mes tiene que quedar. */
 export function dropMonth(config: CalendarConfig, id: string): CalendarConfig {
   const after = { ...config, months: config.months.filter((month) => month.id !== id) };
-  if (!after.months.length) return config;
+  if (!plainMonths(after).length) return config;
   const index = config.months.findIndex((month) => month.id === id);
   const place = moveOut(config, after, id);
   if (!place) return config;
@@ -280,7 +353,7 @@ export function dropMonth(config: CalendarConfig, id: string): CalendarConfig {
     })
   };
 }
-/** Cambia los días de un mes. La estación que terminaba el último día lo sigue haciendo. */
+/** Cambia los días de un mes o de un festival. La estación que terminaba el último día lo sigue haciendo. */
 export function resizeMonth(config: CalendarConfig, id: string, value: number): CalendarConfig {
   const days = whole(value, 1, LIMITS.monthDays, config.months.find((month) => month.id === id)?.days ?? 30);
   const before = config.months.find((month) => month.id === id)?.days ?? days;
@@ -295,12 +368,20 @@ export function resizeMonth(config: CalendarConfig, id: string, value: number): 
 
 // ----- Textos -----
 
-const monthText = (config: CalendarConfig, date: WorldDate) => monthName(config.months.find(({ id }) => id === date.month) ?? config.months[0]);
-export const dateText = (config: CalendarConfig, date: WorldDate) => m.calendar.date(String(date.day), monthText(config, date), String(date.year));
+const monthOf = (config: CalendarConfig, date: WorldDate) => config.months.find(({ id }) => id === date.month) ?? config.months[0];
+const monthText = (config: CalendarConfig, date: WorldDate) => monthName(monthOf(config, date));
+export function dateText(config: CalendarConfig, date: WorldDate) {
+  const { festival, days } = monthOf(config, date);
+  if (!festival) return m.calendar.date(String(date.day), monthText(config, date), String(date.year));
+  return days === 1 ? m.calendar.monthYear(monthText(config, date), String(date.year)) : m.calendar.festivalDate(String(date.day), monthText(config, date), String(date.year));
+}
 export const dayText = (config: CalendarConfig, number: number) => dateText(config, fromDayNumber(config, number));
 export function whenText(config: CalendarConfig, { start, end }: Occurrence): string {
   if (start === end) return dayText(config, start);
   const [from, to] = [fromDayNumber(config, start), fromDayNumber(config, end)];
-  if (from.year !== to.year) return m.calendar.range(dateText(config, from), dateText(config, to));
+  const [first, last] = [monthOf(config, from), monthOf(config, to)];
+  // El festival entero se dice con su nombre solo.
+  if (first.festival && first === last && end - start === first.days - 1) return m.calendar.monthYear(monthName(first), String(from.year));
+  if (from.year !== to.year || first.festival || last.festival) return m.calendar.range(dateText(config, from), dateText(config, to));
   return m.calendar.rangeInYear(String(from.day), monthText(config, from), String(to.day), monthText(config, to), String(to.year));
 }

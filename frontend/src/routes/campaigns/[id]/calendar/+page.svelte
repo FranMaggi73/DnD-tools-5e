@@ -6,7 +6,7 @@
   import { m } from '$lib/i18n';
   import { errorText } from '$lib/i18n/errors';
   import {
-    dateText, dayText, fromDayNumber, LIMITS, occurrences, pendingArrivals, seasonName, seasonOf, toDayNumber, upcoming, validDate, weatherText, weekdayIndex, weekdayName, whenText, WEATHERS,
+    COMMON_WEATHERS, dateText, daysToNextWeek, dayText, EXTREME_WEATHERS, fromDayNumber, isExtreme, LIMITS, occurrences, pendingArrivals, seasonName, seasonOf, toDayNumber, upcoming, validDate, weatherText, weekdayIndex, weekdayName, whenText,
     type CalendarEvent, type Occurrence, type WeatherKind, type WorldDate
   } from '$lib/rules/calendar';
   import { userStore } from '$lib/stores/authStore';
@@ -20,6 +20,7 @@
   import Dialog from '$lib/components/Dialog.svelte';
   import Icon from '$lib/components/Icon.svelte';
   import Menu from '$lib/components/Menu.svelte';
+  import WeatherRules from '$lib/components/WeatherRules.svelte';
 
   headerTitle.set(() => m.calendar.title);
 
@@ -85,6 +86,10 @@
       busy = false;
     }
   }
+  function weekdayText(day: number) {
+    const index = weekdayIndex(config!, day);
+    return index === null ? m.calendar.offWeek : weekdayName(config!.weekdays[index]);
+  }
   const advance = (days: number) => run(() => api.changeDate(campaignId, { days }));
   let validStep = $derived(!!step && Number.isInteger(step) && step >= 1 && step <= LIMITS.step);
   async function goTo(date: WorldDate) {
@@ -148,7 +153,7 @@
       <div class="flex items-center gap-4">
         <Icon name={WEATHER_ICONS[calendar.weather.kind]} class="text-5xl" />
         <div class="min-w-0">
-          <p class="text-ink-soft">{weekdayName(config.weekdays[weekdayIndex(config, today)])}</p>
+          <p class="text-ink-soft">{weekdayText(today)}</p>
           <p class="break-words text-2xl font-bold leading-tight">{dateText(config, calendar.date)}</p>
           <p class="break-words text-lg">{[season ? seasonName(season) : m.calendar.noSeason, weatherText(calendar.weather)].join(m.calendar.separator)}</p>
         </div>
@@ -160,7 +165,7 @@
             <h2 class="group-title font-body">{m.calendar.passTime}</h2>
             <div class="flex flex-wrap gap-2">
               <button type="button" class="btn btn-primary" disabled={busy} onclick={() => advance(1)}>{m.calendar.oneDay}</button>
-              <button type="button" class="btn" disabled={busy} onclick={() => advance(config!.weekdays.length)}>{m.calendar.oneWeek}</button>
+              <button type="button" class="btn" disabled={busy} onclick={() => advance(daysToNextWeek(config!, today))}>{m.calendar.oneWeek}</button>
               <button type="button" class="btn" disabled={busy} onclick={() => (picking = { date: { ...calendar!.date } })}><Icon name="calendar" />{m.calendar.chooseDate}</button>
             </div>
             <div class="mt-2 flex flex-wrap items-end gap-2">
@@ -173,7 +178,8 @@
             <h2 class="group-title font-body" id="weather-title">{m.calendar.weather}</h2>
             <div class="flex flex-wrap gap-2">
               <select class="select min-w-40 flex-1" aria-labelledby="weather-title" disabled={busy} value={customWeather === null ? calendar.weather.kind : 'custom'} onchange={(event) => chooseWeather(event.currentTarget)}>
-                {#each WEATHERS as kind}<option value={kind}>{m.calendar.weathers[kind]}</option>{/each}
+                {#each COMMON_WEATHERS as kind}<option value={kind}>{m.calendar.weathers[kind]}</option>{/each}
+                <optgroup label={m.calendar.extremeWeather}>{#each EXTREME_WEATHERS as kind}<option value={kind}>{m.calendar.weathers[kind]}</option>{/each}</optgroup>
                 <option value="custom">{m.calendar.otherWeather}</option>
               </select>
               <button type="button" class="btn" disabled={busy} onclick={() => { customWeather = null; run(() => api.rerollWeather(campaignId, calendar!)); }}><Icon name="d20" />{m.calendar.reroll}</button>
@@ -186,6 +192,7 @@
             {/if}
           </div>
         </div>
+        {#if isExtreme(calendar.weather.kind)}<WeatherRules kind={calendar.weather.kind} />{/if}
       {/if}
     </section>
 
@@ -209,7 +216,7 @@
   {const day = $derived(fromDayNumber(config, openDay))}
   {const ofDay = $derived(seasonOf(config, day))}
   {const rows = $derived(occurrences(config, events, openDay, openDay))}
-  <Dialog title={dateText(config, day)} subtitle={[weekdayName(config.weekdays[weekdayIndex(config, openDay)]), ofDay ? seasonName(ofDay) : ''].filter(Boolean).join(m.calendar.separator)} closeOnBackdrop {busy} onClose={() => { openDay = null; error = ''; }}>
+  <Dialog title={dateText(config, day)} subtitle={[weekdayText(openDay), ofDay ? seasonName(ofDay) : ''].filter(Boolean).join(m.calendar.separator)} closeOnBackdrop {busy} onClose={() => { openDay = null; error = ''; }}>
     {#if error}<p class="notice mb-3" role="alert">{error}</p>{/if}
     <ul>{#each rows as row (row.event.id)}{@render eventRow(row)}{:else}<li>{m.calendar.emptyDay}</li>{/each}</ul>
     {#snippet footer()}

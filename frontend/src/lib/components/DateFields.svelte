@@ -7,12 +7,13 @@
   }
 
   let { config, date = $bindable() }: Props = $props();
+  let festivals = $derived(config.months.some(({ festival }) => festival));
   let days = $derived(config.months.find(({ id }) => id === date.month)?.days ?? LIMITS.monthDays);
 </script>
 
 <div class="grid grid-cols-[4.5rem_minmax(0,1fr)_5.5rem] gap-2">
   <label class="field">{m.calendar.day}<input type="number" inputmode="numeric" class="input" min="1" max={days} step="1" bind:value={date.day} aria-invalid={!(date.day >= 1 && date.day <= days)} /></label>
-  <label class="field">{m.calendar.month}
+  <label class="field">{festivals ? m.calendar.monthOrFestival : m.calendar.month}
     <!-- Al pasar a un mes más corto, el día se corre al último. -->
     <select class="select" bind:value={date.month} onchange={() => (date.day = Math.min(date.day, days))}>{#each config.months as month (month.id)}<option value={month.id}>{monthName(month)}</option>{/each}</select>
   </label>

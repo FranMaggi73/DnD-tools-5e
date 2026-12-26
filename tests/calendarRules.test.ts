@@ -8,7 +8,7 @@ vi.mock('$lib/firebase', () => ({ get db() { return state.db; }, auth: state.aut
 import { sparkApi as api } from '../frontend/src/lib/api/spark';
 import { calendarRef, eventsRef, readCalendar, readPublicEvents, readSecrets, secretsRef } from '../frontend/src/lib/api/calendar';
 import { encodeBackup, parseBackup } from '../frontend/src/lib/rules/backup';
-import { dropMonth, resizeMonth, type CalendarEvent } from '../frontend/src/lib/rules/calendar';
+import { defaultConfig, dropMonth, resizeMonth, type CalendarEvent } from '../frontend/src/lib/rules/calendar';
 
 // Quién lee y quién cambia el calendario del mundo, y que un secreto no salga nunca del documento del DM.
 let env: RulesTestEnvironment;
@@ -144,10 +144,48 @@ describe('Uso', () => {
     const { config } = await calendar(id);
     await api.saveCalendarConfig(id, dropMonth(resizeMonth(config, 'm12', 20), 'm2'), { year: 812, weekday: 4 });
     const after = await calendar(id);
-    expect(after.date).toEqual({ year: 812, month: 'm1', day: 30 }); expect(after.config.months).toHaveLength(11);
+    expect(after.date).toEqual({ year: 812, month: 'm1', day: 30 }); expect(after.config.months.filter(({ festival }) => !festival)).toHaveLength(11);
     expect([...(await shared(id)), ...(await secrets(id)).events].map(({ title, month, day }) => [title, month, day])).toEqual([['Uno', 'm1', 30], ['Dos', 'm1', 30], ['Tres', 'm1', 30], ['Cuatro', 'm12', 30]]);
     const { toDayNumber, weekdayIndex } = await import('../frontend/src/lib/rules/calendar');
     expect(weekdayIndex(after.config, toDayNumber(after.config, after.date))).toBe(4);
+  });
+  test('se puede estar en un festival, ponerle eventos y borrarlo sin perderlos', async () => {
+    const id = await table();
+    for (const secret of [false, true]) await api.saveCalendarEvent(id, event(secret ? 'Robo' : 'Baile', { month: 'f1', day: 1, yearly: true, secret }));
+    await api.changeDate(id, { year: 3, month: 'm6', day: 30 }); await api.dismissArrivals(id); await api.changeDate(id, { days: 1 });
+    expect((await calendar(id)).date).toEqual({ year: 3, month: 'f1', day: 1 }); expect((await secrets(id)).arrivals).toHaveLength(2);
+    await api.rerollWeather(id, await calendar(id)); await api.setWeather(id, { kind: 'snowfall', text: '' }); expect((await calendar(id)).weather.kind).toBe('snowfall');
+    await api.changeDate(id, { days: 1 }); expect((await calendar(id)).date).toEqual({ year: 3, month: 'm7', day: 1 });
+    await api.changeDate(id, { days: -1 }); expect((await calendar(id)).date).toEqual({ year: 3, month: 'f1', day: 1 });
+    login('lyra'); expect((await calendar(id)).date.month).toBe('f1'); expect((await shared(id)).map(({ title }) => title)).toEqual(['Baile']); login('dm');
+    const backup = parseBackup(encodeBackup(await api.exportCampaign(id))); if (backup.kind !== 'campaign') throw new Error('tipo');
+    await api.saveCalendarConfig(id, dropMonth((await calendar(id)).config, 'f1'), { year: 3, weekday: 2 });
+    expect((await calendar(id)).date).toEqual({ year: 3, month: 'm6', day: 30 });
+    expect([...(await shared(id)), ...(await secrets(id)).events].map(({ title, month, day, yearly }) => [title, month, day, yearly])).toEqual([['Baile', 'm6', 30, true], ['Robo', 'm6', 30, true]]);
+    // La copia lo trae de vuelta, con la fecha adentro.
+    await api.restoreCampaign(id, backup.campaign, { characters: [], templates: false, notes: false, calendar: true });
+    expect((await calendar(id)).date.month).toBe('f1'); expect((await calendar(id)).config).toEqual(backup.campaign.calendar!.config); expect((await secrets(id)).events[0].month).toBe('f1');
+  });
+  test('el calendario más grande que deja armar el editor entra en las reglas', async () => {
+    const id = await table(); const name = '"'.repeat(40); const row = (index: number) => ({ id: `aaaaaaaa-${1000 + index}`, name });
+    const months = Array.from({ length: 48 }, (_, index) => ({ ...row(index), days: 100, ...(index % 2 ? { festival: 'aside' as const } : {}) }));
+    const seasons = Array.from({ length: 8 }, (_, index) => ({ ...row(index), climate: 'mild' as const, startMonth: months[index].id, startDay: 100, endMonth: months[index + 1].id, endDay: 100 }));
+    await api.saveCalendarConfig(id, { months, seasons, weekdays: Array.from({ length: 10 }, (_, index) => row(index)), weekdayShift: 0 }, { year: 99999, weekday: 9 });
+    expect((await calendar(id)).config.months).toHaveLength(48);
+  });
+  test('un calendario y una copia de la versión sin festivales siguen iguales', async () => {
+    const id = await table(); const config = defaultConfig(); const old = { ...config, months: config.months.filter(({ festival }) => !festival) };
+    await assertSucceeds(setDoc(calendarRef(id), { campaignId: id, configJson: JSON.stringify(old), year: 1042, month: 'm6', day: 30, weather: 'wind', weatherText: '', updatedAt: serverTimestamp() }));
+    await api.saveCalendarEvent(id, event('Feria', { year: 1042, month: 'm7', day: 1, yearly: true })); await api.changeDate(id, { days: 1 });
+    expect(await calendar(id)).toMatchObject({ config: old, date: { year: 1042, month: 'm7', day: 1 } }); expect((await secrets(id)).arrivals).toHaveLength(1);
+    const copy = { app: 'dnd-tools', version: 1, kind: 'campaign', createdAt: new Date().toISOString(), campaign: { name: 'Vieja', calendar: { config: old, date: { year: 7, month: 'm12', day: 30 }, weather: { kind: 'heat', text: '' }, events: [{ ...event('Eco', { secret: true }), id: 'eco' }] } } };
+    const { app, version } = JSON.parse(encodeBackup(await api.exportCampaign(id)));
+    const backup = parseBackup(JSON.stringify({ ...copy, app, version })); if (backup.kind !== 'campaign') throw new Error('tipo');
+    await api.restoreCampaign(id, backup.campaign, { characters: [], templates: false, notes: false, calendar: true });
+    expect(await calendar(id)).toEqual({ config: old, date: { year: 7, month: 'm12', day: 30 }, weather: { kind: 'heat', text: '' } });
+    // Y se le puede sumar un festival sin mover los eventos.
+    await api.saveCalendarConfig(id, { ...old, months: [...old.months, { id: 'nuevo', name: 'Nuevo', days: 1, festival: 'aside' }] }, { year: 7, weekday: 3 });
+    await api.changeDate(id, { days: 1 }); expect((await calendar(id)).date).toEqual({ year: 7, month: 'nuevo', day: 1 }); expect((await secrets(id)).events[0]).toMatchObject({ month: 'm1', day: 5 });
   });
   test('va en la copia de la campaña con los secretos, y vuelve reemplazando al que haya', async () => {
     const id = await table();

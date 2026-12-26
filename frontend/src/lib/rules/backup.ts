@@ -4,7 +4,7 @@ import { DND_SKILLS } from '$lib/types';
 import type { ArmorData, Currency, InventoryItem, WeaponData } from '$lib/api/inventory';
 import { abilities, normalizeBuild } from './characterBuilder';
 import { CONDITION_NAMES, DAMAGE_TYPES, normalizeHealth, normalizeRules, type CharacterRules } from './2024';
-import { readConfig, readEvents, readWeather, realDate, type CalendarConfig, type CalendarEvent, type Weather, type WorldDate } from './calendar';
+import { plainMonths, readConfig, readEvents, readWeather, realDate, type CalendarConfig, type CalendarEvent, type Weather, type WorldDate } from './calendar';
 import { creatureSheet, isOwn } from './creatures';
 import { resourcePools, templateCreatures, type CreatureSpec, type ResourcePool } from './tablePlay';
 
@@ -189,7 +189,7 @@ function readCalendarCopy(value: Record<string, any>): CalendarCopy {
   const events = list(value.events, 5000);
   const isSecret = (row: unknown) => isMap(row) && row.secret === true;
   const secret = readEvents(events.filter(isSecret), true);
-  const known = (event: CalendarEvent) => (config.months.some(({ id }) => id === event.month) ? event : { ...event, month: config.months[0].id });
+  const known = (event: CalendarEvent) => (config.months.some(({ id }) => id === event.month) ? event : { ...event, month: plainMonths(config)[0].id });
   return {
     config, date: realDate(config, { year: whole(date.year, 1, 99999, 1), month: text(date.month, 40), day: whole(date.day, 1, 100, 1) }), weather: readWeather(value.weather),
     // Un id repetido se toma como secreto: ante la duda, los jugadores no lo ven.

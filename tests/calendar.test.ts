@@ -1,12 +1,17 @@
 import { afterEach, describe, expect, test } from 'vitest';
 import { setLocale } from '../frontend/src/lib/i18n';
 import {
-  arrivals, carryOver, dateText, daysWithoutSeason, defaultConfig, displaced, dropMonth, encodeEvents, fromDayNumber, monthName, moveDate, nextArrivals, occurrences, pendingArrivals, readConfig,
+  arrivals, carryOver, dateText, daysToNextWeek, daysWithoutSeason, defaultConfig, displaced, dropMonth, encodeEvents, festivalsBeside, fromDayNumber, isExtreme, monthIndexOf, monthName, moveDate, nextWeekday, nextArrivals, occurrences, pendingArrivals, readConfig,
   readEvents, readWeather, realDate, resizeMonth, rollWeather, seasonOf, shiftFor, storedName, toDayNumber, upcoming, validDate, weatherFor, weekdayIndex, whenText, yearLength, CLIMATES,
-  type CalendarConfig, type CalendarEvent, type WorldDate
+  EXTREME_WEATHERS, WEATHER_RULES, WEATHERS, type CalendarConfig, type CalendarEvent, type Month, type WorldDate
 } from '../frontend/src/lib/rules/calendar';
 
-const config = defaultConfig();
+/** Tal como lo guardaba la versión sin festivales: 12 meses de 30 días. Todo lo que no habla de festivales se prueba con él. */
+const SAVED = JSON.stringify({
+  months: Array.from({ length: 12 }, (_, index) => ({ id: `m${index + 1}`, name: '', days: 30 })), weekdays: Array.from({ length: 7 }, (_, index) => ({ id: `d${index + 1}`, name: '' })), weekdayShift: 0,
+  seasons: [['spring', 'mild', 'm3', 'm5'], ['summer', 'hot', 'm6', 'm8'], ['autumn', 'cool', 'm9', 'm11'], ['winter', 'cold', 'm12', 'm2']].map(([id, climate, startMonth, endMonth]) => ({ id, name: '', climate, startMonth, startDay: 1, endMonth, endDay: 30 }))
+});
+const config = readConfig(SAVED);
 /** Un año corto y desparejo: 10 + 5 + 20 días, con semana de 4. */
 const odd: CalendarConfig = readConfig({
   months: [{ id: 'a', name: 'Alba', days: 10 }, { id: 'b', name: 'Bruma', days: 5 }, { id: 'c', name: 'Ceniza', days: 20 }], weekdays: ['w', 'x', 'y', 'z'].map((id) => ({ id, name: id })), weekdayShift: 1,
@@ -15,6 +20,7 @@ const odd: CalendarConfig = readConfig({
 const on = (year: number, month: string, day: number): WorldDate => ({ year, month, day });
 const event = (id: string, date: WorldDate, more: Partial<CalendarEvent> = {}): CalendarEvent => ({ id, title: id, text: '', length: 1, yearly: false, secret: false, ...date, ...more });
 const span = (rows: { event: CalendarEvent; start: number; end: number }[], of = config) => rows.map(({ event: { id }, start, end }) => [id, dateText(of, fromDayNumber(of, start)), end - start + 1]);
+const dayTextOf = (of: CalendarConfig, day: number) => dateText(of, fromDayNumber(of, day));
 afterEach(() => setLocale('es'));
 
 describe('Fechas', () => {
@@ -153,6 +159,127 @@ describe('Cambiar el calendario', () => {
     expect(fixed.weekdays).toHaveLength(7); expect(fixed.weekdayShift).toBe(6);
     expect(fixed.seasons).toEqual([{ id: 's', name: '', climate: 'mild', startMonth: 'a', startDay: 100, endMonth: 'b', endDay: 1 }]);
     expect(readConfig(JSON.stringify(odd))).toEqual(odd);
+  });
+});
+
+describe('Festivales', () => {
+  const fest = (id: string, days = 1, festival: Month['festival'] = 'aside'): Month => ({ id, name: id, days, festival });
+  /** 12 meses de 30 días, semana de 10 y 5 festivales de un día: uno al principio, uno al final y tres entre meses. */
+  const long: CalendarConfig = readConfig({
+    months: [fest('inicio'), ...Array.from({ length: 12 }, (_, index) => ({ id: `m${index + 1}`, name: `Mes ${index + 1}`, days: 30 })).flatMap((month, index) => [month, ...([2, 5, 8].includes(index) ? [fest(`f${index + 1}`)] : [])]), fest('cierre')],
+    weekdays: Array.from({ length: 10 }, (_, index) => ({ id: `d${index}`, name: `d${index}` })), weekdayShift: 0, seasons: [{ id: 's', name: 'Todo', climate: 'mild', startMonth: 'm1', startDay: 1, endMonth: 'm12', endDay: 30 }]
+  });
+  const weekday = (of: CalendarConfig, date: WorldDate) => weekdayIndex(of, toDayNumber(of, date));
+
+  test('un año de 12 meses de 30 días, semana de 10 y 5 festivales tiene 365 días', () => {
+    expect(yearLength(long)).toBe(365);
+    for (let day = 0; day < 365 * 4; day++) expect(toDayNumber(long, fromDayNumber(long, day))).toBe(day);
+    // Los festivales no corren la semana: el día 1 de cada mes de cada año cae en el mismo.
+    for (const year of [1, 2, 3, 500, 99999]) for (let month = 1; month <= 12; month++) for (const day of [1, 10, 11, 30]) expect(weekday(long, on(year, `m${month}`, day))).toBe((day - 1) % 10);
+    for (const id of ['inicio', 'f3', 'f6', 'f9', 'cierre']) expect(weekday(long, on(7, id, 1))).toBeNull();
+  });
+  test('se pasa por ellos avanzando y retrocediendo, también al cambiar de año', () => {
+    const walk = (from: WorldDate, steps: number, by: number) => Array.from({ length: steps }, (_, index) => moveDate(long, from, (index + 1) * by)).map((date) => `${date.year} ${date.month} ${date.day} ${weekday(long, date) ?? '-'}`);
+    expect(walk(on(4, 'm3', 29), 4, 1)).toEqual(['4 m3 30 9', '4 f3 1 -', '4 m4 1 0', '4 m4 2 1']);
+    expect(walk(on(4, 'm4', 2), 4, -1)).toEqual(['4 m4 1 0', '4 f3 1 -', '4 m3 30 9', '4 m3 29 8']);
+    expect(walk(on(4, 'm12', 30), 4, 1)).toEqual(['4 cierre 1 -', '5 inicio 1 -', '5 m1 1 0', '5 m1 2 1']);
+    expect(walk(on(5, 'm1', 1), 3, -1)).toEqual(['5 inicio 1 -', '4 cierre 1 -', '4 m12 30 9']);
+    expect(moveDate(long, on(4, 'f3', 1), 365 * 3)).toEqual(on(7, 'f3', 1));
+    expect(moveDate(long, on(1, 'm1', 1), -9)).toEqual(on(1, 'inicio', 1));
+  });
+  test('uno de varios días puede contar para la semana o no', () => {
+    const between = (festival: Month['festival']) => ({ ...odd, months: [odd.months[0], fest('fiesta', 6, festival), ...odd.months.slice(1)] });
+    const days = (of: CalendarConfig) => Array.from({ length: 10 }, (_, index) => weekday(of, moveDate(of, on(3, 'a', 9), index)));
+    const start = (of: CalendarConfig) => weekday(of, on(3, 'a', 9))!;
+    const aside = between('aside'), counted = between('week');
+    expect(days(aside)).toEqual([start(aside), (start(aside) + 1) % 4, null, null, null, null, null, null, (start(aside) + 2) % 4, (start(aside) + 3) % 4]);
+    expect(days(counted)).toEqual(Array.from({ length: 10 }, (_, index) => (start(counted) + index) % 4));
+    // Los que no cuentan dejan cada fecha en el mismo día de la semana que sin festival; con los que cuentan, el año se corre.
+    for (let day = 0; day < 35 * 5; day++) expect(weekday(aside, fromDayNumber(odd, day))).toBe(weekdayIndex(odd, day));
+    expect(weekday(counted, on(2, 'a', 1))).toBe((weekday(counted, on(1, 'a', 1))! + 41) % 4);
+    for (const of of [aside, counted]) for (const date of [on(7, 'b', 2), on(7, 'fiesta', 3)]) for (const wanted of [0, 1, 2, 3])
+      expect(nextWeekday({ ...of, weekdayShift: shiftFor(of, date, wanted) }, toDayNumber(of, date))).toBe(wanted);
+  });
+  test('una semana después cae en el mismo día de la semana', () => {
+    for (let day = 0; day < 800; day++) { const next = day + daysToNextWeek(long, day); expect(weekdayIndex(long, next)).toBe(nextWeekday(long, day)); expect(next - day).toBeLessThan(14); }
+    expect(daysToNextWeek(long, toDayNumber(long, on(2, 'm3', 25)))).toBe(11);
+    for (const day of [0, 100]) expect(daysToNextWeek(config, day)).toBe(7);
+    expect(moveDate(long, on(99999, 'm12', 30), daysToNextWeek(long, toDayNumber(long, on(99999, 'm12', 30))))).toEqual(on(99999, 'cierre', 1));
+  });
+  test('uno entre dos estaciones sigue en la que venía, salvo que otra lo nombre', () => {
+    const of = defaultConfig();
+    expect(yearLength(of)).toBe(363); expect(daysWithoutSeason(of)).toBe(0); expect(daysWithoutSeason(long)).toBe(0);
+    expect([on(1, 'm6', 30), on(1, 'f1', 1), on(1, 'm12', 30), on(1, 'f2', 2)].map((date) => seasonOf(of, date)?.id)).toEqual(['summer', 'summer', 'winter', 'winter']);
+    const edge = { ...of, months: [...of.months.slice(0, 5), fest('justo', 2), ...of.months.slice(5)] };
+    expect(seasonOf(edge, on(1, 'justo', 2))?.id).toBe('spring');
+    const named = { ...edge, seasons: edge.seasons.map((season) => (season.id === 'summer' ? { ...season, startMonth: 'justo', startDay: 2 } : season)) };
+    expect([seasonOf(named, on(1, 'justo', 1))?.id, seasonOf(named, on(1, 'justo', 2))?.id]).toEqual(['spring', 'summer']);
+    expect(seasonOf({ ...long, seasons: [] }, on(1, 'f3', 1))).toBeNull();
+    expect(WEATHERS).toContain(weatherFor('mesa', of, on(3, 'f1', 1)).kind);
+  });
+  test('un evento puede caer, durar y repetirse en uno', () => {
+    const rows = [event('baile', on(2, 'f6', 1), { yearly: true, length: 3 }), event('puente', on(2, 'm6', 29), { length: 4 }), event('año nuevo', on(2, 'cierre', 1), { yearly: true, length: 2 })];
+    expect(occurrences(long, rows, toDayNumber(long, on(2, 'f6', 1)), toDayNumber(long, on(2, 'f6', 1))).map((row) => [row.event.id, whenText(long, row)])).toEqual([['puente', '29 de Mes 6 al 1 de Mes 7, año 2'], ['baile', 'f6, año 2 al 2 de Mes 7, año 2']]);
+    expect(occurrences(long, rows, toDayNumber(long, on(8, 'inicio', 1)), toDayNumber(long, on(8, 'm1', 1))).map((row) => whenText(long, row))).toEqual(['cierre, año 7 al inicio, año 8']);
+    expect(arrivals(long, rows, toDayNumber(long, on(5, 'm6', 30)), toDayNumber(long, on(5, 'm7', 1))).map((row) => row.event.id)).toEqual(['baile']);
+    expect(upcoming(long, rows, toDayNumber(long, on(5, 'f6', 1)), 2).map((row) => dayTextOf(long, row.start))).toEqual(['cierre, año 5', 'f6, año 6']);
+  });
+  test('al borrar uno no se pierde ningún evento, y las estaciones que lo nombraban se acomodan', () => {
+    const rows = [event('a', on(2, 'f6', 1)), event('b', on(2, 'inicio', 1), { yearly: true }), event('c', on(2, 'm7', 4))];
+    const moved = (id: string) => { const after = dropMonth(long, id); return [displaced(long, after, rows), ...rows.map((row) => carryOver(long, after, row)).map(({ month, day }) => `${month} ${day}`)]; };
+    expect(moved('f6')).toEqual([1, 'm6 30', 'inicio 1', 'm7 4']);
+    expect(moved('inicio')).toEqual([1, 'f6 1', 'm1 1', 'm7 4']);
+    const named = { ...long, seasons: [{ ...long.seasons[0], startMonth: 'inicio', endMonth: 'cierre', endDay: 1 }] };
+    expect(dropMonth(dropMonth(named, 'inicio'), 'cierre').seasons[0]).toMatchObject({ startMonth: 'm1', startDay: 1, endMonth: 'm12', endDay: 30 });
+    // Un año de solo festivales no tendría qué mostrar.
+    const one = readConfig({ months: [{ id: 'a', days: 3 }, fest('x')] });
+    expect(dropMonth(one, 'a')).toBe(one); expect(dropMonth(one, 'x').months).toHaveLength(1);
+  });
+  test('en la vista del mes quedan pegados al de antes y al de después', () => {
+    const beside = (of: CalendarConfig, year: number, id: string) => {
+      const first = toDayNumber(of, on(year, id, 1)); const { before, after } = festivalsBeside(of, first, first + 29);
+      return [before, after].map((rows) => rows.map(({ festival, start }) => { const { year, month, day } = fromDayNumber(of, start); expect(month).toBe(festival.id); return `${year} ${month} ${day}`; }));
+    };
+    expect(beside(long, 1, 'm1')).toEqual([['1 inicio 1'], []]); expect(beside(long, 2, 'm1')).toEqual([['1 cierre 1', '2 inicio 1'], []]);
+    expect(beside(long, 2, 'm3')).toEqual([[], ['2 f3 1']]); expect(beside(long, 2, 'm12')).toEqual([[], ['2 cierre 1', '3 inicio 1']]);
+    expect(beside(long, 99999, 'm12')).toEqual([[], ['99999 cierre 1']]); expect(beside(defaultConfig(), 1, 'm12')).toEqual([[], ['1 f2 1']]); expect(beside(config, 1, 'm12')).toEqual([[], []]);
+    expect([on(1, 'inicio', 1), on(1, 'm1', 1), on(1, 'f3', 1), on(1, 'm4', 1), on(2, 'inicio', 1), on(2, 'm1', 1)].map((date) => monthIndexOf(long, toDayNumber(long, date)))).toEqual([0, 0, 2, 3, 11, 12]);
+  });
+  test('lo guardado sin festivales sigue igual, y uno dañado se corrige', () => {
+    expect(JSON.stringify(readConfig(SAVED))).toBe(SAVED);
+    for (let day = 0; day < 800; day++) expect(weekdayIndex(config, day)).toBe(day % 7);
+    expect(JSON.stringify(readConfig(JSON.stringify(long)))).toBe(JSON.stringify(long));
+    expect(readConfig({ months: [fest('x')] })).toEqual(defaultConfig());
+    expect(readConfig({ months: [{ id: 'a', name: 'A', days: 5 }, { id: 'x', name: 'X', days: 500, festival: 'rana' }, { id: 'y', name: 'Y', festival: true }] }).months).toEqual([{ id: 'a', name: 'A', days: 5 }, fest('x', 100), fest('y')].map((row) => ({ ...row, name: row.id.toUpperCase() })));
+    const many = readConfig({ months: [...Array.from({ length: 40 }, (_, index) => fest(`x${index}`)), { id: 'a', name: 'A', days: 5 }] });
+    expect(many.months.filter(({ festival }) => festival)).toHaveLength(24);
+  });
+  test('la fecha de uno se dice con su nombre, en los cuatro idiomas', async () => {
+    const of = defaultConfig(); const seen: string[][] = [];
+    for (const code of ['en', 'es', 'pt-BR', 'zh-Hans'] as const) { await setLocale(code); seen.push([dateText(of, on(3, 'f1', 1)), dateText(of, on(3, 'f2', 2))]); }
+    expect(seen).toEqual([['Lantern Night, year 3', 'Open Doors, day 2, year 3'], ['Noche de Faroles, año 3', 'Puertas Abiertas, día 2, año 3'], ['Noite de Lanternas, ano 3', 'Portas Abertas, dia 2, ano 3'], ['3 年提灯夜', '3 年敞门节第 2 天']]);
+    await setLocale('es');
+    expect(whenText(of, occurrences(of, [event('x', on(1, 'f2', 1), { length: 2 })], 0, 400)[0])).toBe('Puertas Abiertas, año 1');
+    expect([storedName('festivals', 'f1', 'Noche de Faroles'), storedName('festivals', 'f1', 'Vigilia')]).toEqual(['', 'Vigilia']);
+  });
+});
+
+describe('Clima extremo', () => {
+  test('solo los extremos tienen regla: ni la nieve, ni la helada, ni la lluvia comunes', () => {
+    expect(WEATHERS.filter(isExtreme)).toEqual([...EXTREME_WEATHERS]);
+    for (const kind of ['clear', 'snow', 'frost', 'rain', 'breeze', 'warm', 'fog', 'custom'] as const) expect(isExtreme(kind)).toBe(false);
+    expect(WEATHER_RULES.freeze).toEqual(['cold']); expect(WEATHER_RULES.snowfall).toEqual(['precipitation']); expect(WEATHER_RULES.storm).toEqual(['precipitation', 'wind']);
+  });
+  test('es menos frecuente que el común en todos los climas', () => {
+    for (const climate of CLIMATES) {
+      const share = Array.from({ length: 1000 }, (_, index) => rollWeather(climate, index / 1000).kind).filter(isExtreme).length / 1000;
+      expect(share, climate).toBeGreaterThan(0); expect(share, climate).toBeLessThan(0.25);
+    }
+  });
+  test('los climas que ya estaban guardados se siguen leyendo', () => {
+    for (const kind of ['clear', 'cloudy', 'fog', 'wind', 'rain', 'storm', 'snow', 'blizzard', 'frost', 'heat'] as const) expect(readWeather({ kind, text: '' }).kind).toBe(kind);
+    // Las reglas publicadas aceptan hasta 20 caracteres.
+    for (const kind of WEATHERS) expect(kind.length).toBeLessThanOrEqual(20);
   });
 });
 

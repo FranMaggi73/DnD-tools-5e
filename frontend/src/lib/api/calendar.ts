@@ -106,7 +106,7 @@ export const calendarApi = {
     });
   },
 
-  /** Cambia meses, semana y estaciones. Los eventos de un mes que se sacó pasan al mes vecino: no se pierde ninguno. */
+  /** Cambia meses, festivales, semana y estaciones. Los eventos de un mes o un festival que se sacó pasan a lo que tenía al lado: no se pierde ninguno. */
   async saveCalendarConfig(campaignId: string, input: CalendarConfig, today: { year: number; weekday: number }) {
     const next = readConfig(input);
     await runTransaction(db, async (tx) => {
