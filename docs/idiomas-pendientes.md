@@ -1,6 +1,6 @@
 # Reparto de los textos
 
-Los doce lotes de la interfaz están traducidos. El catálogo se muestra con las traducciones que
+Los trece lotes de la interfaz están traducidos. El catálogo se muestra con las traducciones que
 hay, y los textos que faltan se suman [sin tocar código](i18n/catalogo.md#sumar-textos-traducidos). Quedan la revisión
 de alguien que hable portugués y chino, y los nombres por defecto que se guardan en español (abajo).
 
@@ -91,6 +91,12 @@ Lo que los demás lotes toman de acá, en lugar de escribirlo de nuevo:
 - `lib/rules/activity.ts` (los sucesos), `lib/rules/rollLabel.ts` (el rótulo de una tirada) y el área `features` (los
   nombres de los contadores de clase)
 - Los mensajes de `logActivity` que están en `lib/api/` de los otros lotes
+
+### 13. `calendar`: calendario del mundo (hecho)
+- `routes/campaigns/[id]/calendar/+page.svelte`, `CalendarEditor`, `CalendarEventDialog`, `CalendarLine`, `CalendarMonth`, `DateFields`
+- `lib/rules/calendar.ts`, `lib/api/calendar.ts`
+- Los nombres del calendario genérico no se guardan: `monthName`, `weekdayName` y `seasonName` los dan en el idioma de quien
+  mira. Si el DM cambia uno, se guarda el suyo y lo ven todos igual.
 
 Los demás archivos de `lib/` no tienen textos que se vean. Si dos lotes tocan `validation.ts` o `lib/api/combat.ts`, cada uno en su parte, git los une solo.
 

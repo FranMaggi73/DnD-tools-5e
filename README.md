@@ -92,6 +92,13 @@ tiradas compartidas y el comienzo de un combate. No queda nada guardado a medias
 publicando las reglas. Si hay que volver atrás, volvé la aplicación y dejá las reglas nuevas:
 sirven para las dos versiones.
 
+### Publicar el calendario
+
+El calendario usa tres colecciones nuevas, y las reglas publicadas antes no las conocen. También acá **las reglas van
+antes que la aplicación**, con los mismos pasos de arriba. No cambian ninguna regla que ya existía: las pestañas que
+quedaron abiertas con la versión anterior siguen andando. No hay índices nuevos. Si la aplicación sale antes, Inicio se ve
+sin la línea de la fecha y Calendario avisa que falta permiso; el resto funciona.
+
 ### Pruebas en GitHub
 
 `.github/workflows/pruebas.yml` corre con cada cambio que se sube: revisa los tipos y
@@ -133,8 +140,8 @@ la ficha actual; recrear un personaje tampoco lo enlaza a combatientes anteriore
 Fuera del combate, los descansos cortos gastan dados de golpe y los largos
 recuperan vida y dados, eliminan HP temporales y reducen un nivel de agotamiento.
 Ambos requieren al menos 1 HP al iniciarse. El DM confirma el tiempo transcurrido,
-las interrupciones y los requisitos narrativos; no se controla el calendario de la
-campaña. Con dos o más clases, los dados de golpe se juntan por tamaño y se elige
+las interrupciones y los requisitos narrativos; un descanso no mueve la fecha del
+calendario. Con dos o más clases, los dados de golpe se juntan por tamaño y se elige
 cuántos gastar de cada uno.
 Un descanso no elimina condiciones indefinidas.
 
@@ -500,6 +507,7 @@ también los subfiltros; el importador los regenera desde datos estructurados.
   `event_members`, `characters`, `character_public`, `encounter_turns`, `inventory_items`, `item_secrets`, `currencies`, `encounters`,
   `combatants`, `combat_public`, `character_resources`, `campaign_activity`,
   `encounter_templates`, `roll_requests`, `roll_secrets`, `roll_answers`, `notes`,
+  `campaign_calendars`, `calendar_events`, `calendar_secrets`,
   `invitations` e `invitation_links`, y finalmente el documento de `events`. No hay un proceso automático de limpieza ni copias automáticas.
 - Las criaturas propias están en `dm_creatures`, por DM y no por campaña: purgar una
   campaña no las toca. Las lee solo su autor, salvo las que usó como invocación de un
@@ -509,16 +517,51 @@ también los subfiltros; el importador los regenera desde datos estructurados.
   garantizada por las reglas. Las reglas sí validan cantidades, monedas, HP, roles
   e identidades. Spark no aporta un rate limiter personalizado ni cron jobs.
 
+### Calendario del mundo
+
+Cada campaña puede llevar la fecha del mundo del juego. Lo crea y lo maneja el DM; los jugadores miran la fecha, la
+estación, el clima y los eventos visibles. Empieza con un calendario genérico de doce meses de 30 días y semana de siete,
+con nombres inventados para esta app: no copia el de ningún mundo publicado. Mientras no se les cambie el nombre, meses,
+días y estaciones se leen en el idioma de cada persona.
+
+- El DM avanza un día, una semana (la de ese calendario) o los días que quiera, retrocede o elige una fecha. No hay fechas
+  antes del año 1 ni años bisiestos.
+- El clima de cada fecha se sortea según el clima típico de su estación. Se puede sortear otro, elegirlo o escribirlo. Al
+  volver a una fecha sale otra vez el sorteado, no el que se eligió a mano.
+- Un evento puede durar varios días y repetirse todos los años. Nace secreto. Al llegar su fecha, también si se avanzaron
+  muchos días de golpe, el DM ve un aviso que queda hasta que lo marca como visto. Los jugadores no reciben avisos.
+- Al sacar un mes, sus eventos pasan al mes vecino. Al acortarlo, los que quedan afuera se ven en el último día y vuelven a
+  su lugar si el mes se alarga.
+
+Son tres documentos por campaña, con su mismo id: `campaign_calendars` (meses, estaciones, fecha y clima),
+`calendar_events` (los eventos visibles) y `calendar_secrets` (los secretos y los avisos pendientes, que solo lee el
+DM). No hay un documento por día ni por evento, así que el costo no crece con el calendario. Contando las lecturas que
+hacen las reglas:
+
+| Uso | Lecturas | Escrituras |
+| --- | --- | --- |
+| Abrir Inicio (lo que suma el calendario) | 2 | 0 |
+| Abrir Calendario, un jugador | 6 | 0 |
+| Abrir Calendario, el DM | 8 | 0 |
+| Cambiar la fecha | 7 | 1, o 2 si llegó un evento |
+| Crear el calendario | 3 | 1 |
+| Crear, cambiar o borrar un evento | 5 | 1, o 2 si pasa de secreto a visible |
+| Cambiar el clima o cerrar los avisos | 1 | 1 |
+| Editar los meses o las estaciones | 3, o 7 si se sacó un mes | 1 a 3 |
+
+A eso se suma una lectura por cada pestaña que tenga abierto el documento que cambió. Son estimaciones: la consola muestra
+el consumo real.
+
 ### Copias de seguridad
 
 **Descargar una copia** baja un archivo con la campaña entera, desde sus opciones, o con
 un personaje, desde las suyas. **Cargar una copia** muestra qué trae antes de tocar nada.
 
 - La copia de la campaña la hace el DM: personajes con inventario, monedas y contadores,
-  el fondo del grupo, las criaturas propias, plantillas y las notas que él
-  puede leer. Las notas personales de los jugadores no van.
+  el fondo del grupo, el calendario con sus eventos secretos, las criaturas propias, plantillas y las
+  notas que él puede leer. Las notas personales de los jugadores no van.
 - Cargar un personaje reemplaza el que haya; quien lo juega tiene que estar en la campaña
-  y el personaje, fuera de combate. El fondo del grupo también se reemplaza.
+  y el personaje, fuera de combate. El fondo del grupo y el calendario también se reemplazan.
   Criaturas, plantillas y notas se suman sin repetir las iguales.
 - La copia de un solo personaje no dice qué son los objetos sin identificar.
 - El archivo se revisa entero antes de guardar: uno cortado o ajeno se rechaza.
