@@ -101,10 +101,14 @@ sin la línea de la fecha y Calendario avisa que falta permiso; el resto funcion
 
 ### Publicar los mapas
 
-Los mapas usan siete colecciones nuevas (`map_tables`, `maps`, `map_images`, `map_secrets`, `map_tokens`,
-`map_explored` y `map_areas`). Las reglas solo se agregan y van **antes que la aplicación**, junto con
+Los mapas y el combate sobre ellos usan ocho colecciones nuevas (`map_tables`, `maps`, `map_images`, `map_secrets`,
+`map_tokens`, `map_explored`, `map_areas` y `combat_actions`). Las reglas solo se agregan y van **antes que la aplicación**, junto con
 `firestore.indexes.json`, que excluye de los índices los campos pesados: paredes, imagen y explorado. La versión ya
-publicada sigue andando con las reglas nuevas.
+publicada sigue andando con las reglas nuevas. Si la aplicación sale antes, la Mesa avisa que falta permiso para los
+mapas y no se puede ocultar ni mostrar a un combatiente; el resto del combate sin mapa funciona.
+
+Combate pasó a llamarse Mesa. Los enlaces a `/combat` llevan solos a `/mesa`, y los encuentros en curso siguen donde
+estaban. Conviene pedir a la mesa que recargue la página.
 
 ### Pruebas en GitHub
 
@@ -356,8 +360,9 @@ identidades con tokens verificados o no verificados.
 
 ### Juego en mesa
 
-La sección Combate tiene una sola pantalla para el encuentro, con iniciativa,
-participantes y controles del DM. Cada card del DM tiene un botón visible
+La sección Mesa sirve para el rol y para el combate, con mapa o sin mapa. El encuentro tiene iniciativa,
+participantes y controles del DM. Con un mapa, los turnos van al costado (en el celular, en otra pestaña) y se ataca
+tocando las fichas: el DM confirma cada daño antes de que se aplique. El detalle está en [docs/mesa.md](docs/mesa.md). Cada card del DM tiene un botón visible
 **Ver ficha**; para los jugadores, ese acceso aparece en su propio personaje.
 La ficha rápida deja siempre a la vista vida, CA, estados, salvaciones pendientes y las
 **acciones rápidas**; ataques, conjuros, tiradas y recursos están en pestañas. Los rasgos,
@@ -373,7 +378,7 @@ catálogo los describe sin ambigüedad; si no, se abre su texto. La selección s
 
 Las fichas de Personajes mantienen altura máxima, desplazamiento interno y
 secciones desplegables. Las plantillas y la bitácora se mantienen plegadas en
-Combate; ya no hay una pestaña En mesa independiente.
+la Mesa; ya no hay una pestaña En mesa independiente.
 
 Los contadores se configuran desde Ver ficha o el desplegable Recursos de Personajes,
 con máximo y recuperación manual, corta
@@ -513,7 +518,7 @@ también los subfiltros; el importador los regenera desde datos estructurados.
   usá la consola con una cuenta administradora y eliminá los documentos asociados de
   `event_members`, `characters`, `character_public`, `encounter_turns`, `inventory_items`, `item_secrets`, `currencies`, `encounters`,
   `combatants`, `combat_public`, `character_resources`, `campaign_activity`,
-  `encounter_templates`, `roll_requests`, `roll_secrets`, `roll_answers`, `notes`,
+  `encounter_templates`, `combat_actions`, `roll_requests`, `roll_secrets`, `roll_answers`, `notes`,
   `campaign_calendars`, `calendar_events`, `calendar_secrets`,
   `invitations` e `invitation_links`, y finalmente el documento de `events`. No hay un proceso automático de limpieza ni copias automáticas.
 - Las criaturas propias están en `dm_creatures`, por DM y no por campaña: purgar una
@@ -571,7 +576,7 @@ el consumo real.
 
 ### Mapas
 
-Desde Combate se abre la Mesa: hasta 20 mapas por campaña, con su imagen, grilla, fichas, paredes, puertas, luces y lo
+La Mesa admite hasta 20 mapas por campaña, con su imagen, grilla, fichas, paredes, puertas, luces y lo
 que ya vio cada jugador. El DM elige cuál se ve; los jugadores mueven su ficha y ven lo nuevo al soltarla. Todos pueden
 medir distancias, probar un movimiento sin hacerlo y ubicar áreas.
 

@@ -18,14 +18,17 @@ En unos 20 segundos se abre <http://127.0.0.1:5190>. Con `--no-open` no abre el 
 
 Qué conviene mirar:
 
-- **Combate**: el lobo y el lich se leen en el idioma elegido. Nihileth es de Kobold Press y avisa que su ficha está
+- **Mesa, sin mapa**: el lobo y el lich se leen en el idioma elegido. Nihileth es de Kobold Press y avisa que su ficha está
   solo en inglés.
 - **Calendario**: la fecha también se ve en Inicio. Como DM, avanzá una semana: llegan un evento secreto y uno visible.
   Como jugador, el secreto no aparece. Después de Noche Honda hay un festival de dos días, con un baile. Al elegir «Frío
   extremo» u otro clima extremo, el DM ve la regla del SRD.
-- **Mapa**: se abre desde Combate. Entrá como la DM en una pestaña y como Tomás en otra: mové a Lyra y mirá que lo nuevo
+- **Mesa, con mapa**: entrá como la DM en una pestaña y como Tomás en otra: mové a Lyra y mirá que lo nuevo
   aparece al soltarla. Abrí una puerta tocándola como la DM. Probá Regla, Probar un movimiento y Área, y «Mostrar a la
   mesa». «Ver como» muestra a la DM lo que ve cada jugador.
+- **Combate sobre el mapa**: como la DM, tocá «Iniciar encuentro» y dejá marcadas las fichas que pelean. En el turno de Lyra,
+  como Tomás, marcá un recorrido, tocá su ficha, elegí un ataque y tocá al lobo. A la DM le aparece el daño para confirmar,
+  cambiar o descartar, y después lo puede deshacer. Probá también un conjuro de área y ocultar una criatura.
 - **Personajes**: conjuros, contadores de clase e inventario de Lyra y Bruna.
 - **Biblioteca**: buscá con y sin acentos, y también por el nombre en inglés.
 

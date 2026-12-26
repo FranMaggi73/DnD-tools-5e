@@ -12,6 +12,8 @@ export type Fighter = Combatant | PublicCombatant;
 type Link = Pick<Token, 'characterId' | 'combatantId'>;
 export const isOf = (token: Link, fighter: Pick<Fighter, 'id' | 'characterId'>) => (fighter.characterId ? token.characterId === fighter.characterId : token.combatantId === fighter.id);
 export const fighterOf = <T extends Pick<Fighter, 'id' | 'characterId'>>(token: Link, fighters: T[]): T | undefined => fighters.find((fighter) => isOf(token, fighter));
+/** Las fichas que quedaron a la vista de un combatiente oculto: pasa si lo ocultó una pestaña de antes de los mapas. */
+export const exposed = <T extends Link & { hidden?: boolean }>(tokens: T[], fighters: (Pick<Fighter, 'id' | 'characterId'> & { hidden?: boolean })[]): T[] => tokens.filter((token) => !token.hidden && fighterOf(token, fighters)?.hidden);
 /** Lo que un jugador sabe de cada combatiente: sirve para mirar el mapa como él. */
 export const asPlayer = (fighters: Combatant[]) => fighters.filter(({ hidden }) => !hidden).map(publicCombatant);
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { collection, onSnapshot, orderBy, query, where } from 'firebase/firestore';
   import { db } from '$lib/firebase';
   import { fromDoc } from '$lib/api/firestore';
@@ -21,6 +22,9 @@
     return () => { stop(); fighters = null; };
   });
   $effect(() => { if (fighters) combatActions.resolve(fighters); });
+  // Si vuelve a atacar, su fallo anterior ya no espera nada: taparía el ataque nuevo.
+  let past = $derived(combatActions.waiting.find((entry) => entry.outcome === 'miss' && !entry.damage && combatActions.waiting.some(({ fighterId, createdAt }) => fighterId === entry.fighterId && createdAt > entry.createdAt)));
+  $effect(() => { const entry = past; if (master && entry) untrack(() => combatActions.remove(entry).catch((cause) => (combatActions.error = cause))); });
 </script>
 
 {#if master && first && fighters}{#key `${first.id}:${first.createdAt}`}<CombatActionCard action={first} {fighters} left={combatActions.waiting.length - 1} />{/key}{/if}

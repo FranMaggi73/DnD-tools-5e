@@ -7,7 +7,7 @@ const state = vi.hoisted(() => ({ db: null as any, auth: { currentUser: null as 
 vi.mock('$lib/firebase', () => ({ get db() { return state.db; }, auth: state.auth }));
 import { mapsApi, NO_TABLE } from '../frontend/src/lib/api/maps';
 import { sparkApi as api } from '../frontend/src/lib/api/spark';
-import { asPlayer, badgeOf, creatureSpeed, fighterOf, seenFighter } from '../frontend/src/lib/components/mesa/onMap';
+import { asPlayer, badgeOf, creatureSpeed, exposed, fighterOf, seenFighter } from '../frontend/src/lib/components/mesa/onMap';
 import { freeSpot } from '../frontend/src/lib/components/mesa/placing';
 import { makeWall, readToken, tokenFields } from '../frontend/src/lib/mesa/stored';
 import type { Scene, Token } from '../frontend/src/lib/mesa/scene';
@@ -40,6 +40,11 @@ describe('Lo que se nota en la ficha', () => {
     const down = badgeOf(seenFighter(fighter({ type: 'character', characterId: 'x', currentHp: 0, rules: { ...fighter().rules, lifeState: 'unconscious' } })));
     expect(down).toEqual({ life: 0, note: 'Inconsciente', fallen: 'down' });
     expect(badgeOf(seenFighter(fighter({ type: 'character', characterId: 'x', currentHp: 0, rules: { ...fighter().rules, lifeState: 'dead' } })))).toMatchObject({ fallen: 'dead', note: 'Muerto' });
+  });
+  test('a hidden fighter whose token was left in sight is found, and nobody else', () => {
+    const tokens = [token('a', { combatantId: 'lobo' }), token('b', { combatantId: 'lobo', hidden: true }), token('c', { characterId: 'lyra' }), token('d')];
+    expect(exposed(tokens, [{ id: 'lobo', characterId: '', hidden: true }, { id: 'e_lyra', characterId: 'lyra', hidden: false }]).map(({ id }) => id)).toEqual(['a']);
+    expect(exposed(tokens, [{ id: 'lobo', characterId: '', hidden: false }])).toEqual([]);
   });
   test('a restrained creature does not move', () => {
     expect(creatureSpeed(40, fighter())).toBe(40);

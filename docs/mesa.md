@@ -1,10 +1,10 @@
-# Mesa: mapas para jugar
+# Mesa: mapas y combate
 
-Las etapas 1 (mapa para el rol) y 2 (luces y visión) están conectadas en `/campaigns/[id]/mesa`, con las herramientas
-para medir. Se entra desde Combate, con un enlace provisorio. El combate sobre el mapa es la etapa 3 y no está hecho.
+La Mesa reemplazó a Combate en `/campaigns/[id]/mesa`. Funciona de cuatro formas: rol con mapa, combate con mapa,
+combate sin mapa y vacía, con una guía para empezar. Están hechas las etapas 1 (mapa), 2 (luces y visión) y 3 (combate).
 
 El motor vive en `frontend/src/lib/mesa/` y no sabe de Firebase ni de idiomas; la pantalla, en
-`components/mesa/`; lo guardado, en `api/maps.ts`. Todo se descarga recién al abrir la Mesa. La página de prueba del
+`components/mesa/`; lo guardado, en `api/maps.ts` y `api/combatActions.ts`. Lo de los mapas se descarga recién al abrir uno. La página de prueba del
 motor sigue en [probar-local.md](probar-local.md).
 
 ## Lo que decidió el dueño
@@ -25,6 +25,7 @@ motor sigue en [probar-local.md](probar-local.md).
 | `map_tokens/{ficha}` | Una ficha, también las ocultas | Quien dirige; la campaña, si no está oculta y el mapa está a la vista |
 | `map_explored/{mapa_persona}` | Lo que ya vio, un bit por marca, 8 KB como mucho | Esa persona y quien dirige |
 | `map_areas/{mapa_persona_lugar}` | Un área que alguien mostró a la mesa. Cinco lugares por persona | Igual que el mapa |
+| `combat_actions/{campaña_persona_lugar}` | Un ataque o conjuro que un jugador mandó desde el mapa. Seis lugares por persona, que se reusan | Quien lo mandó y quien dirige |
 
 - El lugar del mapa (0 a 19) va en el identificador: el límite de 20 no cuesta lecturas.
 - Una regla entrega un documento entero o nada, así que lo secreto va siempre en otro documento. Una puerta secreta
@@ -33,7 +34,8 @@ motor sigue en [probar-local.md](probar-local.md).
 - La imagen se achica en el dispositivo, a 2048 px o menos y en WebP (o JPEG si el navegador no sabe). Probado: un PNG
   de 12000 × 8000 queda en 10 KB; uno de puro ruido de 35 MB, en 615 KB a 1600 px. HEIC y archivos dañados se rechazan
   con un aviso. Una imagen cortada por la mitad entra, con la parte que falta vacía.
-- La copia de seguridad lleva mapas, imagen, notas y fichas; no lleva lo explorado ni las áreas a la vista.
+- La copia de seguridad lleva mapas, imagen, notas y fichas; no lleva lo explorado, las áreas a la vista ni los ataques
+  sin resolver. Esos se borran al resolverlos, al terminar el combate y al borrar la campaña.
 
 ## Lecturas y escrituras
 
@@ -76,6 +78,26 @@ Fuentes, revisadas el 26 de diciembre de 2026: [precios](https://firebase.google
 [planes](https://firebase.google.com/docs/projects/billing/firebase-pricing-plans) y
 [Storage](https://firebase.google.com/docs/storage/faqs-storage-changes-announced-sept-2024).
 
+### Un combate entero
+
+Medido en el emulador con las funciones de la aplicación: 1 persona dirigiendo y 5 jugando, 8 criaturas, 5 rondas y 65
+turnos. En cada turno alguien se mueve y ataca (acierta 2 de cada 3); una vez por ronda, el ataque es un conjuro de área
+que alcanza a 4 criaturas y 2 personajes.
+
+| | Escrituras | Lecturas |
+| --- | --- | --- |
+| Sin mapa, igual que el combate anterior | 700 | 4.110 |
+| Con mapa | 894 | 4.820 |
+| Diferencia | +194 (28 %) | +710 (17 %) |
+| Parte del límite diario, con mapa | 4,5 % | 9,6 % |
+
+Las 194 son 73 de fichas (65 movimientos y 8 vínculos), 89 de ataques, 25 de lo explorado y 7 de la bitácora. No cuenta
+las lecturas que hacen las reglas, entre 1 y 3 más por escritura del mapa, ni abrir fichas. En los dos casos, lo que más
+lee es lo de siempre: la bitácora de cada persona, y la lista de combatientes que se relee en cada operación.
+
+Una sesión como la de la tabla anterior, con dos de estos combates sobre el mapa, queda en unas 3.600 escrituras (18 %) y
+17.400 lecturas (35 %): algo menos de 3 mesas el mismo día para toda la aplicación.
+
 ## Qué secretos se protegen de verdad
 
 La visión se calcula en el dispositivo de cada jugador. Lo que llega a ese dispositivo se puede leer con las
@@ -86,6 +108,10 @@ herramientas del navegador, aunque la pantalla lo muestre negro.
 - **No protegido:** la imagen completa, todas las paredes, puertas comunes y luces, y las fichas **no ocultas** que
   están detrás de una pared. Un jugador con conocimientos podría ver el mapa entero.
 - **Tampoco:** que un jugador no atraviese paredes. Las reglas pueden exigir que mueva solo su ficha, no por dónde.
+
+- **Del combate, protegido por reglas:** al dispositivo de un jugador no llegan la CA, la vida ni las resistencias de un
+  enemigo con los números reservados, ni que existe uno oculto. El ataque viaja con lo que sacó el dado; el dispositivo de
+  quien dirige lo compara y contesta solo si acertó.
 
 Para una mesa de amigos alcanza. La costumbre a enseñar: lo que tiene que ser sorpresa va oculto hasta que aparece.
 
@@ -110,8 +136,27 @@ salvo un área, al tocar «Mostrar a la mesa».
   y vale solo en ese dispositivo.
 - **Secretos.** El alcance, los avisos de pared y las fichas alcanzadas usan solo las fichas a la vista y las paredes
   que esa persona ya vio. Si «Mover acá» se topa con una que no vio, la ficha queda antes.
-- **Para la etapa 3:** `measure.place(lugar, { shape, size, width, label })` abre un área con la medida de un conjuro.
-  La emanación del SRD no está: sale de una criatura y se mueve con ella.
+- **Emanación.** Se abre como un círculo alrededor de quien lanza, pero no lo sigue cuando se mueve.
+
+## Atacar y lanzar conjuros
+
+1. En el turno de alguien, el mapa se centra en su ficha. Lo que se mueve se suma en `moved`, con la clave
+   `encuentro:ronda:combatiente`, y si se pasa de la velocidad **se avisa y no se impide**.
+2. Se toca la ficha propia y aparecen las acciones rápidas; para una criatura, las de su ficha. Quien dirige puede usar
+   cualquiera; quien juega, la suya y sus invocaciones. Fuera de alcance o detrás de una pared, se avisa y no se impide.
+3. Se tira el ataque. El dispositivo de quien dirige lo compara con la CA y contesta «acierta» o «falla».
+4. Se tira el daño. A quien dirige le aparece una tarjeta con el total según las resistencias, y puede cambiarlo, aplicarlo o
+   descartarlo. **Nada se aplica sin esa confirmación**, y se deshace como cualquier otro daño.
+
+- **Áreas.** Un conjuro abre su figura con su medida cuando el catálogo la dice sin ambigüedad (`rules/mapActions.ts`); si
+  no, se elige a mano. Se marcan los alcanzados, salvo los que están detrás de una pared, y se pueden sumar o sacar. Los
+  ocultos que caen adentro los agrega el dispositivo de quien dirige y solo los ve ahí. Las salvaciones usan el pedido de
+  tirada de siempre; si el catálogo no dice «mitad» o «nada», lo elige quien dirige.
+- **Si quien dirige no está conectado**, quien ataca lee «Esperando al DM» y puede tirar igual el daño. Se resuelve cuando
+  vuelve, en cualquier página de la campaña. Lo que hace quien dirige no sale de su dispositivo.
+- **Qué impiden las reglas:** mandar un ataque de otro, fuera del combate o ya resuelto; cambiar el daño después de tirarlo; que
+  un jugador lea los de otro o aplique daño. **No impiden** mentir en el número del dado, igual que en la bitácora: quien
+  dirige lo ve antes de confirmar.
 
 ## Cómo se une con el combate
 
@@ -131,17 +176,22 @@ salvo un área, al tocar «Mostrar a la mesa».
 2. `/combat` sigue existiendo y lleva a `/mesa`, para enlaces guardados.
 3. Una pestaña vieja sigue combatiendo, sin ver el mapa. Si desde ahí se oculta a alguien, su ficha queda a la vista
    hasta que quien dirige abra la versión nueva, que la corrige sola. Conviene pedir que se recargue.
-4. La copia de seguridad y el borrado de campañas tienen que incluir los mapas.
+4. La copia de seguridad y el borrado de campañas incluyen los mapas.
+5. Comprobado: las pruebas de permisos de la versión publicada pasan enteras con las reglas nuevas, que no cambian ni una
+   línea de las anteriores.
 
 ## Etapas
 
 1. **Mapa para el rol** (hecha): imagen, grilla, fichas, reglas, copia y 4 idiomas.
 2. **Luces** (hecha): paredes, puertas, luces, visión, zonas exploradas y medidas.
-3. **Mesa:** nombre nuevo, combate sobre el mapa, ocultos e invocaciones, abrir el área desde un conjuro.
-4. **Comodidades:** transformaciones, copiar mapas, plantillas con fichas.
+3. **Mesa** (hecha): nombre nuevo, combate sobre el mapa, ocultos, invocaciones, transformaciones y áreas de conjuros.
+4. **Comodidades:** copiar mapas, plantillas con fichas.
 
 ## Límites conocidos
 
+- Un arma no se resuelve sola contra varios objetivos: se ataca de a uno. Los conjuros con varios rayos, igual.
+- Las acciones de criaturas se nombran en inglés hasta que el dispositivo cargó su traducción, y las que son solo texto se
+  leen y se resuelven a mano.
 - Falta probar en un celular de verdad, en Firefox y en Safari. Todo se probó en Edge, con toques simulados.
 - Las fichas grandes no pasan por donde no entran. Las reglas permiten apretarse con terreno difícil: eso lo hace quien
   dirige, que mueve sin límites.

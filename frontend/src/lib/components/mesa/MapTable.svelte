@@ -16,7 +16,7 @@
   import type { Fight } from './fight.svelte';
   import NewFight from './NewFight.svelte';
   import TurnSteps from './TurnSteps.svelte';
-  import { asPlayer, badgeOf, characterSpeed, creatureSpeed, fighterOf, isOf, seenCharacter, seenFighter, type Fighter } from './onMap';
+  import { asPlayer, badgeOf, characterSpeed, creatureSpeed, exposed, fighterOf, isOf, seenCharacter, seenFighter, type Fighter } from './onMap';
   import { placeFighters, reshape } from './placing';
   import { Aim, type Doer } from './aim.svelte';
   import AimPanel from './AimPanel.svelte';
@@ -148,6 +148,14 @@
     void live.tokens;
     const { characters } = fight;
     untrack(() => { reshape(live, characters).catch((cause) => { live.failure = { cause, saving: true }; }); });
+  });
+  // Ocultar escribe las dos cosas juntas, pero llegan por separado: se espera un momento antes de corregir.
+  let leaked = $derived(isMaster && !live.loading ? exposed(live.tokens, fight.combatants).map(({ id }) => id).join(' ') : '');
+  $effect(() => {
+    if (!leaked) return;
+    const ids = leaked.split(' ');
+    const wait = setTimeout(() => { const { scene } = live; if (scene) live.change({ ...scene, tokens: scene.tokens.map((entry) => (ids.includes(entry.id) ? { ...entry, hidden: true } : entry)) }, false); }, 1500);
+    return () => clearTimeout(wait);
   });
   // ----- Lo que hace cada quien desde su ficha -----
 
@@ -354,6 +362,13 @@
       </div>
       <!-- Quien juega lo tiene arriba del mapa: en el celular, abajo no se vería. -->
       {#if acting && !isMaster && tool !== 'route' && !aim.action}{@render steps()}{/if}
+      <!-- Arriba del mapa: abajo, en una pantalla baja, no se vería. -->
+      {#if offered.length}
+        <div class="parchment-sheet unplaced" role="status">
+          <p>{m.table.unplaced(formatList(offered.map(fighterName)))}</p>
+          <span><button type="button" class="btn-ink" disabled={placing} onclick={() => put(offered)}><Icon name="plus" />{m.table.place}</button><button type="button" class="btn-quiet" onclick={() => (ignored = [...ignored, ...offered.map(({ id }) => id)])}>{m.table.notNow}</button></span>
+        </div>
+      {/if}
       <div class={['map', { measuring }]} bind:this={mapBox}>
         <MapView bind:this={view} scene={drawn!} image={live.image} {own} fog={live.map.fog} explored={live.explored} onExplore={() => live.noteExplored()} {movable} {tool} {gridCells} bind:selected {showGrid} {measure} areas={[...live.areas, ...asked]} diagonals={live.table.diagonals} {labels}
           {badges} targets={marked} onPick={panelOpen && aim.action && !aim.locked ? (entry) => { const fighter = fighterOf(entry, fighters); if (fighter && (fighter.id !== aim.by?.fighterId || aim.action?.save)) aim.pick(fighter.id); } : null} onTap={tapped}
@@ -369,12 +384,6 @@
       </div>
       <p class="help hint">{live.viewer ? m.mesa.sight.viewing(players.find(([id]) => id === live.viewer)?.[1] ?? '') : help}</p>
       {#if acting && isMaster && !aim.action}{@render steps()}{/if}
-      {#if offered.length}
-        <div class="parchment-sheet unplaced" role="status">
-          <p>{m.table.unplaced(formatList(offered.map(fighterName)))}</p>
-          <span><button type="button" class="btn-ink" disabled={placing} onclick={() => put(offered)}><Icon name="plus" />{m.table.place}</button><button type="button" class="btn-quiet" onclick={() => (ignored = [...ignored, ...offered.map(({ id }) => id)])}>{m.table.notNow}</button></span>
-        </div>
-      {/if}
       {#if (measuring && !aimArea) || (aimArea && shaping && !aim.locked) || (live.areas.length && !aimArea)}<MeasurePanel {live} {measure} {tool} reading={view?.reading()} onFollow={() => view?.follow()} onDrop={() => view?.dropStop()} onEdit={() => (tool = 'area')} />{/if}
       {#if !isMaster && live.table.locked}<p class="help"><Icon name="lock" /> {m.mesa.tokens.allLockedPlayer}</p>{/if}
     </div>
