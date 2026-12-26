@@ -2,9 +2,12 @@
   import { m } from '$lib/i18n';
   import Icon from '$lib/components/Icon.svelte';
   import { SIZES, snap, type Size, type Token } from '$lib/mesa/scene';
+  import GlowFields from './GlowFields.svelte';
+  import NumberField from './NumberField.svelte';
   import { CREATURE_SIZES } from '$lib/rules/creatures';
   import type { LiveMap } from './live.svelte';
-  let { live, token, onClose }: { live: LiveMap; token: Token; onClose: () => void } = $props();
+  interface Props { live: LiveMap; token: Token; /** Los pies que dice la ficha; null si nombra la visión y no dice cuánto. */ checked?: number | null; onClose: () => void }
+  let { live, token, checked, onClose }: Props = $props();
 
   let scene = $derived(live.scene!);
   const edit = (patch: Partial<Token>) => live.change({ ...scene, tokens: scene.tokens.map((entry) => (entry.id === token.id ? { ...entry, ...patch } : entry)) });
@@ -24,6 +27,10 @@
     </label>
     <label class="cell">{m.mesa.color}<input type="color" value={token.color} onchange={(event) => edit({ color: event.currentTarget.value })} /></label>
   </div>
+  <NumberField label={m.mesa.tokens.darkvision} value={token.darkvision} min={0} max={1000} whole onSet={(darkvision) => edit({ darkvision })} />
+  {#if checked !== undefined}<p class={checked === null ? 'notice' : 'text-ink-soft'}>{checked === null ? m.mesa.tokens.darkvisionUnknown : m.mesa.tokens.darkvisionFrom(checked)}</p>{/if}
+  <label class="tick"><input type="checkbox" class="checkbox" checked={!!token.light} onchange={(event) => edit({ light: event.currentTarget.checked ? { bright: 20, dim: 20, color: '#ffc880' } : undefined })} />{m.mesa.tokens.carries}</label>
+  {#if token.light}<GlowFields glow={token.light} onSet={(patch) => edit({ light: { ...token.light!, ...patch } })} />{/if}
   <button type="button" class="btn-quiet w-full" onclick={() => { live.change({ ...scene, tokens: scene.tokens.filter(({ id }) => id !== token.id) }); onClose(); }}><Icon name="trash" />{m.mesa.tokens.remove}</button>
 </section>
 
@@ -34,6 +41,7 @@
   .row { display: grid; grid-template-columns: minmax(0, 1fr) 5rem; gap: 0.5rem; }
   .cell { display: grid; gap: 0.125rem; min-width: 0; }
   .cell small { color: var(--ink-soft); font-size: 0.9375rem; }
+  .tick { display: flex; align-items: center; gap: 0.625rem; min-height: 2.75rem; }
   .field-ink { width: 100%; min-width: 0; }
   input[type='color'] { width: 100%; height: 2.75rem; padding: 0.25rem; border: 1px solid var(--rule-strong); border-radius: 0.5rem; background: var(--parchment-light); }
 </style>

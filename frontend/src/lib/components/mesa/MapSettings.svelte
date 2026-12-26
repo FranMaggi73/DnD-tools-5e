@@ -1,7 +1,8 @@
 <script lang="ts">
   import { m } from '$lib/i18n';
   import Icon from '$lib/components/Icon.svelte';
-  import { DIAGONALS, type Diagonals, type Grid } from '$lib/mesa/scene';
+  import { AMBIENTS } from '$lib/mesa/stored';
+  import { DIAGONALS, type Ambient, type Diagonals, type Grid } from '$lib/mesa/scene';
   import NumberField from './NumberField.svelte';
   import type { LiveMap } from './live.svelte';
   interface Props { live: LiveMap; showGrid: boolean; gridCells: number; /** Se está marcando la grilla sobre el mapa. */ marking: boolean; onMark: () => void }
@@ -10,9 +11,33 @@
   let map = $derived(live.map!);
   let scene = $derived(live.scene!);
   const setGrid = (patch: Partial<Grid>) => live.change({ ...scene, grid: { ...scene.grid, ...patch } });
+  let clearing = $state(false);
   const hundredth = (value: number) => Math.round(value * 100) / 100;
 </script>
 
+<details class="fold" open>
+  <summary>{m.mesa.light.title}</summary>
+  <div class="group">
+    <label class="cell">{m.mesa.light.ambient}
+      <select class="field-ink" value={scene.ambient} onchange={(event) => live.change({ ...scene, ambient: event.currentTarget.value as Ambient })}>{#each AMBIENTS as kind (kind)}<option value={kind}>{m.mesa.light[kind]}</option>{/each}</select>
+    </label>
+    <label class="tick"><input type="checkbox" class="checkbox" checked={map.fog} onchange={(event) => live.setMap(map.id, { fog: event.currentTarget.checked })} />{m.mesa.light.fog}</label>
+    <p class="text-ink-soft">{m.mesa.light.fogHint}</p>
+    {#if clearing}
+      <div class="panel grid gap-2" role="alert"><p>{m.mesa.sight.clearConfirm}</p>
+        <div class="flex gap-2"><button type="button" class="btn-ink" onclick={() => { live.setMap(map.id, { epoch: map.epoch + 1 }); clearing = false; }}>{m.mesa.sight.clearDo}</button><button type="button" class="btn-quiet" onclick={() => (clearing = false)}>{m.common.cancel}</button></div>
+      </div>
+    {:else if map.fog}<button type="button" class="btn-quiet" onclick={() => (clearing = true)}><Icon name="restart" />{m.mesa.sight.clear}</button>{/if}
+  </div>
+</details>
+<details class="fold" open>
+  <summary>{m.mesa.sight.title}</summary>
+  <div class="group">
+    <p class="flex gap-2"><Icon name="lock" class="mt-1 shrink-0" /><span>{m.mesa.sight.kept}</span></p>
+    <p class="flex gap-2"><Icon name="warning" class="mt-1 shrink-0" /><span>{m.mesa.sight.open}</span></p>
+    <p class="font-bold">{m.mesa.sight.advice}</p>
+  </div>
+</details>
 <details class="fold">
   <summary>{m.mesa.grid.title}</summary>
   <div class="group">

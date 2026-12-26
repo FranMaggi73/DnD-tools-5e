@@ -13,9 +13,10 @@
   import debounce from 'lodash/debounce';
   import { SIZES, snap, toCell, type Point, type Size, type Token } from '$lib/mesa/scene';
   import { LIMITS } from '$lib/mesa/stored';
+  import { creatureDarkvision, speciesDarkvision } from '$lib/rules/darkvision';
   import type { Character, Monster, MonsterSummary } from '$lib/types';
   import type { LiveMap } from './live.svelte';
-  interface Props { live: LiveMap; /** El medio de lo que se está mirando, en medidas del mapa. */ center?: Point; onAdded: (id: string) => void; onClose: () => void }
+  interface Props { live: LiveMap; /** El medio de lo que se está mirando, en medidas del mapa. */ center?: Point; /** Con lo que dice la ficha sobre su visión en la oscuridad, si algo dice. */ onAdded: (id: string, darkvision?: number | null) => void; onClose: () => void }
   let { live, center, onAdded, onClose }: Props = $props();
 
   let characters = $state.raw<Character[] | null>(null);
@@ -44,15 +45,20 @@
     }
     return middle;
   }
-  function add(token: Omit<Token, 'id' | 'x' | 'y'>, creature = '') {
+  function add(token: Omit<Token, 'id' | 'x' | 'y'>, creature = '', checked?: number | null) {
     const id = mapsApi.newTokenId();
     live.change({ ...live.scene!, tokens: [...live.tokens, { ...token, id, ...free(token.size) }] });
     if (creature) live.setSecret({ creatures: { ...live.secret.creatures, [id]: creature } });
-    onAdded(id);
+    onAdded(id, checked);
   }
-  function addCharacter(character: Character) {
-    const index = characters!.indexOf(character);
-    add({ name: character.name, size: 'medium', color: HEROES[index % HEROES.length], darkvision: 0, userId: character.userId, characterId: character.id });
+  async function addCharacter(character: Character) {
+    if (busy) return;
+    busy = true;
+    const index = characters!.indexOf(character), { species, variant, lineage = '' } = character.build ?? {};
+    // Si el catálogo no carga, la ficha entra igual y se avisa que hay que revisarla.
+    const checked = species?.key ? await Promise.all([species, variant].map((option) => (option?.key ? catalogApi.getOption(option.key) : null))).then((options) => speciesDarkvision(options, lineage), () => null) : null;
+    add({ name: character.name, size: 'medium', color: HEROES[index % HEROES.length], darkvision: checked ?? 0, userId: character.userId, characterId: character.id }, '', checked);
+    busy = false;
   }
   const lookup = debounce(async () => {
     const text = search.trim();
@@ -74,7 +80,7 @@
     try {
       const creature = await getCreature(slug);
       const size = creature.size.toLowerCase() as Size;
-      add({ name: numbered(creatureName(creature.name, slug)), size: Object.hasOwn(SIZES, size) ? size : 'medium', color: '#6b2320', darkvision: 0, hidden }, slug);
+      add({ name: numbered(creatureName(creature.name, slug)), size: Object.hasOwn(SIZES, size) ? size : 'medium', color: '#6b2320', darkvision: creatureDarkvision(creature.senses), hidden }, slug);
       error = '';
     } catch (cause) { error = errorText(cause, m.encounter.add.sheetFailed); } finally { busy = false; }
   }
@@ -87,7 +93,7 @@
     <h3 class="group-title">{m.mesa.tokens.characters}</h3>
     {#if !characters}<p role="status">{m.common.loading}…</p>
     {:else if !absent.length}<p class="text-ink-soft">{characters.length ? m.mesa.tokens.allHere : m.mesa.tokens.noCharacters}</p>
-    {:else}<div class="flex flex-wrap gap-2">{#each absent as character (character.id)}<button type="button" class="btn-quiet" disabled={full} onclick={() => addCharacter(character)}><Icon name="plus" />{character.name}</button>{/each}</div>{/if}
+    {:else}<div class="flex flex-wrap gap-2">{#each absent as character (character.id)}<button type="button" class="btn-quiet" disabled={full || busy} onclick={() => addCharacter(character)}><Icon name="plus" />{character.name}</button>{/each}</div>{/if}
   </section>
   <label class="tick"><input type="checkbox" class="checkbox" bind:checked={hidden} /><span>{m.mesa.tokens.addHidden}</span></label>
   <section>

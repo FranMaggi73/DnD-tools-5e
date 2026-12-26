@@ -1,21 +1,28 @@
 import { mapsApi, NO_SECRET, NO_TABLE, type Live, type MapSecret, type MapTable, type StoredMap } from '$lib/api/maps';
 import { openPicture } from '$lib/mesa/image';
+import { Explored } from '$lib/mesa/explored';
 import { applyChange, changeOf, decodeLights, decodeWalls, encodeLights, encodeWalls, publicWalls, type Change } from '$lib/mesa/stored';
 import type { Scene, Token } from '$lib/mesa/scene';
 
+/** Cada cuánto se guarda lo explorado, como mucho: en una sesión larga es lo que más escribiría. */
+const EVERY = 60_000;
 /** Cuántos pasos se pueden deshacer. */
 const STEPS = 50;
 
 /** El mapa abierto y todo lo que llega en vivo. Se crea dentro de un componente y se apaga con él. */
 export class LiveMap {
-  readonly campaignId: string;
-  readonly uid: string;
+  readonly campaignId: string = '';
+  readonly uid: string = '';
   readonly isMaster: boolean = false;
   table = $state.raw<MapTable>(NO_TABLE);
   maps = $state.raw<StoredMap[]>([]);
   secret = $state.raw<MapSecret>(NO_SECRET);
   tokens = $state.raw<Token[]>([]);
   image = $state.raw<ImageBitmap | null>(null);
+  /** Lo que ya vio quien mira. Null mientras no se sepa. */
+  explored = $state.raw<Explored | null>(null);
+  /** A quién imita quien dirige, para ver el mapa como lo ve. */
+  viewer = $state('');
   /** Lo último que falló, para mostrarlo. */
   failure = $state.raw<{ cause: unknown; saving: boolean } | null>(null);
   #shown = $state.raw<StoredMap | null>(null);
@@ -78,6 +85,23 @@ export class LiveMap {
       if (isMaster) stop.push(mapsApi.watchSecret(id, take<MapSecret>('secret', (value) => (this.secret = value)), fail));
       return () => { stop.forEach((off) => off()); this.tokens = []; this.secret = NO_SECRET; this.#known.tokens = ''; forget('tokens'); forget('secret'); };
     });
+    const memory = $derived(this.map?.fog && this.eyes ? JSON.stringify([this.map.id, this.map.width, this.map.height, this.map.epoch]) : '');
+    $effect(() => {
+      void this.#again;
+      const key = memory, who = this.eyes;
+      if (!key) return;
+      const [id, width, height, epoch] = JSON.parse(key) as [string, number, number, number];
+      let gone = false;
+      mapsApi.getExplored(id, who, epoch).then((saved) => { if (!gone) { this.#unsaved = false; this.#memory = { id, epoch }; this.explored = new Explored(width, height, saved); } })
+        // Sin saber lo que había no se sigue: guardar encima lo borraría.
+        .catch((cause) => { if (!gone) fail(cause); });
+      const leave = () => { if (document.visibilityState === 'hidden') this.#keepExplored(true); };
+      document.addEventListener('visibilitychange', leave);
+      return () => { document.removeEventListener('visibilitychange', leave); 
+        // Si lo que cambió es que se borró, lo que quedaba sin guardar también se olvida.
+        if (this.map?.id !== id || this.map.epoch === epoch) this.#keepExplored(true);
+        clearTimeout(this.#timer); this.#timer = undefined; this.#unsaved = false; gone = true; this.explored = null; };
+    });
     // La imagen se pide una sola vez por mapa: es lo que más pesa y no cambia nunca.
     const picture = $derived(this.map ? `${this.map.id}:${this.map.born}` : '');
     $effect(() => {
@@ -103,6 +127,29 @@ export class LiveMap {
   /** Se perdió la conexión: lo que se ve es lo último que llegó. */
   offline = $derived(Object.values(this.#cut).some(Boolean));
   pending = $derived(Object.values(this.#waiting).some(Boolean));
+
+  /** De quién son los ojos: de quien juega, o de quien imita quien dirige. Vacío es quien dirige, que ve todo. */
+  eyes = $derived(this.isMaster ? this.viewer : this.uid);
+  #unsaved = false;
+  /** De qué mapa es lo explorado: al cambiar de mapa se guarda lo del anterior. */
+  #memory = { id: '', epoch: 0 };
+  #savedAt = 0;
+  #timer: ReturnType<typeof setTimeout> | undefined;
+  /** Hay zonas nuevas. Se guardan ahora o, si hace poco que se guardó, dentro de un rato. */
+  noteExplored() {
+    if (this.isMaster) return;
+    this.#unsaved = true;
+    this.#keepExplored(false);
+  }
+  #keepExplored(now: boolean) {
+    const { explored } = this, { id, epoch } = this.#memory;
+    if (!this.#unsaved || !explored) return;
+    const wait = this.#savedAt + EVERY - Date.now();
+    if (!now && wait > 0) { this.#timer ??= setTimeout(() => { this.#timer = undefined; this.#keepExplored(true); }, wait); return; }
+    this.#unsaved = false;
+    this.#savedAt = Date.now();
+    this.keep(mapsApi.saveExplored(this.campaignId, id, epoch, explored.pack()));
+  }
 
   // Van por separado para que mover una ficha no haga leer de nuevo las paredes.
   #wallsJson = $derived((this.isMaster && this.secret.wallsJson) || this.map?.wallsJson || '[]');

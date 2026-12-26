@@ -4,12 +4,15 @@
   import { errorText } from '$lib/i18n/errors';
   import Icon, { type IconName } from '$lib/components/Icon.svelte';
   import MapView, { type MapTool } from '$lib/mesa/MapView.svelte';
+  import { playerScene } from '$lib/mesa/stored';
   import type { Token } from '$lib/mesa/scene';
   import { LiveMap } from './live.svelte';
   import MapsDialog from './MapsDialog.svelte';
   import MapSettings from './MapSettings.svelte';
   import AddTokens from './AddTokens.svelte';
   import TokenPanel from './TokenPanel.svelte';
+  import LightPanel from './LightPanel.svelte';
+  import DoorPanel from './DoorPanel.svelte';
   interface Props { campaignId: string; uid: string; isMaster: boolean }
 
   let { campaignId, uid, isMaster }: Props = $props();
@@ -23,17 +26,32 @@
   let mapsOpen = $state(false);
   let adding = $state(false);
 
+  /** Lo que dijo la ficha del personaje al agregarla. */
+  let checked = $state.raw<{ id: string; darkvision: number | null } | null>(null);
+
   let scene = $derived(live.scene);
+  /** Lo que se dibuja: imitando a alguien, solo lo que le llegaría. */
+  let drawn = $derived(scene && live.viewer ? playerScene(scene) : scene);
   let shown = $derived(!!live.map && live.table.mapId === live.map.id);
-  let own = $derived(isMaster ? null : live.tokens.filter(({ userId }) => userId === uid).map(({ id }) => id));
+  let own = $derived(live.eyes ? live.tokens.filter(({ userId, hidden }) => userId === live.eyes && !hidden).map(({ id }) => id) : null);
+  /** Quiénes tienen ficha en este mapa. */
+  let players = $derived(isMaster ? [...new Map(live.tokens.filter(({ userId, hidden }) => userId && !hidden).map((entry) => [entry.userId!, entry.name]))] : []);
   let token = $derived(scene?.tokens.find(({ id }) => id === selected));
-  const movable = (entry: Token) => isMaster || (!live.table.locked && !entry.locked);
-  $effect(() => { void live.mapId; selected = ''; tool = 'select'; });
+  let light = $derived(scene?.lights.find(({ id }) => id === selected));
+  let door = $derived(scene?.walls.find(({ id, kind }) => id === selected && kind !== 'wall'));
+  const movable = (entry: Token) => (isMaster ? !live.viewer : !live.table.locked && !entry.locked);
+  $effect(() => { void live.mapId; selected = ''; tool = 'select'; live.viewer = ''; });
+  $effect(() => { if (live.viewer && !players.some(([id]) => id === live.viewer)) live.viewer = ''; });
 
   const labels = $derived({ map: m.mesa.mapLabel, feet: m.mesa.feet });
   const TOOLS = $derived<{ id: MapTool; label: string; icon: IconName; help: string }[]>([
-    { id: 'select', label: m.mesa.tools.select, icon: 'focus', help: isMaster ? m.mesa.tools.selectHelp : m.mesa.tools.selectHelpPlayer },
-    { id: 'ruler', label: m.mesa.tools.ruler, icon: 'tool', help: m.mesa.tools.rulerHelp }
+    { id: 'select', label: m.mesa.tools.select, icon: 'focus', help: isMaster ? m.mesa.tools.selectHelpLights : live.map?.fog ? m.mesa.tools.selectHelpSight : m.mesa.tools.selectHelpPlayer },
+    { id: 'ruler', label: m.mesa.tools.ruler, icon: 'tool', help: m.mesa.tools.rulerHelp },
+    ...(isMaster && !live.viewer ? [
+      { id: 'wall', label: m.mesa.tools.wall, icon: 'wall', help: m.mesa.tools.wallHelp }, { id: 'door', label: m.mesa.tools.door, icon: 'door', help: m.mesa.tools.doorHelp },
+      { id: 'secret', label: m.mesa.tools.secret, icon: 'secret', help: m.mesa.tools.secretHelp }, { id: 'light', label: m.mesa.tools.light, icon: 'torch', help: m.mesa.tools.lightHelp },
+      { id: 'erase', label: m.mesa.tools.erase, icon: 'eraser', help: m.mesa.tools.eraseHelp }
+    ] as const : [])
   ]);
   let help = $derived(tool === 'grid' ? m.mesa.grid.markHelp(gridCells) : TOOLS.find(({ id }) => id === tool)?.help ?? '');
   function onkeydown(event: KeyboardEvent) {
@@ -79,18 +97,19 @@
           </button>
         {:else}<h1 class="name plain"><span class="truncate">{live.map.name}</span></h1>{/if}
       </div>
-      <div class="bar" role="toolbar" aria-label={m.mesa.tools.label}>
+      <div class="bar tools" role="toolbar" aria-label={m.mesa.tools.label}>
         {#each TOOLS as { id, label, icon } (id)}
           <button type="button" class="tool" aria-pressed={tool === id} aria-label={label} title={label} onclick={() => (tool = id)}><Icon name={icon} /></button>
         {/each}
-        {#if isMaster}
+        {#if isMaster && !live.viewer}
           <button type="button" class="tool" aria-label={m.mesa.undo} title={m.mesa.undo} disabled={!live.canUndo} onclick={() => live.undo()}><Icon name="undo" /></button>
           <button type="button" class="tool" aria-label={m.mesa.tokens.add} title={m.mesa.tokens.add} onclick={() => (adding = true)}><Icon name="plus" /></button>
         {/if}
       </div>
       <div class="map">
-        <MapView bind:this={view} {scene} image={live.image} {own} fog={false} {movable} {tool} {gridCells} bind:selected {showGrid} diagonals={live.table.diagonals} {labels}
+        <MapView bind:this={view} scene={drawn!} image={live.image} {own} fog={live.map.fog} explored={live.explored} onExplore={() => live.noteExplored()} {movable} {tool} {gridCells} bind:selected {showGrid} diagonals={live.table.diagonals} {labels}
           onChange={(next) => { if (isMaster) { live.change(next); if (tool === 'grid') tool = 'select'; } else live.move(next); }} />
+        {#if live.eyes && live.map.fog && !own?.length}<p class="alone parchment-sheet">{m.mesa.sight.noToken}</p>{/if}
         {#if !live.image}<p class="wait" role="status"><span class="loading loading-spinner"></span>{m.mesa.pictureLoading}</p>{/if}
         <div class="zoomers">
           {#if own?.length}<button type="button" class="tool" aria-label={m.mesa.zoom.own} title={m.mesa.zoom.own} onclick={() => view?.toOwn()}><Icon name="hero" /></button>{/if}
@@ -99,12 +118,22 @@
           <button type="button" class="tool" aria-label={m.mesa.zoom.all} title={m.mesa.zoom.all} onclick={() => view?.fitAll()}><Icon name="map" /></button>
         </div>
       </div>
-      <p class="help">{help}</p>
+      <p class="help">{live.viewer ? m.mesa.sight.viewing(players.find(([id]) => id === live.viewer)?.[1] ?? '') : help}</p>
       {#if !isMaster && live.table.locked}<p class="help"><Icon name="lock" /> {m.mesa.tokens.allLockedPlayer}</p>{/if}
     </div>
     {#if isMaster}
       <aside class="parchment-sheet panel-side">
-        {#if token}<TokenPanel {live} {token} onClose={() => (selected = '')} />{/if}
+        {#if players.length}
+          <label class="as">{m.mesa.sight.viewAs}
+            <select class="field-ink" value={live.viewer} onchange={(event) => { live.viewer = event.currentTarget.value; tool = 'select'; selected = ''; }}>
+              <option value="">{m.mesa.sight.viewAsMe}</option>{#each players as [id, name] (id)}<option value={id}>{name}</option>{/each}
+            </select>
+          </label>
+        {/if}
+        {#if live.viewer}<!-- Se mira, no se toca. -->
+        {:else if token}{#key token.id}<TokenPanel {live} {token} checked={checked?.id === token.id ? checked.darkvision : undefined} onClose={() => (selected = '')} />{/key}
+        {:else if light}<LightPanel {live} {light} onClose={() => (selected = '')} />
+        {:else if door}<DoorPanel {live} {door} onClose={() => (selected = '')} />{/if}
         <MapSettings {live} bind:showGrid bind:gridCells marking={tool === 'grid'} onMark={() => { tool = tool === 'grid' ? 'select' : 'grid'; selected = ''; }} />
       </aside>
     {/if}
@@ -112,16 +141,17 @@
 {/if}
 
 {#if mapsOpen}<MapsDialog {live} onClose={() => (mapsOpen = false)} />{/if}
-{#if adding && scene}<AddTokens {live} center={view?.middle()} onAdded={(id) => { selected = id; tool = 'select'; }} onClose={() => (adding = false)} />{/if}
+{#if adding && scene}<AddTokens {live} center={view?.middle()} onAdded={(id, darkvision) => { selected = id; tool = 'select'; checked = darkvision === undefined ? null : { id, darkvision }; }} onClose={() => (adding = false)} />{/if}
 
 <style>
   .table { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
   .stage { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.375rem; align-content: start; min-width: 0; color: var(--parchment); }
   .bar { display: flex; align-items: center; gap: 0.25rem; min-width: 0; }
+  .tools { flex-wrap: wrap; }
   .name { display: flex; flex: 0 1 auto; align-items: center; gap: 0.5rem; min-width: 0; min-height: 2.75rem; padding: 0 0.5rem; border-radius: 0.5rem; font-family: inherit; font-size: 1.125rem; font-weight: 700; }
   button.name:hover { background: rgba(236, 220, 182, 0.12); }
   .share { display: inline-flex; flex-shrink: 0; align-items: center; gap: 0.375rem; min-height: 2.75rem; margin-left: auto; padding: 0 0.75rem; border: 1px solid rgba(236, 220, 182, 0.45); border-radius: 0.5rem; }
-  .tool { display: inline-grid; flex: 0 1 2.75rem; place-items: center; width: 2.75rem; min-width: 2.25rem; height: 2.75rem; border: 1px solid rgba(236, 220, 182, 0.45); border-radius: 0.5rem; background: #2c1810; color: var(--parchment); }
+  .tool { display: inline-grid; flex: 0 0 2.75rem; place-items: center; width: 2.75rem; height: 2.75rem; border: 1px solid rgba(236, 220, 182, 0.45); border-radius: 0.5rem; background: #2c1810; color: var(--parchment); }
   .tool:disabled { opacity: 0.45; }
   [aria-pressed='true'] { background: var(--gold); color: var(--ink); font-weight: 700; }
   :is(.tool, .share, .name):focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
@@ -131,6 +161,8 @@
   .zoomers { position: absolute; top: 0.5rem; right: 0.5rem; display: grid; gap: 0.25rem; }
   .wait { position: absolute; inset: 0.5rem auto auto 0.5rem; display: flex; align-items: center; gap: 0.5rem; padding: 0.25rem 0.75rem; border-radius: 0.5rem; background: rgba(20, 12, 6, 0.85); }
   .help { min-height: 1.5rem; }
+  .alone { position: absolute; inset: auto 0.75rem 0.75rem; max-width: 30rem; padding: 0.75rem; }
+  .as { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0.75rem; padding-bottom: 0.75rem; font-weight: 700; }
   .offline { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.375rem; padding: 0.375rem 0.75rem; border-radius: 0.5rem; background: #fff1c9; color: var(--ink); font-weight: 500; }
   .panel-side { padding: 0.875rem; min-width: 0; }
   @media (min-width: 1024px) {
