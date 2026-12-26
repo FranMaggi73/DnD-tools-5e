@@ -204,6 +204,12 @@ function inGroups<T>(list: T[], isCharacter: (entry: T) => boolean): T[][] {
   return groups.filter(group => group.length);
 }
 
+/** Las fichas de este combatiente, en cualquiera de los mapas de la campaña. */
+async function tokensOf(campaignId: string, fighter: Pick<Combatant, 'id' | 'characterId'>) {
+  const link = fighter.characterId ? where('characterId', '==', fighter.characterId) : where('combatantId', '==', fighter.id);
+  return (await getDocs(query(collection(db, 'map_tokens'), where('campaignId', '==', campaignId), link))).docs.map(({ ref }) => ref);
+}
+
 export const combatApi = {
   async createEncounter(campaignId: string, name: string, showName = false) {
     const ref = doc(collection(db, 'encounters'));
@@ -351,6 +357,8 @@ export const combatApi = {
   /** Lo que el DM acomoda de un combatiente en este combate. La ficha del personaje no cambia. */
   async setCombatVisibility(id:string,settings:{hidden:boolean;hideStats:boolean;notes:string;armorClass?:number;legendaryMax?:number;cr?:string}) {
     await runTransaction(db,async tx=>{const fighter=fromDoc<Combatant>(await tx.get(doc(db,'combatants',id)));const {encounter,turn}=await active(tx,fighter.encounterId);const fighters=await roster(encounter.id);
+     // Su ficha se oculta o se muestra con él, en la misma operación: nunca queda una cosa sin la otra.
+     for(const ref of await tokensOf(encounter.campaignId,fighter))tx.update(ref,{hidden:settings.hidden===true});
      const patch={hidden:settings.hidden===true,hideStats:settings.hideStats===true,notes:settings.notes.slice(0,4000),
       ...(settings.armorClass!==undefined?{armorClass:settings.armorClass}:{}),...(settings.legendaryMax!==undefined?{legendaryMax:settings.legendaryMax,legendaryUsed:Math.min(fighter.legendaryUsed||0,settings.legendaryMax)}:{}),...(settings.cr!==undefined?{cr:challenge(settings.cr)}:{})};tx.update(doc(db,'combatants',id),patch);writePublic(tx,{...fighter,...patch});
      // Al ocultar o mostrar a quien tiene el turno, también cambia el turno que ven los jugadores.
@@ -414,6 +422,37 @@ export const combatApi = {
       writeTurn(tx, encounter, after, turnWith(before, after, turn, { event: count === 1 ? { kind: 'add', params: { name: fighters[0].name } } : { kind: 'addCreatures', params: { count, name: spec.name } }, roster: { added: fighters.map(({ id, name }) => ({ id, name })) } }));
       logActivity(tx, encounter.campaignId, { kind: 'creaturesJoined', params: { name: spec.name, count, ally: spec.allyName || undefined } }, spec.hidden ? 'dm' : 'public');
     });
+    return refs.map(({ id }) => id);
+  },
+  /** Las criaturas que ya tienen su ficha en el mapa entran al combate con su nombre, sin moverse. Las iguales comparten la tirada de iniciativa. */
+  async addFromMap(encounterId: string, entries: { tokenId: string; input: any }[]) {
+    const specs = await Promise.all(entries.map(({ input }) => fromCatalog(creatureSpec(input), Number.isInteger(input.initiativeBonus))));
+    const rolls = new Map<string, number>();
+    const undoId = stepId();
+    for (let from = 0; from < entries.length; from += 15) {
+      const group = entries.slice(from, from + 15).map(({ tokenId }, index) => ({ tokenId, spec: specs[from + index], ref: doc(collection(db, 'combatants')) }));
+      await runTransaction(db, async tx => {
+        const { encounter, turn } = await active(tx, encounterId);
+        const before = await roster(encounterId);
+        const used = new Set(before.map(({ name }) => name));
+        const fighters = group.map(({ spec, ref }) => {
+          const kind = `${spec.monsterSlug || spec.name}|${spec.initiativeBonus}`;
+          if (!rolls.has(kind)) rolls.set(kind, rollFor(spec.initiativeBonus));
+          let name = spec.name;
+          for (let number = 2; used.has(name); number++) name = `${spec.name.slice(0, 90)} ${number}`;
+          used.add(name);
+          return creatureFighter({ ...spec, name }, ref.id, encounterId, rolls.get(kind)!);
+        });
+        fighters.forEach((fighter, index) => {
+          tx.set(doc(db, 'combatants', fighter.id), { ...fighter, rules: encodeRules(fighter.rules) });
+          writePublic(tx, fighter, true);
+          tx.update(doc(db, 'map_tokens', group[index].tokenId), { combatantId: fighter.id, hidden: fighter.hidden });
+        });
+        const after = [...before, ...fighters as any[]].sort(byInitiative);
+        writeTurn(tx, encounter, after, turnWith(before, after, turn, { id: undoId, event: { kind: 'add', params: { name: fighters.map(({ name }) => name).join(', ').slice(0, 300) } }, roster: { added: fighters.map(({ id, name }) => ({ id, name })) } }));
+        for (const fighter of fighters) logActivity(tx, encounter.campaignId, { kind: 'joined', params: { name: fighter.name } }, fighter.hidden ? 'dm' : 'public');
+      });
+    }
   },
   async saveEncounterTemplate(campaignId:string,name:string,creatures:unknown) {
    const rows=templateCreatures(creatures);if(name.trim().length<3||name.length>100)throw Error(m.combat.errors.templateName);const ref=doc(collection(db,'encounter_templates'));await setDoc(ref,{id:ref.id,campaignId,name:name.trim(),creaturesJson:JSON.stringify(rows.map((row,i)=>({...row,showStats:(creatures as any[])[i].hideStats!==true}))),updatedAt:serverTimestamp()});

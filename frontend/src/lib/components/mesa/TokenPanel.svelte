@@ -6,10 +6,20 @@
   import NumberField from './NumberField.svelte';
   import { CREATURE_SIZES } from '$lib/rules/creatures';
   import type { LiveMap } from './live.svelte';
-  interface Props { live: LiveMap; token: Token; /** Los pies que dice la ficha; null si nombra la visión y no dice cuánto. */ checked?: number | null; onClose: () => void }
-  let { live, token, checked, onClose }: Props = $props();
+  import { api } from '$lib/api/api';
+  import { fighterOf } from './onMap';
+  import type { Fight } from './fight.svelte';
+  interface Props { live: LiveMap; fight: Fight; /** Sumarla al combate en curso. */ onJoin: () => void; token: Token; /** Los pies que dice la ficha; null si nombra la visión y no dice cuánto. */ checked?: number | null; onClose: () => void }
+  let { live, fight, onJoin, token, checked, onClose }: Props = $props();
 
   let scene = $derived(live.scene!);
+  let fighter = $derived(fighterOf(token, fight.combatants));
+  /** Si está peleando, se oculta en los dos lados a la vez. */
+  function hide() {
+    if (!fighter) { edit({ hidden: !token.hidden }); return; }
+    const { id, hideStats = false, notes = '' } = fighter;
+    fight.run(() => api.setCombatVisibility(id, { hidden: !token.hidden, hideStats, notes }));
+  }
   const edit = (patch: Partial<Token>) => live.change({ ...scene, tokens: scene.tokens.map((entry) => (entry.id === token.id ? { ...entry, ...patch } : entry)) });
 </script>
 
@@ -17,9 +27,12 @@
   <div class="flex items-center justify-between gap-2"><h2 class="group-title !mb-0 font-body">{token.name}</h2><button type="button" class="btn-icon" aria-label={m.mesa.tokens.unselect} onclick={onClose}><Icon name="close" /></button></div>
   {#if token.userId}<p class="text-ink-soft">{m.mesa.tokens.ofPlayer}</p>{/if}
   <div class="two">
-    <button type="button" class={token.hidden ? 'btn-gold' : 'btn-quiet'} aria-pressed={!!token.hidden} onclick={() => edit({ hidden: !token.hidden })}><Icon name={token.hidden ? 'hidden' : 'eye'} />{token.hidden ? m.mesa.tokens.hidden : m.mesa.tokens.visible}</button>
+    <button type="button" class={token.hidden ? 'btn-gold' : 'btn-quiet'} aria-pressed={!!token.hidden} disabled={!!fighter && fight.busy} onclick={hide}><Icon name={token.hidden ? 'hidden' : 'eye'} />{token.hidden ? m.mesa.tokens.hidden : m.mesa.tokens.visible}</button>
     <button type="button" class={token.locked ? 'btn-gold' : 'btn-quiet'} aria-pressed={!!token.locked} onclick={() => edit({ locked: !token.locked })}><Icon name="lock" />{token.locked ? m.mesa.tokens.locked : m.mesa.tokens.lock}</button>
   </div>
+  {#if fight.encounter}
+    {#if fighter}<p class="text-ink-soft">{m.table.fighting}</p>{:else}<button type="button" class="btn-quiet w-full" onclick={onJoin}><Icon name="swords" />{m.table.join}</button>{/if}
+  {/if}
   <label class="cell">{m.mesa.tokens.name}<input class="field-ink" maxlength="40" value={token.name} onchange={(event) => { const name = event.currentTarget.value.trim(); if (name) edit({ name }); else event.currentTarget.value = token.name; }} /><small>{m.mesa.tokens.nameHint}</small></label>
   <div class="row">
     <label class="cell">{m.mesa.tokens.size}

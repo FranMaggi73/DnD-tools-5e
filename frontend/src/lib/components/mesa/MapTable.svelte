@@ -2,15 +2,22 @@
   import { untrack, type Snippet } from 'svelte';
   import { m } from '$lib/i18n';
   import { errorText } from '$lib/i18n/errors';
+  import { formatList } from '$lib/i18n/format';
   import Icon, { type IconName } from '$lib/components/Icon.svelte';
   import Tabs from '$lib/components/Tabs.svelte';
   import MapView, { type MapTool } from '$lib/mesa/MapView.svelte';
   import { playerScene } from '$lib/mesa/stored';
-  import { toCell, type Token } from '$lib/mesa/scene';
+  import { toCell, type Scene, type Token } from '$lib/mesa/scene';
+  import type { Combatant } from '$lib/types';
   import { getCreature } from '$lib/api/creatures';
-  import { mapsApi } from '$lib/api/maps';
+  import { fighterName } from '$lib/api/catalogText';
   import { Measuring } from '$lib/mesa/measuring.svelte';
   import { LiveMap } from './live.svelte';
+  import type { Fight } from './fight.svelte';
+  import NewFight from './NewFight.svelte';
+  import TurnSteps from './TurnSteps.svelte';
+  import { asPlayer, badgeOf, characterSpeed, creatureSpeed, fighterOf, isOf, seenCharacter, seenFighter, type Fighter } from './onMap';
+  import { placeFighters, reshape } from './placing';
   import MeasurePanel from './MeasurePanel.svelte';
   import MapsDialog from './MapsDialog.svelte';
   import MapSettings from './MapSettings.svelte';
@@ -19,17 +26,18 @@
   import LightPanel from './LightPanel.svelte';
   import DoorPanel from './DoorPanel.svelte';
   interface Props {
-    campaignId: string;
-    uid: string;
-    isMaster: boolean;
+    fight: Fight;
+    /** Quien dirige quiere iniciar un combate: se eligen las fichas. */
+    starting?: boolean;
     /** La lista de turnos, si hay un combate. Va al costado; en el celular, en otra pestaña. */
     turns?: Snippet;
     /** Para quien dirige: seguir sin el mapa. */
     onLeave?: () => void;
   }
 
-  let { campaignId, uid, isMaster, turns, onLeave }: Props = $props();
-  const live = untrack(() => new LiveMap(campaignId, uid, isMaster));
+  let { fight, starting = $bindable(false), turns, onLeave }: Props = $props();
+  const { campaignId, uid, isDM: isMaster } = untrack(() => fight);
+  const live = new LiveMap(campaignId, uid, isMaster);
 
   const measure = new Measuring();
 
@@ -71,6 +79,72 @@
   $effect(() => { void live.mapId; selected = ''; tool = 'select'; live.viewer = ''; measure.clear(); });
   $effect(() => { if (live.viewer && !players.some(([id]) => id === live.viewer)) live.viewer = ''; });
 
+  // ----- El combate sobre el mapa -----
+
+  /** Los combatientes como los conoce quien mira. Imitando a alguien, solo lo que le llegaría. */
+  let fighters = $derived<Fighter[]>(!isMaster ? fight.shown : live.viewer ? asPlayer(fight.combatants) : fight.combatants);
+  let sheets = $derived(live.viewer ? fight.characters.filter(({ userId }) => userId === live.viewer) : fight.characters);
+  let badges = $derived(Object.fromEntries(live.tokens.flatMap((entry) => {
+    // De la ficha propia se sabe más que lo que ve la mesa.
+    const fighter = fighterOf(entry, fighters), sheet = sheets.find(({ id }) => id === entry.characterId);
+    const seen = fighter && 'rules' in fighter ? seenFighter(fighter) : sheet ? seenCharacter(sheet) : fighter && seenFighter(fighter);
+    return seen ? [[entry.id, badgeOf(seen, fighter?.id === fight.turnId)]] : [];
+  })));
+  /** La ficha de quien tiene el turno. */
+  let actor = $derived(fight.current ? live.tokens.find((entry) => isOf(entry, fight.current!)) : undefined);
+  let turnKey = $derived(fight.encounter && fight.turnId ? `${fight.encounter.id}:${fight.round}:${fight.turnId}` : '');
+  let acting = $derived(!!actor && !live.viewer && (isMaster || !!own?.includes(actor.id)));
+  const spentBy = (entry?: Token) => (entry && entry.id === actor?.id && entry.moved?.turn === turnKey ? entry.moved.feet : 0);
+  /** Lo que se movió en su turno se suma, y se guarda en la misma escritura que el lugar. */
+  function change(next: Scene, step?: { id: string; feet: number }) {
+    const before = step && actor?.id === step.id ? actor : undefined;
+    if (before && step) {
+      const moved = before.moved?.turn === turnKey ? { ...before.moved, feet: before.moved.feet + step.feet } : { turn: turnKey, feet: step.feet, x: before.x, y: before.y };
+      next = { ...next, tokens: next.tokens.map((entry) => (entry.id === step.id ? { ...entry, moved } : entry)) };
+    }
+    if (isMaster) live.change(next); else live.move(next);
+  }
+  const setActor = (patch: Partial<Token>) => { if (scene && actor) change({ ...scene, tokens: scene.tokens.map((entry) => (entry.id === actor!.id ? { ...entry, ...patch } : entry)) }); };
+  /** De vuelta adonde empezó el turno, sin haber gastado nada. */
+  const backToStart = () => { const moved = actor?.moved; if (moved) setActor({ x: moved.x, y: moved.y, moved: { ...moved, feet: 0 } }); };
+  const forget = () => { if (actor) setActor({ moved: { turn: turnKey, feet: 0, x: actor.x, y: actor.y } }); };
+
+  // Al cambiar el turno, el mapa va a esa ficha. Al abrir la pantalla no se mueve.
+  let last = '';
+  $effect(() => {
+    const key = turnKey, id = actor?.id;
+    if (!key || !id) return;
+    const passed = last && last !== key;
+    last = key;
+    if (passed) untrack(() => { if (!measuring) view?.center(id); });
+  });
+
+  let missing = $derived(isMaster && !live.viewer && !live.loading ? fight.combatants.filter((fighter) => !live.tokens.some((entry) => isOf(entry, fighter))) : []);
+  let ignored = $state.raw<string[]>([]);
+  let offered = $derived(missing.filter(({ id }) => !ignored.includes(id)));
+  let placing = $state(false);
+  async function put(list: Combatant[]) {
+    if (!scene || placing) return;
+    placing = true;
+    try { await placeFighters(live, list, fight.characters, toCell(scene.grid, view?.middle() ?? { x: scene.width / 2, y: scene.height / 2 })); }
+    catch (cause) { live.failure = { cause, saving: true }; } finally { placing = false; }
+  }
+  // Las invocaciones no esperan: van al lado de quien las trajo.
+  $effect(() => {
+    const ready = missing.filter(({ id, allyId }) => fight.fresh.includes(id) && allyId && live.tokens.some(({ characterId }) => characterId === allyId));
+    if (!ready.length || placing) return;
+    untrack(() => { fight.fresh = fight.fresh.filter((id) => !ready.some((fighter) => fighter.id === id)); put(ready); });
+  });
+  // Transformarse cambia el tamaño y la visión de la ficha. Lo escribe el dispositivo de quien dirige.
+  $effect(() => {
+    if (!isMaster || live.loading) return;
+    void live.tokens;
+    const { characters } = fight;
+    untrack(() => { reshape(live, characters).catch((cause) => { live.failure = { cause, saving: true }; }); });
+  });
+  /** Las que se eligen al abrir la ventana del combate; sin nada, las que vienen marcadas. */
+  let joining = $state('');
+
   const labels = $derived({ map: m.mesa.mapLabel, feet: m.mesa.feet });
   const TOOLS = $derived<{ id: MapTool; label: string; icon: IconName; help: string }[]>([
     { id: 'select', label: m.mesa.tools.select, icon: 'focus', help: isMaster ? m.mesa.tools.selectHelpLights : live.map?.fog ? m.mesa.tools.selectHelpSight : m.mesa.tools.selectHelpPlayer },
@@ -89,25 +163,33 @@
   let building = $state(false);
   let atHand = $derived(turns && !building ? TOOLS.filter(({ id }) => PLAY.includes(id)) : TOOLS);
   let measuring = $derived(tool === 'ruler' || tool === 'route' || tool === 'area');
+  let walker = $derived(tool === 'route' ? live.tokens.find(({ id }) => id === measure.tokenId) : undefined);
   /** Cada medida arranca lista: con la ficha que estaba elegida, o con un área a la vista. */
   function choose(next: MapTool) {
     tool = next;
-    if (next === 'route' && !measure.tokenId) measure.pick(live.tokens.find(({ id }) => id === selected) ?? live.tokens.find(({ id }) => own?.length === 1 && id === own[0]));
+    if (next === 'route' && !measure.tokenId) measure.pick(live.tokens.find(({ id }) => id === selected) ?? live.tokens.find(({ id }) => (own ? own.includes(id) && (own.length === 1 || id === actor?.id) : id === actor?.id)));
     if (next === 'area' && !measure.area && view && scene) measure.place(toCell(scene.grid, view.middle()));
   }
   // La velocidad la dice la ficha: la propia o, para quien dirige, cualquiera. De lo demás no hay dato, y se puede escribir.
-  let source = $derived.by(() => {
-    const entry = tool === 'route' ? live.tokens.find(({ id }) => id === measure.tokenId) : undefined;
-    if (entry?.characterId && (isMaster || entry.userId === uid)) return entry.characterId;
-    return isMaster && entry && live.secret.creatures[entry.id] ? `creature:${live.secret.creatures[entry.id]}` : '';
+  const slugOf = (entry: Token) => (isMaster && live.secret.creatures[entry.id]) || fighterOf(entry, fighters)?.monsterSlug || '';
+  let slug = $derived.by(() => {
+    const entry = walker ?? actor;
+    return entry && !entry.characterId ? slugOf(entry) : '';
   });
+  /** Las velocidades de las criaturas que se miraron, según el catálogo. */
+  let speeds = $state.raw<Record<string, number | null>>({});
   $effect(() => {
-    const from = source;
-    let gone = false;
-    const know = (feet: number | null) => { if (!gone) measure.sheet = feet; };
-    const off = from.startsWith('creature:') ? void getCreature(from.slice(9)).then(({ speed }) => know(speed?.walk ?? null), () => know(null)) : from ? mapsApi.watchSpeed(from, know, () => know(null)) : undefined;
-    return () => { gone = true; off?.(); measure.sheet = null; };
+    const wanted = slug;
+    if (wanted && !(wanted in untrack(() => speeds))) getCreature(wanted).then(({ speed }) => speed?.walk ?? null, () => null).then((feet) => { speeds = { ...speeds, [wanted]: feet }; });
   });
+  function speedOfToken(entry?: Token): number | null {
+    if (!entry) return null;
+    const sheet = fight.characters.find(({ id }) => id === entry.characterId);
+    if (sheet) return characterSpeed(sheet);
+    const feet = speeds[slugOf(entry)] ?? null;
+    return feet === null ? null : creatureSpeed(feet, fighterOf(entry, fighters));
+  }
+  $effect(() => { measure.sheet = speedOfToken(walker); measure.spent = spentBy(walker); });
   function onkeydown(event: KeyboardEvent) {
     if (!isMaster || !(event.ctrlKey || event.metaKey) || event.shiftKey || event.key.toLowerCase() !== 'z') return;
     if ((event.target as Element).closest('input, textarea, select, [role="dialog"]')) return;
@@ -118,6 +200,9 @@
 
 <svelte:window {onkeydown} />
 
+{#snippet steps()}
+  {#if actor}<TurnSteps name={fighterName(fight.current!)} used={spentBy(actor)} speed={measure.typed[actor.id] ?? speedOfToken(actor)} mine={!isMaster} onCenter={() => view?.center(actor!.id)} onRoute={() => { selected = actor!.id; measure.pick(actor); tool = 'route'; }} onBack={backToStart} onForget={forget} />{/if}
+{/snippet}
 {#snippet choices()}
   {#if turns && isMaster}
     <div class="segmented choices" role="group" aria-label={m.table.side}>
@@ -174,9 +259,12 @@
           <button type="button" class="tool" aria-label={m.mesa.tokens.add} title={m.mesa.tokens.add} onclick={() => (adding = true)}><Icon name="plus" /></button>
         {/if}
       </div>
+      <!-- Quien juega lo tiene arriba del mapa: en el celular, abajo no se vería. -->
+      {#if acting && !isMaster && tool !== 'route'}{@render steps()}{/if}
       <div class={['map', { measuring }]}>
         <MapView bind:this={view} scene={drawn!} image={live.image} {own} fog={live.map.fog} explored={live.explored} onExplore={() => live.noteExplored()} {movable} {tool} {gridCells} bind:selected {showGrid} {measure} areas={live.areas} diagonals={live.table.diagonals} {labels}
-          onChange={(next) => { if (isMaster) { live.change(next); if (tool === 'grid') tool = 'select'; } else live.move(next); }} />
+          {badges}
+          onChange={(next, step) => { change(next, step); if (tool === 'grid') tool = 'select'; }} />
         {#if live.eyes && live.map.fog && !own?.length}<p class="alone parchment-sheet">{m.mesa.sight.noToken}</p>{/if}
         {#if !live.image}<p class="wait" role="status"><span class="loading loading-spinner"></span>{m.mesa.pictureLoading}</p>{/if}
         <div class="zoomers">
@@ -187,6 +275,13 @@
         </div>
       </div>
       <p class="help">{live.viewer ? m.mesa.sight.viewing(players.find(([id]) => id === live.viewer)?.[1] ?? '') : help}</p>
+      {#if acting && isMaster}{@render steps()}{/if}
+      {#if offered.length}
+        <div class="parchment-sheet unplaced" role="status">
+          <p>{m.table.unplaced(formatList(offered.map(fighterName)))}</p>
+          <span><button type="button" class="btn-ink" disabled={placing} onclick={() => put(offered)}><Icon name="plus" />{m.table.place}</button><button type="button" class="btn-quiet" onclick={() => (ignored = [...ignored, ...offered.map(({ id }) => id)])}>{m.table.notNow}</button></span>
+        </div>
+      {/if}
       {#if measuring || live.areas.length}<MeasurePanel {live} {measure} {tool} reading={view?.reading()} onFollow={() => view?.follow()} onDrop={() => view?.dropStop()} onEdit={() => (tool = 'area')} />{/if}
       {#if !isMaster && live.table.locked}<p class="help"><Icon name="lock" /> {m.mesa.tokens.allLockedPlayer}</p>{/if}
     </div>
@@ -206,7 +301,7 @@
           </label>
         {/if}
         {#if live.viewer}<!-- Se mira, no se toca. -->
-        {:else if token}{#key token.id}<TokenPanel {live} {token} checked={checked?.id === token.id ? checked.darkvision : undefined} onClose={() => (selected = '')} />{/key}
+        {:else if token}{#key token.id}<TokenPanel {live} {fight} {token} onJoin={() => { joining = token.id; starting = true; }} checked={checked?.id === token.id ? checked.darkvision : undefined} onClose={() => (selected = '')} />{/key}
         {:else if light}<LightPanel {live} {light} onClose={() => (selected = '')} />
         {:else if door}<DoorPanel {live} {door} onClose={() => (selected = '')} />{/if}
         <MapSettings {live} bind:showGrid bind:gridCells marking={tool === 'grid'} onMark={() => { tool = tool === 'grid' ? 'select' : 'grid'; selected = ''; }} />
@@ -215,6 +310,7 @@
   </div>
 {/if}
 
+{#if starting}<NewFight {fight} live={live.map ? live : undefined} chosen={joining} onClose={() => { starting = false; joining = ''; }} />{/if}
 {#if mapsOpen}<MapsDialog {live} onClose={() => (mapsOpen = false)} />{/if}
 {#if adding && scene}<AddTokens {live} center={view?.middle()} onAdded={(id, darkvision) => { selected = id; tool = 'select'; checked = darkvision === undefined ? null : { id, darkvision }; }} onClose={() => (adding = false)} />{/if}
 
@@ -238,6 +334,9 @@
   .zoomers { position: absolute; top: 0.5rem; right: 0.5rem; display: grid; gap: 0.25rem; }
   .wait { position: absolute; inset: 0.5rem auto auto 0.5rem; display: flex; align-items: center; gap: 0.5rem; padding: 0.25rem 0.75rem; border-radius: 0.5rem; background: rgba(20, 12, 6, 0.85); }
   .help { min-height: 1.5rem; }
+  .unplaced { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.5rem 0.75rem; }
+  .unplaced p { flex: 1 1 12rem; }
+  .unplaced span { display: flex; flex-wrap: wrap; gap: 0.375rem; }
   .alone { position: absolute; inset: auto 0.75rem 0.75rem; max-width: 30rem; padding: 0.75rem; }
   .as { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0.75rem; padding-bottom: 0.75rem; font-weight: 700; }
   .offline { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.375rem; padding: 0.375rem 0.75rem; border-radius: 0.5rem; background: #fff1c9; color: var(--ink); font-weight: 500; }

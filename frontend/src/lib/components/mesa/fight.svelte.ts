@@ -25,6 +25,8 @@ export class Fight {
   loading = $state(true);
   error = $state('');
   busy = $state(false);
+  /** Los que se acaban de sumar: si hay un mapa, las invocaciones se ponen solas al lado de quien las trajo. */
+  fresh = $state.raw<string[]>([]);
   #migrated = '';
 
   constructor(campaignId: string, uid: string, isDM: boolean) {

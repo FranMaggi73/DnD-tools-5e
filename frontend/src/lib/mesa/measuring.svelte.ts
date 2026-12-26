@@ -17,6 +17,8 @@ export class Measuring {
   marking = $state(false);
   /** Mostrar hasta dónde llega. */
   reaching = $state(false);
+  /** Lo que la ficha elegida ya caminó en este turno, en pies. */
+  spent = $state(0);
   /** La velocidad que dice la ficha, con sus efectos. Null si no se sabe. */
   sheet = $state<number | null>(null);
   /** Las que se escribieron a mano, por ficha del mapa. */

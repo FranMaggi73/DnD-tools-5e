@@ -616,11 +616,15 @@ service cloud.firestore {
    allow delete: if master(resource.data.campaignId);
   }
   function validToken(d) {
-   return d.keys().hasOnly(['id', 'campaignId', 'mapId', 'name', 'x', 'y', 'size', 'color', 'hidden', 'locked', 'darkvision', 'light', 'userId', 'characterId']) &&
+   return d.keys().hasOnly(['id', 'campaignId', 'mapId', 'name', 'x', 'y', 'size', 'color', 'hidden', 'locked', 'darkvision', 'light', 'userId', 'characterId', 'combatantId', 'moved', 'base']) &&
     mapOf(d.campaignId, d.mapId) && text(d.name, 1, 40) && tokenPlace(d) && d.size in ['tiny', 'small', 'medium', 'large', 'huge', 'gargantuan'] &&
     d.color.matches('#[0-9a-f]{6}') && d.hidden is bool && d.locked is bool && integer(d.darkvision, 0, 1000) && validGlow(d.light) &&
-    text(d.userId, 0, 128) && text(d.characterId, 0, 200);
+    text(d.userId, 0, 128) && text(d.characterId, 0, 200) && text(d.get('combatantId', ''), 0, 200) && tokenMoved(d.get('moved', null)) &&
+    (d.get('base', null) == null || (d.base is map && d.base.keys().hasOnly(['size', 'darkvision', 'form']) && d.base.size in ['tiny', 'small', 'medium', 'large', 'huge', 'gargantuan'] &&
+     integer(d.base.darkvision, 0, 1000) && text(d.base.form, 0, 200)));
   }
+  // Lo caminado en un turno, y desde dónde. Va junto con la ficha: moverse sigue siendo una sola escritura.
+  function tokenMoved(v) { return v == null || (v is map && v.keys().hasOnly(['turn', 'feet', 'x', 'y']) && text(v.turn, 0, 200) && integer(v.feet, 0, 100000) && tokenPlace(v)); }
   function tokenPlace(d) { return d.x is number && d.y is number && d.x >= -100 && d.x <= 3000 && d.y >= -100 && d.y <= 3000; }
   match /map_tokens/{id} {
    // Las ocultas no se piden ni se mandan: el jugador ni se entera de que existen.
@@ -630,7 +634,7 @@ service cloud.firestore {
    allow update: if (dm(resource.data.campaignId) && validToken(request.resource.data) &&
      !request.resource.data.diff(resource.data).affectedKeys().hasAny(['id', 'campaignId', 'mapId'])) ||
     (resource.data.userId == request.auth.uid && resource.data.hidden == false && resource.data.locked == false &&
-     request.resource.data.diff(resource.data).affectedKeys().hasOnly(['x', 'y']) && tokenPlace(request.resource.data) &&
+     request.resource.data.diff(resource.data).affectedKeys().hasOnly(['x', 'y', 'moved']) && tokenPlace(request.resource.data) && tokenMoved(request.resource.data.get('moved', null)) &&
      shownMap(resource.data.campaignId, resource.data.mapId) && get(/databases/$(database)/documents/map_tables/$(resource.data.campaignId)).data.locked == false);
    allow delete: if master(resource.data.campaignId);
   }

@@ -72,7 +72,7 @@
   }
 
   // Los errores vuelven al modal, que sigue abierto con lo cargado.
-  async function addCreatures(entry: any) { await api.addCreatureGroup(encounter.id, entry); }
+  async function addCreatures(entry: any) { fight.fresh = await api.addCreatureGroup(encounter.id, entry); }
   async function addCharacters(entries: { character: Character; initiative: number }[]) {
     const undo = { id: api.newUndoId(), count: entries.length };
     for (const { character, initiative } of entries) {

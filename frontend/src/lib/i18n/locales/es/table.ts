@@ -1,4 +1,5 @@
 import type { Translation } from '../../types';
+import { formatNumber } from '../../format';
 import type en from '../en/table';
 
 export default {
@@ -21,5 +22,26 @@ export default {
   mapSide: 'Opciones del mapa',
   showTurns: 'Mostrar panel',
   hideTurns: 'Ocultar panel',
-  build: 'Herramientas para armar el mapa'
+  build: 'Herramientas para armar el mapa',
+  more: (first, more) => `${first} +${more}`,
+  moved: (used, speed, left) => `Se movió ${formatNumber(used)} de ${formatNumber(speed)} pies. Quedan ${formatNumber(left)}.`,
+  movedDash: (used, most) => `Se movió ${formatNumber(used)} pies: necesita la acción de Correr, que llega a ${formatNumber(most)}.`,
+  movedOver: (used, most) => `Se movió ${formatNumber(used)} pies, y corriendo llega a ${formatNumber(most)}.`,
+  movedUnknown: (used) => `Se movió ${formatNumber(used)} pies. No se sabe su velocidad.`,
+  yourMove: 'Tu movimiento:',
+  center: 'Centrar',
+  tryMove: 'Marcar recorrido',
+  moveBack: 'Volver al inicio',
+  forget: 'Contar de cero',
+  forgetHint: 'Para un teletransporte o un empujón, que no gastan movimiento.',
+  unplaced: (names) => `Pelean y no tienen ficha en este mapa: ${names}.`,
+  place: 'Poner fichas',
+  notNow: 'Ahora no',
+  fighting: 'Está en el combate. Si la ocultás acá, también se oculta en los turnos.',
+  join: 'Sumar al combate',
+  joinTitle: 'Sumar fichas al combate',
+  who: 'Quiénes pelean',
+  whoHint: 'Sus fichas quedan donde están. Las criaturas tiran la iniciativa solas.',
+  allIn: 'Todas las fichas de este mapa ya están peleando.',
+  noTokens: 'Este mapa todavía no tiene fichas. Podés sumar combatientes después.'
 } satisfies Translation<typeof en>;

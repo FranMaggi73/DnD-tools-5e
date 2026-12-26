@@ -5,15 +5,14 @@
   import { creatureName } from '$lib/api/catalogText';
   import { api } from '$lib/api/api';
   import { catalogApi } from '$lib/api/catalog';
-  import { getCreature } from '$lib/api/creatures';
+  import { creatureToken, freeSpot, heroToken } from './placing';
   import { mapsApi } from '$lib/api/maps';
   import Dialog from '$lib/components/Dialog.svelte';
   import Icon from '$lib/components/Icon.svelte';
   import { ownCreatures } from '$lib/stores/creatures.svelte';
   import debounce from 'lodash/debounce';
-  import { SIZES, snap, toCell, type Point, type Size, type Token } from '$lib/mesa/scene';
+  import { toCell, type Point, type Token } from '$lib/mesa/scene';
   import { LIMITS } from '$lib/mesa/stored';
-  import { creatureDarkvision, speciesDarkvision } from '$lib/rules/darkvision';
   import type { Character, Monster, MonsterSummary } from '$lib/types';
   import type { LiveMap } from './live.svelte';
   interface Props { live: LiveMap; /** El medio de lo que se está mirando, en medidas del mapa. */ center?: Point; /** Con lo que dice la ficha sobre su visión en la oscuridad, si algo dice. */ onAdded: (id: string, darkvision?: number | null) => void; onClose: () => void }
@@ -32,32 +31,17 @@
   $effect(() => ownCreatures.watch(live.uid));
   api.getCampaignCharacters(untrack(() => live.campaignId)).then((list) => (characters = list), (cause) => { characters = []; error = errorText(cause); });
 
-  const HEROES = ['#1f6f8b', '#9a5b13', '#5b3f8c', '#2f6b2f', '#8c2f5f', '#3f5f8c'];
-  /** El casillero libre más cercano a lo que se mira. */
-  function free(size: Size): Point {
-    const scene = live.scene!, middle = snap(toCell(scene.grid, center ?? { x: scene.width / 2, y: scene.height / 2 }), size);
-    const taken = (at: Point) => scene.tokens.some((token) => Math.max(Math.abs(token.x - at.x), Math.abs(token.y - at.y)) < (SIZES[token.size] + SIZES[size]) / 2);
-    const inside = (at: Point) => { const x = scene.grid.x + at.x * scene.grid.size, y = scene.grid.y + at.y * scene.grid.size; return x > 0 && y > 0 && x < scene.width && y < scene.height; };
-    for (let ring = 0; ring < 12; ring++) for (let dy = -ring; dy <= ring; dy++) for (let dx = -ring; dx <= ring; dx++) {
-      if (Math.max(Math.abs(dx), Math.abs(dy)) !== ring) continue;
-      const at = { x: middle.x + dx, y: middle.y + dy };
-      if (inside(at) && !taken(at)) return at;
-    }
-    return middle;
-  }
   function add(token: Omit<Token, 'id' | 'x' | 'y'>, creature = '', checked?: number | null) {
-    const id = mapsApi.newTokenId();
-    live.change({ ...live.scene!, tokens: [...live.tokens, { ...token, id, ...free(token.size) }] });
+    const id = mapsApi.newTokenId(), scene = live.scene!;
+    live.change({ ...scene, tokens: [...live.tokens, { ...token, id, ...freeSpot(scene, toCell(scene.grid, center ?? { x: scene.width / 2, y: scene.height / 2 }), token.size) }] });
     if (creature) live.setSecret({ creatures: { ...live.secret.creatures, [id]: creature } });
     onAdded(id, checked);
   }
   async function addCharacter(character: Character) {
     if (busy) return;
     busy = true;
-    const index = characters!.indexOf(character), { species, variant, lineage = '' } = character.build ?? {};
-    // Si el catálogo no carga, la ficha entra igual y se avisa que hay que revisarla.
-    const checked = species?.key ? await Promise.all([species, variant].map((option) => (option?.key ? catalogApi.getOption(option.key) : null))).then((options) => speciesDarkvision(options, lineage), () => null) : null;
-    add({ name: character.name, size: 'medium', color: HEROES[index % HEROES.length], darkvision: checked ?? 0, userId: character.userId, characterId: character.id }, '', checked);
+    const { token, checked } = await heroToken(character, characters!.indexOf(character));
+    add(token, '', checked);
     busy = false;
   }
   const lookup = debounce(async () => {
@@ -78,9 +62,8 @@
     if (busy) return;
     busy = true;
     try {
-      const creature = await getCreature(slug);
-      const size = creature.size.toLowerCase() as Size;
-      add({ name: numbered(creatureName(creature.name, slug)), size: Object.hasOwn(SIZES, size) ? size : 'medium', color: '#6b2320', darkvision: creatureDarkvision(creature.senses), hidden }, slug);
+      const token = await creatureToken(slug);
+      add({ ...token, name: numbered(token.name), hidden }, slug);
       error = '';
     } catch (cause) { error = errorText(cause, m.encounter.add.sheetFailed); } finally { busy = false; }
   }

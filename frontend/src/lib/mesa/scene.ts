@@ -27,7 +27,13 @@ export interface Token {
   /** Quien la juega puede moverla, salvo que esté trabada. */
   userId?: string;
   characterId?: string;
+  /** Quién es en el combate, si no es un personaje. Queda anotado al terminar, y entonces no señala a nadie. */
+  combatantId?: string;
   locked?: boolean;
+  /** Lo que lleva caminado en un turno y dónde lo empezó. `turn` dice de cuál: el de otro turno no vale. */
+  moved?: { turn: string; feet: number; x: number; y: number };
+  /** Cómo era antes de transformarse, y en qué se transformó. */
+  base?: { size: Size; darkvision: number; form: string };
 }
 export type Ambient = 'day' | 'dim' | 'dark';
 export interface Scene { width: number; height: number; grid: Grid; ambient: Ambient; walls: Wall[]; lights: Light[]; tokens: Token[] }

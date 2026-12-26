@@ -10,7 +10,7 @@
   import { blocked, bulk, Sight, slide, visibleTokens, type Known } from './vision';
   import { cutWalls, makeWall, openScene } from './stored';
   import { fit, fromScreen, keep, pinch, toScreen, zoomAt, type Camera } from './camera';
-  import { MapRenderer, type Frame } from './render';
+  import { MapRenderer, type Badge, type Frame } from './render';
   import type { Explored } from './explored';
   import { areaCells, behindWalls, cellKey, covers, firstBlock, middleOf, paceOf, reachOf, routeSteps, rulerFeet, spaceOf, tokensIn, type Pace } from './measure';
   import { Measuring, type Measured, type SharedArea } from './measuring.svelte';
@@ -39,15 +39,21 @@
     areas?: SharedArea[];
     /** Lo que alumbra una luz nueva. */
     newLight?: Pick<Light, 'bright' | 'dim' | 'color'>;
+    /** Vida, estados y turno de cada ficha. */
+    badges?: Record<string, Badge>;
+    /** Las marcadas como objetivo. */
+    targets?: readonly string[];
+    /** Mientras se elige un objetivo, tocar una ficha la señala en vez de moverla. */
+    onPick?: ((token: Token) => void) | null;
     labels: MapLabels;
-    /** Recién al soltar: es lo que se guardaría. */
-    onChange: (scene: Scene) => void;
+    /** Recién al soltar: es lo que se guardaría. `step` es quién se movió y cuántos pies. */
+    onChange: (scene: Scene, step?: { id: string; feet: number }) => void;
     onExplore?: () => void;
     /** Milisegundos de cálculo y dibujo de cada cuadro. */
     onFrame?: (ms: number) => void;
   }
   let { scene: given, image = null, own = null, explored = null, fog = true, movable = () => true, gridCells = 1, tool = 'select', selected = $bindable(''), snapping = true, diagonals = 'simple', showGrid = true,
-    newLight = { bright: 20, dim: 20, color: '#ffd9a0' }, measure = new Measuring(), areas = [], labels, onChange, onExplore, onFrame }: Props = $props();
+    newLight = { bright: 20, dim: 20, color: '#ffd9a0' }, measure = new Measuring(), areas = [], badges, targets, onPick = null, labels, onChange, onExplore, onFrame }: Props = $props();
 
   let scene = $derived(own && !fog ? openScene(given) : given);
   const sight = new Sight();
@@ -75,7 +81,8 @@
     | { kind: 'stop'; index: number; fresh: boolean; before: Point[] }
     | { kind: 'hard'; on: boolean; before: ReadonlySet<string> }
     | { kind: 'area'; turning: boolean; grab: Point; before: Measuring['area'] }
-    | { kind: 'tap'; at: Point };
+    | { kind: 'tap'; at: Point }
+    | { kind: 'pick'; token: Token; at: Point };
   let gesture: Gesture | null = null;
   let space = false;
   const fingers = new Map<number, Point>();
@@ -131,7 +138,7 @@
     if (!walker || !measure.route.length) return null;
     const { size } = walker, points = measure.route, { speed } = measure;
     const steps = routeSteps(scene.grid, points, size, diagonals, measure.hard);
-    const paces = steps.map(({ feet }): Pace => (speed === null ? 'walk' : paceOf(feet, speed)));
+    const paces = steps.map(({ feet }): Pace => (speed === null ? 'walk' : paceOf(feet + measure.spent, speed)));
     let passed = 0;
     const stops = points.map((point, i) => { if (i) passed += Math.max(Math.abs(Math.round(point.x - points[i - 1].x)), Math.abs(Math.round(point.y - points[i - 1].y))); return whole(steps[passed - 1]?.feet ?? 0); });
     return { steps, paces, stops, block: firstBlock(walls.list, scene, points[0], steps, size, walls.known, walls.pull) };
@@ -141,11 +148,11 @@
     if (!walker || !measure.reaching || !speed) return [];
     const cells = new Map<string, { x: number; y: number; feet: number }>();
     // Más de 240 pies no entra en ninguna pantalla y en un celular se nota.
-    for (const step of reachOf(scene, walls.list, walker, Math.min(240, speed * 2), diagonals, measure.hard, walls.known, walls.pull)) for (const cell of spaceOf({ ...step, size: walker.size })) {
+    for (const step of reachOf(scene, walls.list, walker, Math.min(240, Math.max(0, speed * 2 - measure.spent)), diagonals, measure.hard, walls.known, walls.pull)) for (const cell of spaceOf({ ...step, size: walker.size })) {
       const key = cellKey(cell.x, cell.y), had = cells.get(key);
       if (!had || had.feet > step.feet) cells.set(key, { ...cell, feet: step.feet });
     }
-    return [...cells.values()].map(({ x, y, feet }) => ({ x, y, pace: paceOf(feet, speed) }));
+    return [...cells.values()].map(({ x, y, feet }) => ({ x, y, pace: paceOf(feet + measure.spent, speed) }));
   });
   let placed = $derived([...areas.filter(({ id }) => id !== measure.editing), ...(measure.area ? [measure.area] : [])].map((area) => {
     const cells = areaCells(area, scene.grid).filter(({ x, y }) => { const at = toMap(scene.grid, { x: x + 0.5, y: y + 0.5 }); return at.x > 0 && at.y > 0 && at.x < scene.width && at.y < scene.height; });
@@ -175,7 +182,7 @@
     const { steps } = route, { id, size } = walker;
     const stop = own ? firstBlock(sight.walls, scene, measure.route[0], steps, size) : -1;
     const end = stop < 0 ? steps.at(-1)! : steps[stop - 1];
-    if (end) change({ tokens: given.tokens.map((token) => (token.id === id ? { ...token, x: end.x, y: end.y } : token)) });
+    if (end) change({ tokens: given.tokens.map((token) => (token.id === id ? { ...token, x: end.x, y: end.y } : token)) }, { id, feet: whole(end.feet) });
     measure.pick(end ? { id, x: end.x, y: end.y } : walker);
   }
   const listOf = () => (tool === 'route' ? measure.route : measure.stops);
@@ -214,7 +221,7 @@
         return !!explored && (explored.has(x + dx, y + dy) || explored.has(x - dx, y - dy));
       };
     }
-    picture = { scene: shown, camera, image, master: !own, eyes, own: own ?? [], tokens: drawn, explored, selected, showGrid, draft, ruler, landing, box, overlay };
+    picture = { scene: shown, camera, image, master: !own, eyes, own: own ?? [], tokens: drawn, badges, targets, explored, selected, showGrid, draft, ruler, landing, box, overlay };
     void view.height;
     // Si ya hay un dibujo pedido, ese mismo toma lo último: volver a pedirlo en cada cambio lo postergaría sin fin.
     frame ||= requestAnimationFrame(paint);
@@ -249,6 +256,19 @@
     const middle = (axis: 'x' | 'y', size: number) => (Math.min(...mine.map((at) => at[axis])) + Math.max(...mine.map((at) => at[axis]))) / 2 - size / zoom / 2;
     camera = keep({ zoom, x: middle('x', view.width), y: middle('y', view.height) }, scene, view);
   }
+  /** Lleva una ficha al medio, sin alejarse. Mientras se arrastra algo, el mapa no se mueve solo. */
+  export function center(id: string) {
+    const token = tokens.find((entry) => entry.id === id);
+    if (!token || gesture || !view.width) return;
+    const at = toMap(scene.grid, token), zoom = Math.max(camera.zoom, 40 / scene.grid.size);
+    camera = keep({ zoom, x: at.x - view.width / zoom / 2, y: at.y - view.height / zoom / 2 }, scene, view);
+  }
+  /** Lo que se interpone entre dos fichas, con las paredes que conoce quien mira. */
+  export function between(from: Token, to: Token): boolean {
+    const area: NonNullable<Measuring['area']> = { shape: 'circle', x: from.x, y: from.y, size: 0, width: 0, angle: 0, label: '' };
+    const cells = spaceOf(to);
+    return behindWalls(area, cells, scene.grid, walls.list, walls.known, walls.pull).size === cells.length;
+  }
   /** El punto del mapa que está en el medio de la pantalla. */
   export const middle = () => fromScreen(camera, { x: view.width / 2, y: view.height / 2 });
   /** Dónde queda en la pantalla un punto del mapa. */
@@ -279,7 +299,7 @@
     return best;
   }
   const measureDrag = (from: Point, to: Point) => labels.feet(distance(scene.grid, toCell(scene.grid, from), toCell(scene.grid, to), diagonals));
-  const change = (patch: Partial<Scene>) => onChange({ ...given, ...patch });
+  const change = (patch: Partial<Scene>, step?: { id: string; feet: number }) => onChange({ ...given, ...patch }, step);
   export function toggleDoor(id: string) { change({ walls: scene.walls.map((wall) => (wall.id === id ? { ...wall, open: !wall.open } : wall)) }); }
 
   function cancel() {
@@ -333,6 +353,7 @@
     }
     if (tool === 'select') {
       const token = tokenAt(at);
+      if (token && onPick) { gesture = { kind: 'pick', token, at: screen }; return; }
       if (token) {
         selected = token.id;
         const center = toMap(scene.grid, token);
@@ -430,12 +451,14 @@
     if (!done || fingers.size) return;
     if (event.type === 'pointercancel') { cancel(); return; }
     const at = fromScreen(camera, local(event));
-    if (done.kind === 'pan' && !done.moved) {
+    // Arrastrar sobre una ficha mientras se apunta no elige a nadie.
+    if (done.kind === 'pick') { const { x, y } = local(event); if (Math.hypot(x - done.at.x, y - done.at.y) < 12) onPick?.(done.token); }
+    else if (done.kind === 'pan' && !done.moved && !onPick) {
       const door = own ? null : wallAt(at, true);
       if (door) { selected = door.id; toggleDoor(door.id); } else selected = '';
     } else if (done.kind === 'token' && done.moved && landing) {
       const { x, y } = own ? rest({ ...done.start, ...toCell(scene.grid, done.real) }, done.start) : landing;
-      change({ tokens: given.tokens.map((token) => (token.id === done.id ? { ...token, x, y } : token)) });
+      change({ tokens: given.tokens.map((token) => (token.id === done.id ? { ...token, x, y } : token)) }, { id: done.id, feet: distance(scene.grid, done.start, { x, y }, diagonals) });
     } else if (done.kind === 'light' && done.moved && shifting) change({ lights: swap(scene.lights, shifting) });
     else if (done.kind === 'grid' && box) {
       const size = Math.round((Math.abs(box.to.x - box.from.x) / gridCells) * 100) / 100;
@@ -505,7 +528,7 @@
         const next = { x: token.x + dx * step, y: token.y + dy * step };
         const from = toMap(scene.grid, token), to = toMap(scene.grid, next);
         const inside = to.x >= 0 && to.y >= 0 && to.x <= scene.width && to.y <= scene.height;
-        if (inside && !(own && blocked(sight.walls, from, to, bulk(token.size) * scene.grid.size))) change({ tokens: given.tokens.map((entry) => (entry.id === token.id ? { ...entry, ...next } : entry)) });
+        if (inside && !(own && blocked(sight.walls, from, to, bulk(token.size) * scene.grid.size))) change({ tokens: given.tokens.map((entry) => (entry.id === token.id ? { ...entry, ...next } : entry)) }, { id: token.id, feet: Math.round(step * scene.grid.feet) });
       } else camera = keep({ ...camera, x: camera.x + dx * near(60), y: camera.y + dy * near(60) }, scene, view);
     } else if (event.key === '+' || event.key === '=') zoom(1.25);
     else if (event.key === '-') zoom(0.8);

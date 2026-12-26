@@ -76,7 +76,7 @@
       {#await import('./MapTable.svelte')}
         <p class="flex items-center justify-center gap-2 py-16 text-[#ecdcb6]" role="status"><span class="loading loading-spinner"></span>{m.mesa.opening}</p>
       {:then { default: MapTable }}
-        <MapTable {campaignId} {uid} {isMaster} turns={fight.encounter ? turns : undefined} onLeave={isMaster ? () => useMap(false) : undefined} />
+        <MapTable {fight} bind:starting={creating} turns={fight.encounter ? turns : undefined} onLeave={isMaster ? () => useMap(false) : undefined} />
       {:catch}
         <!-- Sin el mapa se puede seguir peleando igual. -->
         <p class="notice mb-3" role="alert">{m.table.mapFailed}<button type="button" class="btn-quiet shrink-0" onclick={() => location.reload()}>{m.common.retry}</button></p>
@@ -115,7 +115,7 @@
   </div>
 {/if}
 
-{#if creating}<NewFight {fight} onClose={() => (creating = false)} />{/if}
+{#if creating && !withMap}<NewFight {fight} onClose={() => (creating = false)} />{/if}
 {#if sheet && fight.mine}<CharacterPlayModal character={fight.mine} fighter={fight.myFighter} currentId={fight.turnId} round={fight.round} onClose={() => (sheet = false)} />{/if}
 
 <style>

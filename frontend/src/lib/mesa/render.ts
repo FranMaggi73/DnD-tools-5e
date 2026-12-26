@@ -4,6 +4,17 @@ import { fromScreen, type Box, type Camera } from './camera';
 import type { Explored } from './explored';
 import { drawAbove, drawBelow, type Overlay } from './overlay';
 
+/** Lo que se nota de una ficha durante el juego. Los textos ya vienen en el idioma de quien mira. */
+export interface Badge {
+  /** Cuánta vida le queda, de 0 a 1, si quien mira la conoce. */
+  life?: number;
+  /** Si no la conoce, lo que se nota a simple vista: 3 entera, 2 herida, 1 muy herida, 0 nada. */
+  steps?: number;
+  note?: string;
+  concentration?: boolean;
+  fallen?: 'down' | 'dead';
+  turn?: boolean;
+}
 export interface Frame {
   scene: Scene;
   camera: Camera;
@@ -16,6 +27,10 @@ export interface Frame {
   own: string[];
   /** Las que se dibujan. */
   tokens: Token[];
+  /** Vida, estados y turno, por ficha. */
+  badges?: Record<string, Badge>;
+  /** Las marcadas como objetivo. */
+  targets?: readonly string[];
   explored: Explored | null;
   selected: string;
   showGrid: boolean;
@@ -103,7 +118,8 @@ export class MapRenderer {
     if (frame.master) this.#lamps(frame);
     if (frame.overlay) drawBelow(ctx, scene.grid, frame.overlay, camera.zoom);
     if (frame.landing) this.#landing(scene.grid, frame.landing, camera.zoom);
-    for (const token of frame.tokens) this.#token(scene.grid, token, frame, ratio);
+    for (const token of frame.tokens) this.#token(scene.grid, token, frame);
+    for (const token of frame.tokens) this.#name(scene.grid, token, frame, ratio);
     if (frame.overlay) drawAbove(ctx, scene.grid, frame.overlay, camera.zoom, (text, x, y, size) => { ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; this.#label(text, x, y, size, ratio); });
     if (frame.ruler) this.#ruler(frame.ruler, camera.zoom);
     if (frame.box) {
@@ -271,9 +287,10 @@ export class MapRenderer {
     ctx.strokeRect(at.x - side / 2, at.y - side / 2, side, side);
   }
 
-  #token(grid: Grid, token: Token, { own: mine, selected, camera }: Frame, ratio: number) {
+  #token(grid: Grid, token: Token, { own: mine, selected, camera, badges, targets }: Frame) {
     const ctx = this.#ctx, at = toMap(grid, token), r = (SIZES[token.size] * grid.size) / 2 * 0.88;
-    const own = mine.includes(token.id);
+    const own = mine.includes(token.id), badge = badges?.[token.id];
+    if (badge?.turn) this.#turn(at, r, camera.zoom);
     ctx.globalAlpha = token.hidden ? 0.5 : 1;
     ctx.beginPath();
     ctx.arc(at.x, at.y, r, 0, Math.PI * 2);
@@ -299,10 +316,66 @@ export class MapRenderer {
       ctx.font = `700 ${r * 0.85}px "Alegreya Sans", sans-serif`;
       ctx.fillText([...token.name].slice(0, 2).join(''), at.x, at.y + r * 0.05);
     }
-    if (r * camera.zoom > 14) this.#label(token.name, at.x, at.y + r + 10 / camera.zoom, 13, ratio);
+    if (badge) this.#badge(at, r, badge, camera.zoom);
+    if (targets?.includes(token.id)) this.#target(at, r, camera.zoom);
     ctx.globalAlpha = 1;
   }
-  #label(text: string, x: number, y: number, size: number, ratio: number) {
+  /** Los nombres van encima de todas las fichas: si no, la de al lado los tapa. */
+  #name(grid: Grid, token: Token, { camera, badges }: Frame, ratio: number) {
+    const ctx = this.#ctx, at = toMap(grid, token), r = (SIZES[token.size] * grid.size) / 2 * 0.88, badge = badges?.[token.id];
+    ctx.globalAlpha = token.hidden ? 0.5 : 1;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    if (r * camera.zoom > 14) {
+      this.#label(token.name, at.x, at.y + r + 10 / camera.zoom, 13, ratio);
+      if (badge?.note) this.#label(badge.note, at.x, at.y + r + 24 / camera.zoom, 12, ratio, '#ffd98a');
+    }
+    ctx.globalAlpha = 1;
+  }
+  /** A quien le toca: un aro ancho y una punta que lo señala, para que no dependa solo del color. */
+  #turn({ x, y }: Point, r: number, zoom: number) {
+    const ctx = this.#ctx, gap = 6 / zoom, tip = 11 / zoom;
+    for (const [width, color] of [[9, 'rgba(16,10,6,.85)'], [5, '#ffc53d']] as const) { ctx.beginPath(); ctx.arc(x, y, r + gap, 0, Math.PI * 2); ctx.lineWidth = width / zoom; ctx.strokeStyle = color; ctx.stroke(); }
+    const top = y - r - gap - 5 / zoom;
+    ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x - tip, top - tip * 1.3); ctx.lineTo(x + tip, top - tip * 1.3); ctx.closePath();
+    ctx.lineJoin = 'round'; ctx.lineWidth = 4 / zoom; ctx.strokeStyle = 'rgba(16,10,6,.85)'; ctx.stroke();
+    ctx.fillStyle = '#ffc53d'; ctx.fill();
+  }
+  #target({ x, y }: Point, r: number, zoom: number) {
+    const ctx = this.#ctx, out = r + 7 / zoom;
+    for (const [width, color] of [[7, 'rgba(16,10,6,.85)'], [3.5, '#ff6b57']] as const) {
+      ctx.lineWidth = width / zoom; ctx.strokeStyle = color; ctx.beginPath();
+      for (let i = 0; i < 4; i++) { const turn = (i * Math.PI) / 2 + Math.PI / 4; ctx.moveTo(x + Math.cos(turn - 0.45) * out, y + Math.sin(turn - 0.45) * out); ctx.arc(x, y, out, turn - 0.45, turn + 0.45); }
+      ctx.stroke();
+    }
+  }
+  #badge({ x, y }: Point, r: number, { life, steps, concentration, fallen }: Badge, zoom: number) {
+    const ctx = this.#ctx;
+    if (fallen) {
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = 'rgba(14,10,8,.62)'; ctx.fill();
+      const d = r * 0.5;
+      ctx.lineCap = 'round'; ctx.beginPath();
+      ctx.moveTo(x - d, y - d); ctx.lineTo(x + d, y + d);
+      // Muerto, tachado del todo; caído, una sola raya.
+      if (fallen === 'dead') { ctx.moveTo(x + d, y - d); ctx.lineTo(x - d, y + d); }
+      for (const [width, color] of [[0.28, 'rgba(16,10,6,.9)'], [0.15, '#ff8a78']] as const) { ctx.lineWidth = r * width; ctx.strokeStyle = color; ctx.stroke(); }
+    }
+    const share = life ?? (steps ?? 0) / 3;
+    if (r * zoom > 9 && !fallen) {
+      const width = r * 1.5, height = Math.max(r * 0.2, 4 / zoom), left = x - width / 2, top = y + r * 0.62, line = 1.5 / zoom;
+      ctx.fillStyle = 'rgba(16,10,6,.92)'; ctx.fillRect(left - line, top - line, width + line * 2, height + line * 2);
+      ctx.fillStyle = share > 0.5 ? '#6fd67c' : share > 0.25 ? '#ffc53d' : '#ff6b57';
+      if (steps === undefined) ctx.fillRect(left, top, width * share, height);
+      // Sin números, tres tramos: se nota cuánto le queda, no cuánto es.
+      else for (let i = 0; i < steps; i++) ctx.fillRect(left + (i * width) / 3 + (i ? line / 2 : 0), top, width / 3 - line / 2, height);
+    }
+    if (concentration && r * zoom > 9) {
+      const at = { x: x - r * 0.72, y: y - r * 0.72 }, size = Math.max(r * 0.3, 7 / zoom);
+      ctx.beginPath(); ctx.arc(at.x, at.y, size, 0, Math.PI * 2); ctx.fillStyle = '#d9c4ff'; ctx.fill(); ctx.lineWidth = 2 / zoom; ctx.strokeStyle = '#1d120a'; ctx.stroke();
+      ctx.fillStyle = '#1d120a'; ctx.font = `700 ${size * 1.5}px "Alegreya Sans", sans-serif`; ctx.fillText('C', at.x, at.y + size * 0.08);
+    }
+  }
+  #label(text: string, x: number, y: number, size: number, ratio: number, color = '#fff') {
     const ctx = this.#ctx, before = ctx.getTransform();
     const { x: px, y: py } = before.transformPoint({ x, y });
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -311,7 +384,7 @@ export class MapRenderer {
     ctx.lineWidth = 3.5 * ratio;
     ctx.strokeStyle = 'rgba(16,10,6,.92)';
     ctx.strokeText(text, px, py);
-    ctx.fillStyle = '#fff';
+    ctx.fillStyle = color;
     ctx.fillText(text, px, py);
     ctx.setTransform(before);
   }

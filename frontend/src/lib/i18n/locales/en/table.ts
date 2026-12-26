@@ -1,3 +1,5 @@
+import { formatNumber } from '../../format';
+
 // La Mesa: el mapa y el combate juntos.
 export default {
   opening: 'Opening the table…',
@@ -19,5 +21,26 @@ export default {
   mapSide: 'Map options',
   showTurns: 'Show panel',
   hideTurns: 'Hide panel',
-  build: 'Tools to build the map'
+  build: 'Tools to build the map',
+  more: (first: string, more: number) => `${first} +${more}`,
+  moved: (used: number, speed: number, left: number) => `Moved ${formatNumber(used)} of ${formatNumber(speed)} feet. ${formatNumber(left)} left.`,
+  movedDash: (used: number, most: number) => `Moved ${formatNumber(used)} feet: that takes the Dash action, up to ${formatNumber(most)}.`,
+  movedOver: (used: number, most: number) => `Moved ${formatNumber(used)} feet, and even dashing it reaches ${formatNumber(most)}.`,
+  movedUnknown: (used: number) => `Moved ${formatNumber(used)} feet. Its speed is unknown.`,
+  yourMove: 'Your move:',
+  center: 'Center',
+  tryMove: 'Plan move',
+  moveBack: 'Back to start',
+  forget: 'Count from zero',
+  forgetHint: 'For a teleport or a push, which cost no movement.',
+  unplaced: (names: string) => `Fighting without a token on this map: ${names}.`,
+  place: 'Place tokens',
+  notNow: 'Not now',
+  fighting: 'In the combat. Hiding it here also hides it in the turn order.',
+  join: 'Add to the combat',
+  joinTitle: 'Add tokens to the combat',
+  who: 'Who is fighting',
+  whoHint: 'Their tokens stay where they are. Creatures roll initiative on their own.',
+  allIn: 'Every token on this map is already fighting.',
+  noTokens: 'This map has no tokens yet. You can add fighters afterwards.'
 };

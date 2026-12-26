@@ -5,10 +5,7 @@ import type { Ambient, Diagonals, Grid, Scene, Token } from '$lib/mesa/scene';
 import type { Picture } from '$lib/mesa/image';
 import { SHAPES, type Area } from '$lib/mesa/measure';
 import type { SharedArea } from '$lib/mesa/measuring.svelte';
-import { AMBIENTS, decodeLights, decodeWalls, encodeLights, encodeWalls, LIMITS, place, publicWalls, readGrid, readToken, tokenFields, type Change } from '$lib/mesa/stored';
-import { effectiveSpeed } from '$lib/rules/2024';
-import { speedOf } from '$lib/rules/forms';
-import type { Character } from '$lib/types';
+import { AMBIENTS, decodeLights, decodeWalls, encodeLights, encodeWalls, LIMITS, place, publicWalls, readGrid, readMoved, readToken, tokenFields, type Change } from '$lib/mesa/stored';
 import { currentUser, fromDoc } from './firestore';
 
 // Los mapas de la mesa. Solo lo usan la pantalla de la Mesa, la copia de seguridad y el borrado de la campaña, y todos
@@ -73,7 +70,7 @@ function watchAll<T>(source: Query, read: (id: string, data: any) => T, use: Wat
 export interface MapCopy {
   name: string; width: number; height: number; grid: Grid; ambient: Ambient; fog: boolean; wallsJson: string; lightsJson: string; notes: string;
   image: { type: Picture['type']; data: string };
-  tokens: (Omit<Token, 'id'> & { creature?: string })[];
+  tokens: (Omit<Token, 'id' | 'combatantId' | 'moved' | 'base'> & { creature?: string })[];
 }
 export interface NewMap extends Partial<Pick<StoredMap, 'grid' | 'ambient' | 'fog'>> { name: string; picture: Picture; walls?: Scene['walls']; lights?: Scene['lights']; notes?: string; tokens?: MapCopy['tokens'] }
 
@@ -93,12 +90,6 @@ export const mapsApi = {
     watchAll(all ? tokensOf(campaignId, mapId) : query(tokensOf(campaignId, mapId), where('hidden', '==', false)), readToken, use, fail),
   watchAreas: (campaignId: string, mapId: string, use: Watch<SharedArea[]>, fail: (cause: unknown) => void) =>
     watchAll(areasOf(campaignId, mapId), readArea, (live) => use({ ...live, value: live.value.flat() }), fail),
-  /** La velocidad de un personaje con sus efectos y estados: el combate los guarda también en la ficha. */
-  watchSpeed: (characterId: string, use: (feet: number | null) => void, fail: (cause: unknown) => void) => onSnapshot(doc(db, 'characters', characterId), (snapshot) => {
-    if (!snapshot.exists()) { use(null); return; }
-    const character = fromDoc<Character>(snapshot);
-    use(effectiveSpeed(speedOf(character), character.rules, character.conditions));
-  }, fail),
   /** El primer lugar libre, o vacío si ya usó los cinco. */
   newAreaId(mapId: string, areas: Pick<SharedArea, 'id'>[]): string {
     const { uid } = currentUser();
@@ -172,7 +163,7 @@ export const mapsApi = {
     await batch.commit();
   },
   /** Lo único que puede escribir quien juega, y una sola vez: al soltarla. */
-  moveToken: (id: string, at: Pick<Token, 'x' | 'y'>) => updateDoc(tokenRef(id), place(at)),
+  moveToken: (id: string, { moved, ...at }: Pick<Token, 'x' | 'y' | 'moved'>) => updateDoc(tokenRef(id), { ...place(at), ...(moved ? { moved: readMoved(moved) } : {}) }),
   newTokenId: () => doc(collection(db, 'map_tokens')).id,
 
   async getExplored(mapId: string, userId: string, epoch: number): Promise<Uint8Array | undefined> {
@@ -206,8 +197,7 @@ export const mapsApi = {
       if (!picture) continue;
       copies.push({ name, width, height, grid, ambient, fog, wallsJson: secret.wallsJson || wallsJson, lightsJson, notes: secret.notes, image: { type: picture.type, data: base64(picture.data) },
         tokens: tokens.docs.filter((entry) => entry.data().mapId === id).map((entry) => {
-          const { id: key, ...token } = readToken(entry.id, entry.data());
-          return { ...token, ...(secret.creatures[key] ? { creature: secret.creatures[key] } : {}) };
+          return { ...plain(readToken(entry.id, entry.data())), ...(secret.creatures[entry.id] ? { creature: secret.creatures[entry.id] } : {}) };
         }) });
     }
     return copies;
@@ -233,6 +223,11 @@ export const mapsApi = {
   }
 };
 
+/** Una ficha como se guarda en la copia: sin el combate ni el turno en el que estaba, y con su forma de siempre. */
+function plain({ id: _, combatantId: _fighter, moved: _moved, base, ...token }: Token) {
+  return base ? { ...token, size: base.size, darkvision: base.darkvision } : token;
+}
+
 /** Un archivo puede estar cortado o editado a mano: se guarda solo lo que se entiende. */
 export function readMapCopy(value: any): MapCopy[] {
   const side = (entry: unknown) => typeof entry === 'number' && Number.isInteger(entry) && entry >= 1 && entry <= 8192;
@@ -243,8 +238,7 @@ export function readMapCopy(value: any): MapCopy[] {
     ambient: AMBIENTS.includes(value.ambient) ? value.ambient : 'day', fog: value.fog !== false, notes: typeof value.notes === 'string' ? value.notes.slice(0, 10000) : '',
     wallsJson: encodeWalls(decodeWalls(value.wallsJson)), lightsJson: encodeLights(decodeLights(value.lightsJson)), image: { type: image.type, data: image.data },
     tokens: (Array.isArray(value.tokens) ? value.tokens : []).slice(0, LIMITS.tokens).map((entry: any) => {
-      const { id: _, ...token } = readToken('', entry);
-      return { ...token, ...(typeof entry?.creature === 'string' ? { creature: entry.creature.slice(0, 200) } : {}) };
+      return { ...plain(readToken('', entry)), ...(typeof entry?.creature === 'string' ? { creature: entry.creature.slice(0, 200) } : {}) };
     })
   }];
 }

@@ -110,8 +110,11 @@ export function readGrid(value: any): Grid {
 /** Lo que se guarda de una ficha, además de a qué mapa pertenece. */
 export const tokenFields = (token: Omit<Token, 'id'>) => ({
   name: token.name.trim().slice(0, 40) || '?', ...place(token), size: token.size, color: readColor(token.color, '#5a5048'), hidden: !!token.hidden, locked: !!token.locked,
-  darkvision: whole(token.darkvision, 1000), light: token.light ? readGlow(token.light) : null, userId: token.userId ?? '', characterId: token.characterId ?? ''
+  darkvision: whole(token.darkvision, 1000), light: token.light ? readGlow(token.light) : null, userId: token.userId ?? '', characterId: token.characterId ?? '',
+  combatantId: token.combatantId ?? '', moved: token.moved ? readMoved(token.moved) : null, base: token.base ? readBase(token.base) : null
 });
+export const readMoved = (value: any): NonNullable<Token['moved']> => ({ turn: String(value?.turn ?? '').slice(0, 200), feet: whole(value?.feet, 100000), ...place({ x: finite(value?.x) ? value.x : 0, y: finite(value?.y) ? value.y : 0 }) });
+const readBase = (value: any): NonNullable<Token['base']> => ({ size: Object.hasOwn(SIZES, value?.size) ? value.size : 'medium', darkvision: whole(value?.darkvision, 1000), form: String(value?.form ?? '').slice(0, 200) });
 /** Con centésimas alcanza, y así volver al mismo casillero da el mismo número. */
 export const place = ({ x, y }: Pick<Token, 'x' | 'y'>) => ({ x: at(x), y: at(y) });
 const at = (value: number) => Math.min(3000, Math.max(-100, Math.round(value * 100) / 100));
@@ -121,7 +124,8 @@ export function readToken(id: string, value: any): Token {
   return {
     id, name: text(value?.name, 40).trim() || '?', ...place({ x: finite(value?.x) ? value.x : 0.5, y: finite(value?.y) ? value.y : 0.5 }), size, color: readColor(value?.color, '#5a5048'),
     darkvision: whole(value?.darkvision, 1000), ...(value?.hidden === true ? { hidden: true } : {}), ...(value?.locked === true ? { locked: true } : {}),
-    ...(value?.light ? { light: readGlow(value.light) } : {}), ...(value?.userId ? { userId: text(value.userId, 128) } : {}), ...(value?.characterId ? { characterId: text(value.characterId, 200) } : {})
+    ...(value?.light ? { light: readGlow(value.light) } : {}), ...(value?.userId ? { userId: text(value.userId, 128) } : {}), ...(value?.characterId ? { characterId: text(value.characterId, 200) } : {}),
+    ...(value?.combatantId ? { combatantId: text(value.combatantId, 200) } : {}), ...(value?.moved ? { moved: readMoved(value.moved) } : {}), ...(value?.base ? { base: readBase(value.base) } : {})
   };
 }
 

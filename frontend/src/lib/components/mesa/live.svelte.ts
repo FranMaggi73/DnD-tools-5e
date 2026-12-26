@@ -170,12 +170,12 @@ export class LiveMap {
   keep(work: Promise<unknown>) { work.catch((cause) => { this.failure = { cause, saving: true }; }); }
 
   get canUndo() { return this.#past.some(({ mapId }) => mapId === this.mapId); }
-  /** Guarda los cambios de quien dirige, y solo lo que cambió. */
-  change(next: Scene) {
+  /** Guarda los cambios de quien dirige, y solo lo que cambió. `undoable` en falso es algo que hizo la app sola. */
+  change(next: Scene, undoable = true) {
     const before = this.scene;
     const change = before && changeOf(before, next);
     if (!change) return;
-    this.#past = [...this.#past.slice(1 - STEPS), { mapId: this.mapId, change: changeOf(next, before)! }];
+    if (undoable) this.#past = [...this.#past.slice(1 - STEPS), { mapId: this.mapId, change: changeOf(next, before)! }];
     this.#save(change);
   }
   undo() {
@@ -202,8 +202,8 @@ export class LiveMap {
   move(next: Scene) {
     for (const token of next.tokens) {
       const old = this.tokens.find(({ id }) => id === token.id);
-      if (!old || (old.x === token.x && old.y === token.y)) continue;
-      this.tokens = this.tokens.map((entry) => (entry.id === token.id ? { ...entry, x: token.x, y: token.y } : entry));
+      if (!old || (old.x === token.x && old.y === token.y && old.moved === token.moved)) continue;
+      this.tokens = this.tokens.map((entry) => (entry.id === token.id ? { ...entry, x: token.x, y: token.y, moved: token.moved } : entry));
       this.keep(mapsApi.moveToken(token.id, token));
     }
   }

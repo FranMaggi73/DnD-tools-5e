@@ -1,4 +1,5 @@
 import type { Translation } from '../../types';
+import { formatNumber } from '../../format';
 import type en from '../en/table';
 
 export default {
@@ -21,5 +22,26 @@ export default {
   mapSide: '地图选项',
   showTurns: '显示侧栏',
   hideTurns: '隐藏侧栏',
-  build: '制作地图的工具'
+  build: '制作地图的工具',
+  more: (first, more) => `${first} +${more}`,
+  moved: (used, speed, left) => `已移动 ${formatNumber(used)}/${formatNumber(speed)} 尺，还剩 ${formatNumber(left)} 尺。`,
+  movedDash: (used, most) => `已移动 ${formatNumber(used)} 尺：需要“疾走”动作，最多 ${formatNumber(most)} 尺。`,
+  movedOver: (used, most) => `已移动 ${formatNumber(used)} 尺，而疾走最多也只有 ${formatNumber(most)} 尺。`,
+  movedUnknown: (used) => `已移动 ${formatNumber(used)} 尺。速度未知。`,
+  yourMove: '你的移动：',
+  center: '居中',
+  tryMove: '规划路线',
+  moveBack: '回到起点',
+  forget: '从零计算',
+  forgetHint: '适用于传送或被推动，这些不消耗移动力。',
+  unplaced: (names) => `正在战斗但此地图上没有标记：${names}。`,
+  place: '放置标记',
+  notNow: '暂不',
+  fighting: '正在战斗中。在此隐藏也会在先攻顺序中隐藏。',
+  join: '加入战斗',
+  joinTitle: '将标记加入战斗',
+  who: '参战者',
+  whoHint: '标记留在原位。生物会自动掷先攻。',
+  allIn: '此地图上的所有标记都已参战。',
+  noTokens: '此地图上还没有标记。可以稍后添加参战者。'
 } satisfies Translation<typeof en>;
